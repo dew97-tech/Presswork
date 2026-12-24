@@ -2,6 +2,7 @@
 
 import { createPost, updatePost } from "@/app/lib/admin-actions";
 import { discardUploadedBlob } from "@/app/lib/blob-actions";
+import { isAllowedThumbnailUrl } from "@/app/lib/thumbnail";
 import { useToast } from "@/components/ui/toast";
 import { upload } from "@vercel/blob/client";
 import {
@@ -45,25 +46,6 @@ const ACCEPTED_IMAGE_TYPES = [
   "image/gif",
   "image/webp",
 ];
-const ALLOWED_THUMBNAIL_HOST_SUFFIX = ".public.blob.vercel-storage.com";
-const ALLOWED_THUMBNAIL_HOSTS = new Set(["images.unsplash.com"]);
-
-function isAllowedThumbnailUrl(value: string): boolean {
-  const trimmed = value.trim();
-  if (trimmed.length === 0 || trimmed.startsWith("/")) return true;
-
-  try {
-    const parsed = new URL(trimmed);
-    if (parsed.protocol !== "https:") return false;
-
-    return (
-      parsed.hostname.endsWith(ALLOWED_THUMBNAIL_HOST_SUFFIX) ||
-      ALLOWED_THUMBNAIL_HOSTS.has(parsed.hostname)
-    );
-  } catch {
-    return false;
-  }
-}
 
 export default function PostForm({ post }: { post?: EditablePost }) {
   const { toast } = useToast();
@@ -463,6 +445,11 @@ export default function PostForm({ post }: { post?: EditablePost }) {
                     This host is not allowed for blog images, so the cover may
                     not display. Upload the file instead, or paste a Blob store
                     or Unsplash URL.
+                  </p>
+                ) : null}
+                {saveState?.errors?.thumbnail?.length ? (
+                  <p className="text-[13px] text-destructive">
+                    {saveState.errors.thumbnail[0]}
                   </p>
                 ) : null}
               </div>

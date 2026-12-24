@@ -19,17 +19,36 @@ import { auth } from "@/auth";
 import { deleteBlobIfUnused } from "@/app/lib/blob";
 import { Prisma } from "@prisma/client";
 import { normalizeDashes } from "@/app/lib/article-content";
+import { isAllowedThumbnailUrl } from "@/app/lib/thumbnail";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 
+const SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+
 const PostSchema = z.object({
-  title: z.string().min(1),
-  slug: z.string().min(1),
-  description: z.string().min(1),
-  content: z.string().min(1),
-  readTime: z.string().min(1),
-  tags: z.string(),
-  thumbnail: z.string().optional(),
+  title: z.string().min(1).max(200),
+  slug: z
+    .string()
+    .trim()
+    .min(1)
+    .max(120)
+    .regex(
+      SLUG_PATTERN,
+      "Slug may only contain lowercase letters, numbers, and single hyphens.",
+    ),
+  description: z.string().min(1).max(500),
+  content: z.string().min(1).max(250_000),
+  readTime: z.string().min(1).max(50),
+  tags: z.string().max(500),
+  thumbnail: z
+    .string()
+    .trim()
+    .max(1000)
+    .refine(
+      isAllowedThumbnailUrl,
+      "Thumbnail URL must be a relative path or an HTTPS URL on an allowed image host.",
+    )
+    .optional(),
   published: z.preprocess(
     (val) => val === true || val === "true" || val === "on" || val === 1 || val === "1",
     z.boolean(),
@@ -68,14 +87,14 @@ export async function createPost(prevState: PostFormState, formData: FormData) {
     content: formData.get("content"),
     readTime: formData.get("readTime"),
     tags: formData.get("tags"),
-    thumbnail: formData.get("thumbnail"),
+    thumbnail: formData.get("thumbnail") ?? undefined,
     published: formData.get("published"),
   });
 
   if (!validatedFields.success) {
     return {
       errors: validatedFields.error.flatten().fieldErrors,
-      message: "Missing Fields. Failed to Create Post.",
+      message: "Missing or invalid fields. Failed to create post.",
     };
   }
 
@@ -145,14 +164,14 @@ export async function updatePost(
     content: formData.get("content"),
     readTime: formData.get("readTime"),
     tags: formData.get("tags"),
-    thumbnail: formData.get("thumbnail"),
+    thumbnail: formData.get("thumbnail") ?? undefined,
     published: formData.get("published"),
   });
 
   if (!validatedFields.success) {
     return {
       errors: validatedFields.error.flatten().fieldErrors,
-      message: "Missing Fields. Failed to Update Post.",
+      message: "Missing or invalid fields. Failed to update post.",
     };
   }
 

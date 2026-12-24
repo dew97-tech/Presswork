@@ -1,3 +1,4 @@
+import { requireAdminSession } from "@/app/lib/admin-auth";
 import LineChart from "@/components/ui/line-chart";
 import { getGoogleConnectionSummary } from "@/app/lib/google/oauth";
 import {
@@ -468,6 +469,8 @@ export default async function SearchConsolePage({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
+  await requireAdminSession();
+
   const params = await searchParams;
 
   const range = resolveRange({

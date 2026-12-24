@@ -3,6 +3,7 @@ import { createCipheriv, createDecipheriv, randomBytes } from "node:crypto";
 const ALGORITHM = "aes-256-gcm";
 const VERSION = "v1";
 const IV_BYTES = 12;
+const AUTH_TAG_BYTES = 16;
 
 function encryptionKey(): Buffer {
   const raw = process.env.SETTINGS_ENCRYPTION_KEY;
@@ -24,7 +25,9 @@ function encryptionKey(): Buffer {
 
 export function encryptSecret(plain: string): string {
   const iv = randomBytes(IV_BYTES);
-  const cipher = createCipheriv(ALGORITHM, encryptionKey(), iv);
+  const cipher = createCipheriv(ALGORITHM, encryptionKey(), iv, {
+    authTagLength: AUTH_TAG_BYTES,
+  });
   const ciphertext = Buffer.concat([
     cipher.update(plain, "utf8"),
     cipher.final(),
@@ -46,12 +49,16 @@ export function decryptSecret(payload: string): string {
   }
 
   const [, ivPart, tagPart, dataPart] = parts;
-  const decipher = createDecipheriv(
-    ALGORITHM,
-    encryptionKey(),
-    Buffer.from(ivPart, "base64url"),
-  );
-  decipher.setAuthTag(Buffer.from(tagPart, "base64url"));
+  const iv = Buffer.from(ivPart, "base64url");
+  const tag = Buffer.from(tagPart, "base64url");
+  if (iv.length !== IV_BYTES || tag.length !== AUTH_TAG_BYTES) {
+    throw new Error("Invalid secret payload parameters.");
+  }
+
+  const decipher = createDecipheriv(ALGORITHM, encryptionKey(), iv, {
+    authTagLength: AUTH_TAG_BYTES,
+  });
+  decipher.setAuthTag(tag);
 
   return Buffer.concat([
     decipher.update(Buffer.from(dataPart, "base64url")),

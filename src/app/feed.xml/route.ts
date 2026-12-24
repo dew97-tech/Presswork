@@ -31,7 +31,7 @@ export async function GET() {
 
   const items = posts
     .map((post) => {
-      const url = `${siteUrl}/blog/${post.slug}`;
+      const url = escapeXml(`${siteUrl}/blog/${post.slug}`);
 
       return `    <item>
       <title>${escapeXml(post.title)}</title>
@@ -43,15 +43,16 @@ export async function GET() {
     })
     .join("\n");
 
+  const escapedSiteUrl = escapeXml(siteUrl);
   const xml = `<?xml version="1.0" encoding="UTF-8"?>
 <rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
   <channel>
     <title>David Dew Mallick</title>
-    <link>${siteUrl}</link>
+    <link>${escapedSiteUrl}</link>
     <description>Notes on building web applications: Next.js, Laravel, databases, and the automation around them.</description>
     <language>en-us</language>
     <lastBuildDate>${new Date().toUTCString()}</lastBuildDate>
-    <atom:link href="${siteUrl}/feed.xml" rel="self" type="application/rss+xml" />
+    <atom:link href="${escapedSiteUrl}/feed.xml" rel="self" type="application/rss+xml" />
 ${items}
   </channel>
 </rss>

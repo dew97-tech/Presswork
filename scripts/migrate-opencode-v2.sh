@@ -523,8 +523,22 @@ available_methods() {
 install_v2() {
   case "$METHOD" in
     curl)
-      log "Installing V2 via official curl installer ..."
-      curl -fsSL https://opencode.ai/v2/install | bash
+      log "Downloading official V2 installer to a temporary file ..."
+      local installer
+      installer="$(mktemp)"
+      if ! curl -fsSL https://opencode.ai/v2/install -o "$installer" || [ ! -s "$installer" ]; then
+        rm -f "$installer"
+        die "Failed to download installer from https://opencode.ai/v2/install"
+      fi
+      warn "Upstream does not publish a pinned checksum; inspect $installer if needed."
+      if ! confirm "Execute downloaded installer script $installer?"; then
+        rm -f "$installer"
+        die "Cancelled"
+      fi
+      local rc=0
+      bash "$installer" || rc=$?
+      rm -f "$installer"
+      [ "$rc" -eq 0 ] || return "$rc"
       ;;
     npm)  log "Installing @opencode/cli via npm ...";  npm install -g @opencode/cli ;;
     bun)  log "Installing @opencode/cli via bun ...";  bun install -g --trust @opencode/cli ;;
@@ -608,7 +622,8 @@ SH
   local cur=""
   cur="$(powershell.exe -NoProfile -Command "[Environment]::GetEnvironmentVariable('BASH_ENV','User')" 2>/dev/null | tr -d '\r' || true)"
   if [ -z "$cur" ]; then
-    powershell.exe -NoProfile -Command "[Environment]::SetEnvironmentVariable('BASH_ENV','$winconf','User')" >/dev/null 2>&1 || true
+    local winconf_ps="${winconf//\'/\'\'}"
+    powershell.exe -NoProfile -Command "[Environment]::SetEnvironmentVariable('BASH_ENV','$winconf_ps','User')" >/dev/null 2>&1 || true
     setx BASH_ENV "$winconf" >/dev/null 2>&1 || true
     log "Set user BASH_ENV for the shell tool."
   elif printf '%s' "$cur" | grep -q 'bash-env.sh'; then

@@ -1,3 +1,4 @@
+import { requireAdminSession } from "@/app/lib/admin-auth";
 import { isAiConfigured } from "@/app/lib/ai/availability";
 import prisma from "@/app/lib/prisma";
 import { getKeywordPlannerSettings } from "@/app/lib/settings";
@@ -93,6 +94,8 @@ function microsToNumber(value: bigint | null): number | null {
 }
 
 export default async function KeywordsPage() {
+  await requireAdminSession();
+
   const [keywords, planner] = await Promise.all([
     prisma.keyword.findMany({
       orderBy: { avgMonthlySearches: "desc" },

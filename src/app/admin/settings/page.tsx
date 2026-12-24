@@ -1,3 +1,4 @@
+import { requireAdminSession } from "@/app/lib/admin-auth";
 import { listModels } from "@/app/lib/ai/models";
 import { isEncryptionConfigured } from "@/app/lib/crypto";
 import {
@@ -36,6 +37,8 @@ export default async function SettingsPage({
 }: {
   searchParams: SettingsSearchParams;
 }) {
+  await requireAdminSession();
+
   const params = await searchParams;
   const googleParam = firstValue(params.google);
   const reason = firstValue(params.reason);

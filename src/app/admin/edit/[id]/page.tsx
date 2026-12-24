@@ -1,3 +1,4 @@
+import { requireAdminSession } from "@/app/lib/admin-auth";
 import { getModel } from "@/app/lib/ai/models";
 import {
   getStoredReview,
@@ -31,6 +32,8 @@ export default async function EditPostPage({
   params: Promise<{ id: string }>;
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
+  await requireAdminSession();
+
   const { id } = await params;
   const query = await searchParams;
   const post = await prisma.post.findUnique({

@@ -1,3 +1,4 @@
+import { requireAdminSession } from "@/app/lib/admin-auth";
 import {
   getPrompt,
   PROMPT_KEYS,
@@ -8,6 +9,8 @@ import PromptEditor from "@/app/ui/prompt-editor";
 export const dynamic = "force-dynamic";
 
 export default async function PromptsPage() {
+  await requireAdminSession();
+
   const prompts = await Promise.all(
     Object.values(PROMPT_KEYS).map(async (key) => {
       const definition = PROMPT_REGISTRY[key];

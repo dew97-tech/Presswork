@@ -2,6 +2,7 @@ import { timingSafeEqual } from "node:crypto";
 import { NextResponse, type NextRequest } from "next/server";
 import { runBlogGeneration } from "@/app/lib/ai/generate-blog";
 import { sweepOrphanedBlobs } from "@/app/lib/blob";
+import { pruneExpiredLoginAttempts } from "@/app/lib/login-guard";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 300;
@@ -38,13 +39,22 @@ export async function GET(request: NextRequest) {
     const swept = await sweepOrphanedBlobs({
       deadline: requestStartedAt + SWEEP_DEADLINE_MS,
     });
+    const prunedLoginAttempts = await pruneExpiredLoginAttempts().catch((err) => {
+      console.error("Failed to prune expired login attempts:", err);
+      return 0;
+    });
 
     if (result.status === "skipped" && result.reason === "already_running") {
       return NextResponse.json(result, { status: 409 });
     }
 
     return NextResponse.json(
-      { ...result, ...(force && { forced: true }), sweptBlobs: swept },
+      {
+        ...result,
+        ...(force && { forced: true }),
+        sweptBlobs: swept,
+        prunedLoginAttempts,
+      },
       { status: result.status === "failed" ? 500 : 200 },
     );
   } catch (error) {

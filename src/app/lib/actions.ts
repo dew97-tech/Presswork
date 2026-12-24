@@ -4,7 +4,7 @@ import { AuthError } from "next-auth";
 import { signIn } from "@/auth";
 import {
   blockedLoginMessage,
-  loginAttemptKey,
+  loginAttemptKeys,
   loginBlockedUntil,
 } from "@/app/lib/login-guard";
 
@@ -13,8 +13,8 @@ export async function authenticate(
   formData: FormData,
 ) {
   const email = String(formData.get("email") ?? "");
-  const key = await loginAttemptKey(email);
-  const blockedUntil = await loginBlockedUntil(key);
+  const keys = await loginAttemptKeys(email);
+  const blockedUntil = await loginBlockedUntil(keys);
 
   if (blockedUntil) {
     return blockedLoginMessage(blockedUntil);

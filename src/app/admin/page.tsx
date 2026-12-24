@@ -1,3 +1,4 @@
+import { requireAdminSession } from "@/app/lib/admin-auth";
 import { isAiConfigured } from "@/app/lib/ai/availability";
 import { MAX_AUTO_DRAFTS } from "@/app/lib/ai/constants";
 import prisma from "@/app/lib/prisma";
@@ -7,6 +8,8 @@ export const dynamic = "force-dynamic";
 export const maxDuration = 300;
 
 export default async function AdminPage() {
+  await requireAdminSession();
+
   const posts = await prisma.post.findMany({
     orderBy: { date: "desc" },
     select: {
