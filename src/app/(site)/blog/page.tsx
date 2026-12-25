@@ -188,74 +188,80 @@ export default async function BlogPage({
       ) : (
         <div className="mt-14 border-t border-border">
           {posts.map((post) => (
-            <article key={post.slug} className="border-b border-border">
-              <Link
-                href={`/blog/${post.slug}`}
-                className="group block py-8 md:py-10"
-              >
-                <div className="grid gap-4 md:grid-cols-12 md:gap-8">
-                  <div className="md:col-span-3">
-                    <p className="font-mono text-sm tabular-nums text-ink-faint">
-                      <time dateTime={publishedDate(post).toISOString()}>
-                        {publishedDate(post).toLocaleDateString("en-US", {
-                          year: "numeric",
-                          month: "short",
-                          day: "numeric",
-                        })}
-                      </time>
-                    </p>
-                    <p className="mt-1 font-mono text-sm text-ink-faint">
-                      {post.readTime}
-                    </p>
-                  </div>
+            // The title link stretches over the whole row. Wrapping the row in a
+            // Link would nest the tag links inside it, which is invalid HTML and
+            // breaks hydration.
+            <article
+              key={post.slug}
+              className="group relative isolate border-b border-border py-8 md:py-10"
+            >
+              <div className="grid gap-4 md:grid-cols-12 md:gap-8">
+                <div className="md:col-span-3">
+                  <p className="font-mono text-sm tabular-nums text-ink-faint">
+                    <time dateTime={publishedDate(post).toISOString()}>
+                      {publishedDate(post).toLocaleDateString("en-US", {
+                        year: "numeric",
+                        month: "short",
+                        day: "numeric",
+                      })}
+                    </time>
+                  </p>
+                  <p className="mt-1 font-mono text-sm text-ink-faint">
+                    {post.readTime}
+                  </p>
+                </div>
 
-                  <div className="md:col-span-9">
-                    <div className="flex flex-col gap-5 sm:flex-row sm:items-start sm:justify-between">
-                      <div className="min-w-0">
-                        <h2 className="text-xl font-semibold text-ink-brown underline-offset-4 group-hover:underline">
+                <div className="md:col-span-9">
+                  <div className="flex flex-col gap-5 sm:flex-row sm:items-start sm:justify-between">
+                    <div className="min-w-0">
+                      <h2 className="text-xl font-semibold text-ink-brown underline-offset-4 group-hover:underline">
+                        <Link
+                          href={`/blog/${post.slug}`}
+                          className="after:absolute after:inset-0 after:z-10"
+                        >
                           {post.title}
-                        </h2>
-                        <p className="mt-2 max-w-[62ch] text-base leading-relaxed text-ink-muted line-clamp-2">
-                          {post.description}
-                        </p>
-                        {post.tags.length > 0 && (
-                          <div className="mt-3 flex flex-wrap gap-2">
-                            {post.tags.slice(0, 3).map((tag: string) => {
-                              const tagSlug = slugify(tag);
-                              return indexableTagSlugs.has(tagSlug) ? (
-                                <Link
-                                  key={tag}
-                                  href={`/blog/tag/${tagSlug}`}
-                                  className="blog-tag"
-                                  title={tag}
-                                >
-                                  {displayTag(tag)}
-                                </Link>
-                              ) : (
-                                <span key={tag} className="blog-tag" title={tag}>
-                                  {displayTag(tag)}
-                                </span>
-                              );
-                            })}
-                          </div>
-                        )}
-                      </div>
-
-                      {post.thumbnail && (
-                        <div className="relative h-24 w-40 shrink-0 overflow-hidden rounded border border-border bg-muted">
-                          <Image
-                            src={post.thumbnail}
-                            alt=""
-                            fill
-                            className="object-cover"
-                            sizes="160px"
-                          />
+                        </Link>
+                      </h2>
+                      <p className="mt-2 max-w-[62ch] text-base leading-relaxed text-ink-muted line-clamp-2">
+                        {post.description}
+                      </p>
+                      {post.tags.length > 0 && (
+                        <div className="mt-3 flex flex-wrap gap-2">
+                          {post.tags.slice(0, 3).map((tag: string) => {
+                            const tagSlug = slugify(tag);
+                            return indexableTagSlugs.has(tagSlug) ? (
+                              <Link
+                                key={tag}
+                                href={`/blog/tag/${tagSlug}`}
+                                className="blog-tag relative z-20"
+                                title={tag}
+                              >
+                                {displayTag(tag)}
+                              </Link>
+                            ) : (
+                              <span key={tag} className="blog-tag" title={tag}>
+                                {displayTag(tag)}
+                              </span>
+                            );
+                          })}
                         </div>
                       )}
                     </div>
+
+                    {post.thumbnail && (
+                      <div className="relative h-24 w-40 shrink-0 overflow-hidden rounded border border-border bg-muted">
+                        <Image
+                          src={post.thumbnail}
+                          alt=""
+                          fill
+                          className="object-cover"
+                          sizes="160px"
+                        />
+                      </div>
+                    )}
                   </div>
                 </div>
-              </Link>
+              </div>
             </article>
           ))}
         </div>

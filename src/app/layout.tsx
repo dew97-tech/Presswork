@@ -178,6 +178,7 @@ export default function RootLayout({
       lang="en"
       suppressHydrationWarning
       data-scroll-behavior="smooth"
+      className={`${inter.variable} ${geistMono.variable} ${ebGaramond.variable} ${newsreader.variable}`}
     >
       <head>
         <script
@@ -190,7 +191,7 @@ export default function RootLayout({
       </head>
       <body
         suppressHydrationWarning
-        className={`${inter.variable} ${geistMono.variable} ${ebGaramond.variable} ${newsreader.variable} antialiased min-h-screen flex flex-col bg-background text-foreground`}
+        className="antialiased min-h-screen flex flex-col bg-background text-foreground"
       >
         <ThemeProvider
           attribute="class"
