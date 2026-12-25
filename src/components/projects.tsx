@@ -1,189 +1,105 @@
-import { Highlight } from "@/components/highlight";
-import { Reveal } from "@/components/reveal";
-import { RuleCross, SectionHeading } from "@/components/section-heading";
-import { jobs } from "@/data/resume";
+import { ResultBars } from "@/components/result-bars";
+import { slugify } from "@/app/lib/slug";
 import { bridgeBooksCaseStudy } from "@/data/bridgebooks-case-study";
+import { jobs } from "@/data/resume";
+import Image from "next/image";
 import Link from "next/link";
 
 const projects = jobs.flatMap((job) =>
   job.projects.map((project) => ({
-    name: project.name,
-    description: project.description,
-    highlight: project.highlight,
-    achievements: project.achievements,
-    stack: project.stack,
-    outcomes: project.outcomes,
-    href: project.href,
+    ...project,
     company: job.company,
     date: job.date,
   })),
 );
 
-const otherProjects = projects.filter(
-  (project) => project.name !== bridgeBooksCaseStudy.title,
+const featured = projects.find(
+  (project) => project.name === bridgeBooksCaseStudy.title,
 );
 
-const featuredStack =
-  projects.find((project) => project.name === bridgeBooksCaseStudy.title)
-    ?.stack ?? [];
+// Projects with a screenshot come first, so each row of the grid matches.
+const otherProjects = projects
+  .filter((project) => project.name !== bridgeBooksCaseStudy.title)
+  .sort((a, b) => Number(!!b.screenshot) - Number(!!a.screenshot));
 
 export function Projects() {
   return (
-    <section
-      id="projects"
-      className="band-paper section-rule scroll-mt-20 md:scroll-mt-24"
-    >
-      <div className="relative mx-auto w-full max-w-[1180px] px-5 py-20 md:px-8 md:py-28">
-        <RuleCross />
-        <SectionHeading text="Selected work" sectionId="projects" />
+    <section id="projects" aria-labelledby="projects-heading">
+      <h2 id="projects-heading" className="sr-only">
+        Selected work
+      </h2>
 
-        <div className="mt-12 md:mt-16">
-          <Reveal>
-            <article className="grid gap-5 border-t border-border py-10 md:grid-cols-12 md:gap-8 md:py-12">
-              <div className="md:col-span-4">
-                <h3 className="text-xl font-semibold text-ink">
-                  {bridgeBooksCaseStudy.title}
-                </h3>
-                <p className="eyebrow mt-2 leading-relaxed text-ink-faint">
-                  JB Connect Ltd.
-                  <br />
-                  {bridgeBooksCaseStudy.date}
-                </p>
-                {featuredStack.length > 0 ? (
-                  <ul className="mt-3 flex flex-wrap gap-1.5">
-                    {featuredStack.map((tag) => (
-                      <li key={tag} className="blog-tag">
-                        {tag}
-                      </li>
-                    ))}
-                  </ul>
-                ) : null}
-              </div>
-
-              <div className="md:col-span-8">
-                <p className="text-ink-muted">{bridgeBooksCaseStudy.summary}</p>
-                <p className="mt-3 text-base leading-relaxed text-ink-muted">
-                  {bridgeBooksCaseStudy.collaboration}
-                </p>
-
-                <dl className="mt-7 grid gap-5 border-y border-border py-5 sm:grid-cols-3 sm:gap-6">
-                  {bridgeBooksCaseStudy.results.map((result) => (
-                    <div key={result.value}>
-                      <dt className="font-mono text-sm leading-relaxed text-ink-muted">
-                        {result.label}
-                      </dt>
-                      <dd className="mt-1 font-serif text-3xl tracking-[-0.02em] text-ink-brown">
-                        {result.value}
-                      </dd>
-                    </div>
-                  ))}
-                </dl>
-
-                <Link
-                  href={bridgeBooksCaseStudy.href}
-                  className="link-draw group mt-6 inline-flex items-center gap-2 text-sm text-clay-text hover:text-ink-brown"
-                >
-                  Read the {bridgeBooksCaseStudy.title} case study
-                  <span
-                    aria-hidden="true"
-                    className="-translate-x-1 opacity-0 transition-[opacity,transform] duration-200 group-hover:translate-x-0 group-hover:opacity-100"
-                  >
-                    →
-                  </span>
-                </Link>
-              </div>
-            </article>
-          </Reveal>
-
-          <h3 className="mt-10 font-serif text-2xl tracking-[-0.02em] text-ink-brown">
-            Other selected work
-          </h3>
-
-          <div className="mt-4">
-            {otherProjects.map((project) => {
-              const selectedAchievement =
-                project.achievements.find((achievement) =>
-                  achievement
-                    .toLowerCase()
-                    .includes(project.highlight.toLowerCase()),
-                ) ?? project.achievements[0];
-
-              return (
-                <Reveal key={`${project.company}-${project.name}`}>
-                  <article className="row-seq grid gap-5 border-t border-border py-10 md:grid-cols-12 md:gap-8 md:py-12">
-                    <div className="md:col-span-4">
-                      <h3 className="text-xl font-semibold text-ink">
-                        {project.name}
-                      </h3>
-                      <p className="eyebrow mt-2 leading-relaxed text-ink-faint">
-                        {project.company}
-                        <br />
-                        {project.date}
-                      </p>
-                      {project.stack.length > 0 ? (
-                        <ul className="mt-3 flex flex-wrap gap-1.5">
-                          {project.stack.map((tag) => (
-                            <li key={tag} className="blog-tag">
-                              {tag}
-                            </li>
-                          ))}
-                        </ul>
-                      ) : null}
-                    </div>
-
-                    <div className="md:col-span-8">
-                      <p className="text-ink-muted">
-                        <Highlight
-                          text={project.description}
-                          phrase={project.highlight}
-                        />
-                      </p>
-                      {selectedAchievement ? (
-                        <p className="mt-4 text-base leading-relaxed text-ink-muted">
-                          <Highlight
-                            text={selectedAchievement}
-                            phrase={project.highlight}
-                          />
-                        </p>
-                      ) : null}
-                      {project.outcomes?.length ? (
-                        <dl className="mt-5 border-y border-border py-4">
-                          {project.outcomes.map((outcome) => (
-                            <div key={outcome.label}>
-                              <dt className="font-mono text-sm leading-relaxed text-ink-muted">
-                                {outcome.label}
-                              </dt>
-                              <dd className="mt-1 font-serif text-3xl tracking-[-0.02em] text-ink-brown">
-                                {outcome.value}
-                              </dd>
-                              <p className="mt-1 text-sm leading-relaxed text-ink-muted">
-                                {outcome.detail}
-                              </p>
-                            </div>
-                          ))}
-                        </dl>
-                      ) : null}
-                      {project.href ? (
-                        <Link
-                          href={project.href}
-                          className="link-draw group mt-5 inline-flex items-center gap-2 text-sm text-clay-text hover:text-ink-brown"
-                        >
-                          Read the {project.name} case study
-                          <span
-                            aria-hidden="true"
-                            className="-translate-x-1 opacity-0 transition-[opacity,transform] duration-200 group-hover:translate-x-0 group-hover:opacity-100"
-                          >
-                            →
-                          </span>
-                        </Link>
-                      ) : null}
-                    </div>
-                  </article>
-                </Reveal>
-              );
-            })}
+      <article
+        id={slugify(bridgeBooksCaseStudy.title)}
+        className="bg-field text-white"
+      >
+        <div className="wrap grid gap-x-16 gap-y-12 py-16 md:grid-cols-2 md:py-24">
+          <div className="flex flex-col items-start">
+            <h3 className="display text-[clamp(2.75rem,6vw,4.75rem)]">
+              {bridgeBooksCaseStudy.title}
+            </h3>
+            <p className="mt-6 max-w-[46ch] text-xl leading-snug">
+              {bridgeBooksCaseStudy.summary}{" "}
+              {bridgeBooksCaseStudy.collaboration}
+            </p>
+            <p className="mt-4 text-base text-field-muted">
+              {bridgeBooksCaseStudy.company}, {bridgeBooksCaseStudy.date}
+              {featured ? `. ${featured.stack.join(", ")}.` : null}
+            </p>
+            <Link
+              href={bridgeBooksCaseStudy.href}
+              className="btn mt-8 border-transparent bg-white font-semibold text-field hover:bg-field-muted focus-visible:outline-white"
+            >
+              Read the case study
+            </Link>
           </div>
+          <ResultBars results={bridgeBooksCaseStudy.results} />
         </div>
+      </article>
+
+      <div className="wrap grid gap-x-16 gap-y-14 py-16 md:grid-cols-2 md:py-24">
+        {otherProjects.map((project) => (
+          <article key={project.name} id={slugify(project.name)}>
+            {project.screenshot ? (
+              <figure className="mb-6">
+                <Image
+                  src={project.screenshot.src}
+                  alt={project.screenshot.alt}
+                  width={1600}
+                  height={1000}
+                  sizes="(max-width: 768px) 100vw, 560px"
+                  className="image-edge w-full rounded-lg"
+                />
+                <figcaption className="meta mt-2">
+                  {project.screenshot.caption}
+                </figcaption>
+              </figure>
+            ) : null}
+            <h3 className="title text-[2rem]">{project.name}</h3>
+            <p className="mt-3 max-w-[52ch] text-xl leading-snug">
+              {project.description}
+            </p>
+            {project.outcomes?.map((outcome) => (
+              <p
+                key={outcome.label}
+                className="mt-3 max-w-[50ch] text-ink-muted"
+              >
+                {outcome.detail}
+              </p>
+            ))}
+            <p className="meta mt-4">
+              {project.company}, {project.date}. {project.stack.join(", ")}.
+            </p>
+            {project.href ? (
+              <Link
+                href={project.href}
+                className="link mt-2 inline-flex min-h-11 items-center"
+              >
+                Read the {project.name} case study
+              </Link>
+            ) : null}
+          </article>
+        ))}
       </div>
     </section>
   );

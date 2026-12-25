@@ -65,15 +65,20 @@ const STATUS_FILTERS: Array<{ key: StatusFilter; label: string }> = [
 ];
 
 const primaryButtonClassName =
-  "inline-flex h-11 items-center gap-1.5 rounded bg-primary px-4 text-sm font-medium text-primary-foreground transition-[background-color,transform] hover:bg-[var(--clay-deep-hover)] active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60";
+  "btn btn-primary";
 const secondaryButtonClassName =
-  "inline-flex h-11 items-center gap-1.5 rounded border border-border px-4 text-sm text-ink-muted transition-colors hover:text-foreground disabled:cursor-not-allowed disabled:opacity-60";
+  "btn";
 const smallPrimaryButtonClassName =
-  "inline-flex h-9 items-center gap-1.5 rounded bg-primary px-3 text-[13px] font-medium text-primary-foreground transition-[background-color,transform] hover:bg-[var(--clay-deep-hover)] active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60";
+  "btn btn-primary btn-sm";
 const smallSecondaryButtonClassName =
-  "inline-flex h-9 items-center gap-1.5 rounded border border-border px-2.5 text-[13px] text-ink-muted transition-colors hover:text-foreground disabled:cursor-not-allowed disabled:opacity-60";
+  "btn btn-sm";
 const inputClassName =
-  "h-11 w-full rounded border border-input bg-surface px-3 text-base text-foreground placeholder:text-ink-faint";
+  "field";
+
+function competitionLabel(value: string | null): string {
+  if (!value) return "Unknown";
+  return value.charAt(0).toUpperCase() + value.slice(1).toLowerCase();
+}
 
 function statusText(status: string): string {
   if (status === "used") return "Written";
@@ -393,8 +398,8 @@ export default function KeywordsManager({
           type="button"
           onClick={() => handleSort(key)}
           className={cn(
-            "inline-flex items-center gap-1 transition-colors hover:text-foreground",
-            active && "text-foreground",
+            "inline-flex items-center gap-1 transition-colors hover:text-ink",
+            active && "text-ink",
           )}
         >
           <span>{label}</span>
@@ -411,22 +416,16 @@ export default function KeywordsManager({
   };
 
   return (
-    <div className="border-t border-border">
-      <div className="flex flex-col gap-4 py-4">
+    <div>
+      <div className="flex flex-col gap-5 pb-5">
         <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
-          <div className="flex flex-wrap items-center gap-5">
+          <div className="segmented self-start" role="group" aria-label="Filter by status">
             {STATUS_FILTERS.map((filter) => (
               <button
                 key={filter.key}
                 type="button"
                 onClick={() => setStatusFilter(filter.key)}
                 aria-pressed={statusFilter === filter.key}
-                className={cn(
-                  "text-sm transition-colors",
-                  statusFilter === filter.key
-                    ? "text-foreground underline decoration-1 underline-offset-4"
-                    : "text-ink-muted hover:text-foreground",
-                )}
               >
                 {filter.label}
               </button>
@@ -444,7 +443,7 @@ export default function KeywordsManager({
               value={query}
               onChange={(event) => setQuery(event.target.value)}
               placeholder="Search keywords"
-              className="h-11 w-full rounded border border-input bg-surface pl-9 pr-3 text-base text-ink placeholder:text-ink-faint"
+              className="field pl-9 pr-3"
             />
             <MagnifyingGlass
               size={14}
@@ -456,7 +455,7 @@ export default function KeywordsManager({
 
         <div className="flex flex-wrap items-end gap-4">
           <label className="block w-40">
-            <span className="eyebrow block text-ink-faint">Min monthly volume</span>
+            <span className="label">Min monthly volume</span>
             <input
               type="number"
               min={0}
@@ -465,12 +464,12 @@ export default function KeywordsManager({
               value={minVolume}
               onChange={(event) => setMinVolume(event.target.value)}
               placeholder="Any"
-              className={cn(inputClassName, "mt-1.5 font-mono text-sm")}
+              className={cn(inputClassName, "mt-1.5 text-[0.9375rem]")}
             />
           </label>
 
           <label className="block w-44">
-            <span className="eyebrow block text-ink-faint">
+            <span className="label">
               Max competition index
             </span>
             <input
@@ -482,12 +481,12 @@ export default function KeywordsManager({
               value={maxCompetitionIndex}
               onChange={(event) => setMaxCompetitionIndex(event.target.value)}
               placeholder="0 to 100"
-              className={cn(inputClassName, "mt-1.5 font-mono text-sm")}
+              className={cn(inputClassName, "mt-1.5 text-[0.9375rem]")}
             />
           </label>
 
           <label className="block w-40">
-            <span className="eyebrow block text-ink-faint">Competition</span>
+            <span className="label">Competition</span>
             <select
               value={competitionFilter}
               onChange={(event) =>
@@ -509,7 +508,7 @@ export default function KeywordsManager({
               aria-expanded={showSync}
               className={cn(
                 secondaryButtonClassName,
-                showSync && "border-border bg-accent text-foreground",
+                showSync && "border-rule bg-hover text-ink",
               )}
             >
               <ArrowsClockwise size={14} aria-hidden="true" />
@@ -542,7 +541,7 @@ export default function KeywordsManager({
               )}
               <span>{isRefreshing ? "Refreshing..." : "Refresh metrics"}</span>
               {isRefreshing ? null : (
-                <span className="font-mono text-[11px] tabular-nums text-ink-faint">
+                <span className="text-sm tabular-nums text-ink-faint">
                   {filtered.length}
                 </span>
               )}
@@ -551,17 +550,17 @@ export default function KeywordsManager({
         </div>
 
         {showSync ? (
-          <div className="rounded border border-border bg-surface p-4">
+          <div className="panel">
             <div className="grid gap-4 md:grid-cols-2">
               <label className="block md:col-span-2">
-                <span className="eyebrow text-ink-faint">Seed keywords</span>
+                <span className="label">Seed keywords</span>
                 <textarea
                   value={seeds}
                   onChange={(event) => setSeeds(event.target.value)}
                   rows={3}
                   spellCheck={false}
                   placeholder="Leave empty for the category bank + Search Console seeds"
-                  className="mt-2 w-full rounded border border-input bg-surface px-3 py-2 text-sm text-foreground placeholder:text-ink-faint"
+                  className="field mt-2"
                 />
               </label>
 
@@ -571,20 +570,20 @@ export default function KeywordsManager({
                     type="checkbox"
                     checked={useSiteUrl}
                     onChange={(event) => setUseSiteUrl(event.target.checked)}
-                    className="mt-1 h-4 w-4 accent-[var(--clay)]"
+                    className="mt-1 h-4 w-4 accent-brand"
                   />
                   <span>
-                    <span className="block text-sm text-foreground">
+                    <span className="block text-[0.9375rem] text-ink">
                       Use site URL seed
                     </span>
-                    <span className="mt-0.5 block font-mono text-[11px] text-ink-faint">
+                    <span className="mt-0.5 block text-sm text-ink-faint">
                       {SITE_URL}
                     </span>
                   </span>
                 </label>
 
                 <label className="block">
-                  <span className="eyebrow text-ink-faint">
+                  <span className="label">
                     Minimum monthly volume
                   </span>
                   <input
@@ -595,13 +594,13 @@ export default function KeywordsManager({
                     value={syncMinVolume}
                     onChange={(event) => setSyncMinVolume(event.target.value)}
                     placeholder="Any volume"
-                    className={cn(inputClassName, "mt-2 font-mono text-sm")}
+                    className={cn(inputClassName, "mt-2 text-[0.9375rem]")}
                   />
                 </label>
               </div>
 
               <div className="flex flex-wrap items-start justify-between gap-3 md:flex-col md:items-end">
-                <p className="max-w-prose text-[13px] text-ink-muted">
+                <p className="max-w-prose text-[0.9375rem] text-ink-muted">
                   Runs up to three Google Ads calls: the site URL seed plus the
                   seed list, then skips duplicates and banned topics.
                 </p>
@@ -625,18 +624,18 @@ export default function KeywordsManager({
                   ) : (
                     <ArrowsClockwise size={14} aria-hidden="true" />
                   )}
-                  <span>{isSyncing ? "Syncing..." : "Run sync"}</span>
+                  <span>{isSyncing ? "Syncing…" : "Run sync"}</span>
                 </button>
               </div>
             </div>
 
             {!plannerConfigured ? (
-              <p className="mt-3 border-t border-border pt-3 text-[13px] text-ink-muted">
+              <p className="mt-3 border-t border-rule pt-3 text-[0.9375rem] text-ink-muted">
                 Keyword Planner is not configured. Add the developer token and
                 customer ID in{" "}
                 <Link
                   href="/admin/settings"
-                  className="underline decoration-1 underline-offset-4 transition-colors hover:text-foreground"
+                  className="underline decoration-1 underline-offset-4 transition-colors hover:text-ink"
                 >
                   Settings
                 </Link>
@@ -651,10 +650,10 @@ export default function KeywordsManager({
             event.preventDefault();
             handleAdd();
           }}
-          className="flex flex-col gap-3 border-t border-border pt-4 sm:flex-row sm:items-end"
+          className="flex flex-col gap-3 sm:flex-row sm:items-end"
         >
           <label className="block flex-1">
-            <span className="eyebrow block text-ink-faint">Add keyword</span>
+            <span className="label">Add keyword</span>
             <input
               type="text"
               value={newKeyword}
@@ -675,15 +674,15 @@ export default function KeywordsManager({
             ) : (
               <Plus size={14} aria-hidden="true" />
             )}
-            <span>{isAdding ? "Adding..." : "Add keyword"}</span>
+            <span>{isAdding ? "Adding…" : "Add keyword"}</span>
           </button>
         </form>
       </div>
 
-      <div className="overflow-x-auto border-t border-border">
-        <table className="w-full border-collapse text-left">
+      <div className="scroll-x rounded-lg">
+        <table className="w-full min-w-[52rem] border-collapse text-left">
           <thead>
-            <tr className="border-b border-border text-[13px] text-ink-muted">
+            <tr className="border-b border-rule text-[0.9375rem] text-ink-muted">
               {sortableHeader("Keyword", "keyword")}
               {sortableHeader("Monthly searches", "avgMonthlySearches")}
               <th scope="col" className="px-4 py-3 font-normal">
@@ -701,23 +700,23 @@ export default function KeywordsManager({
               </th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-border">
+          <tbody className="divide-y divide-rule">
             {rows.length === 0 ? (
               <tr>
                 <td colSpan={7} className="px-4 py-14 text-center">
                   {initialKeywords.length === 0 ? (
                     <>
-                      <p className="font-medium text-foreground">
+                      <p className="font-medium text-ink">
                         No keywords yet.
                       </p>
-                      <p className="mx-auto mt-1 max-w-prose text-sm text-ink-muted">
+                      <p className="mx-auto mt-1 max-w-prose text-[0.9375rem] text-ink-muted">
                         {plannerConfigured ? (
                           <>
                             Use{" "}
                             <button
                               type="button"
                               onClick={() => setShowSync(true)}
-                              className="underline decoration-1 underline-offset-4 transition-colors hover:text-foreground"
+                              className="underline decoration-1 underline-offset-4 transition-colors hover:text-ink"
                             >
                               Sync ideas
                             </button>{" "}
@@ -731,7 +730,7 @@ export default function KeywordsManager({
                       </p>
                     </>
                   ) : (
-                    <p className="font-medium text-foreground">
+                    <p className="font-medium text-ink">
                       No keywords match these filters.
                     </p>
                   )}
@@ -753,8 +752,8 @@ export default function KeywordsManager({
                   <Fragment key={row.id}>
                     <tr
                       className={cn(
-                        "transition-colors hover:bg-accent/40",
-                        expanded && "bg-accent/30",
+                        "transition-colors hover:bg-hover",
+                        expanded && "bg-hover",
                       )}
                     >
                       <td className="px-4 py-4">
@@ -778,13 +777,13 @@ export default function KeywordsManager({
                               expanded && "rotate-90",
                             )}
                           />
-                          <span className="text-sm font-medium text-foreground underline decoration-transparent underline-offset-4 transition-colors group-hover:decoration-border">
+                          <span className="text-[0.9375rem] font-medium text-ink underline decoration-transparent underline-offset-4 transition-colors group-hover:decoration-control">
                             {row.keyword}
                           </span>
                         </button>
                       </td>
 
-                      <td className="whitespace-nowrap px-4 py-4 font-mono text-[13px] tabular-nums text-ink-muted">
+                      <td className="whitespace-nowrap px-4 py-4 text-[0.9375rem] tabular-nums text-ink-muted">
                         {row.avgMonthlySearches === null ? (
                           <span className="text-ink-faint">Not reported</span>
                         ) : (
@@ -795,16 +794,16 @@ export default function KeywordsManager({
                       <td className="whitespace-nowrap px-4 py-4">
                         <span
                           className={cn(
-                            "inline-flex rounded border border-border px-1.5 py-0.5 font-mono text-[11px] uppercase tracking-[0.08em]",
+                            "text-[0.9375rem]",
                             competitionTone(row.competition) ??
                               "text-ink-faint",
                           )}
                         >
-                          {(row.competition ?? "Unknown").toUpperCase()}
+                          {competitionLabel(row.competition)}
                         </span>
                       </td>
 
-                      <td className="whitespace-nowrap px-4 py-4 font-mono text-[13px] tabular-nums text-ink-muted">
+                      <td className="whitespace-nowrap px-4 py-4 text-[0.9375rem] tabular-nums text-ink-muted">
                         {row.competitionIndex === null ? (
                           <span className="text-ink-faint">Not reported</span>
                         ) : (
@@ -812,7 +811,7 @@ export default function KeywordsManager({
                         )}
                       </td>
 
-                      <td className="whitespace-nowrap px-4 py-4 font-mono text-[13px] tabular-nums text-ink-muted">
+                      <td className="whitespace-nowrap px-4 py-4 text-[0.9375rem] tabular-nums text-ink-muted">
                         {row.lowTopOfPageBidMicros === null ||
                         row.highTopOfPageBidMicros === null ? (
                           <span className="text-ink-faint">
@@ -826,11 +825,11 @@ export default function KeywordsManager({
                         )}
                       </td>
 
-                      <td className="whitespace-nowrap px-4 py-4 text-[13px]">
+                      <td className="whitespace-nowrap px-4 py-4 text-[0.9375rem]">
                         {row.status === "used" && row.postId ? (
                           <Link
                             href={`/admin/edit/${row.postId}`}
-                            className="text-foreground underline decoration-1 underline-offset-4 transition-colors hover:text-ink-muted"
+                            className="text-ink underline decoration-1 underline-offset-4 transition-colors hover:text-ink-muted"
                           >
                             Written
                           </Link>
@@ -841,49 +840,51 @@ export default function KeywordsManager({
                         )}
                       </td>
 
-                      <td className="whitespace-nowrap px-4 py-4 font-mono text-[13px] tabular-nums text-ink-muted">
+                      <td className="whitespace-nowrap px-4 py-4 text-[0.9375rem] tabular-nums text-ink-muted">
                         {row.updatedAt.slice(0, 10)}
                       </td>
                     </tr>
 
                     {expanded ? (
-                      <tr id={`keyword-detail-${row.id}`} className="bg-paper-soft">
+                      <tr id={`keyword-detail-${row.id}`}>
                         <td colSpan={7} className="px-4 py-5">
                           <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_260px]">
                             <div className="min-w-0">
                               {volumes.length > 0 ? (
                                 <>
-                                  <p className="eyebrow text-ink-faint">
-                                    Monthly volumes
-                                  </p>
-                                  <div className="mt-2 max-w-2xl">
+                                  <div className="max-w-2xl">
                                     <LineChart
-                                      compact
-                                      points={volumes.map((volume) => ({
-                                        label: `${volume.month.toUpperCase()} ${volume.year}`,
-                                        a: volume.monthlySearches,
-                                        b: 0,
-                                      }))}
-                                      labels={["Monthly searches", "Unused"]}
+                                      dates={volumes.map(
+                                        (volume) =>
+                                          `${volume.month.charAt(0).toUpperCase()}${volume.month.slice(1).toLowerCase()} ${volume.year}`,
+                                      )}
+                                      series={[
+                                        {
+                                          label: "Monthly searches",
+                                          values: volumes.map(
+                                            (volume) => volume.monthlySearches,
+                                          ),
+                                        },
+                                      ]}
                                     />
                                   </div>
                                 </>
                               ) : (
-                                <p className="text-[13px] text-ink-muted">
+                                <p className="text-[0.9375rem] text-ink-muted">
                                   No monthly volume history was returned for
                                   this keyword.
                                 </p>
                               )}
 
-                              <p className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 font-mono text-[11px] uppercase tracking-[0.08em] text-ink-faint">
-                                <span>source {row.source}</span>
+                              <p className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-ink-faint">
+                                <span>Source: {row.source.replaceAll("_", " ")}</span>
                                 <span>
                                   {row.fetchedAt
-                                    ? `fetched ${row.fetchedAt.slice(0, 10)}`
-                                    : "never fetched"}
+                                    ? `Fetched ${row.fetchedAt.slice(0, 10)}`
+                                    : "Never fetched"}
                                 </span>
                                 {row.usedAt ? (
-                                  <span>used {row.usedAt.slice(0, 10)}</span>
+                                  <span>Used {row.usedAt.slice(0, 10)}</span>
                                 ) : null}
                               </p>
                             </div>
@@ -893,7 +894,7 @@ export default function KeywordsManager({
                                 {generatingId === row.id ? (
                                   <p
                                     aria-live="polite"
-                                    className="inline-flex h-9 items-center gap-1.5 rounded border border-border px-2.5 font-mono text-[11px] uppercase tracking-[0.08em] text-ink-muted"
+                                    className="btn btn-sm"
                                   >
                                     <CircleNotch
                                       size={14}
@@ -907,7 +908,7 @@ export default function KeywordsManager({
                                   generatingId === row.id ? (
                                     <p
                                       aria-live="polite"
-                                      className="inline-flex h-9 items-center gap-1.5 rounded border border-border px-3 text-[13px] text-ink-muted"
+                                      className="btn btn-sm"
                                     >
                                       <CircleNotch
                                         size={14}
@@ -988,10 +989,10 @@ export default function KeywordsManager({
 
                               {confirming ? (
                                 generatingId === row.id ? (
-                                  <div className="mt-4 rounded border border-border bg-surface p-4">
+                                  <div className="well mt-4">
                                     <p
                                       aria-live="polite"
-                                      className="flex items-center gap-2 text-sm text-foreground"
+                                      className="flex items-center gap-2 text-[0.9375rem] text-ink"
                                     >
                                       <CircleNotch
                                         size={14}
@@ -1005,11 +1006,11 @@ export default function KeywordsManager({
                                     </p>
                                   </div>
                                 ) : (
-                                  <div className="mt-4 rounded border border-border bg-surface p-4">
-                                    <p className="text-sm font-medium text-foreground">
+                                  <div className="well mt-4">
+                                    <p className="text-[0.9375rem] font-medium text-ink">
                                       Generate a draft for this keyword?
                                     </p>
-                                    <p className="mt-1 text-[13px] text-ink-muted">
+                                    <p className="mt-1 text-[0.9375rem] text-ink-muted">
                                       Generation can take a few minutes.
                                     </p>
                                     <div className="mt-3 flex flex-wrap items-center gap-2">
@@ -1057,9 +1058,9 @@ export default function KeywordsManager({
                           {notice ? (
                             <div
                               role="status"
-                              className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded border border-border bg-surface px-4 py-3"
+                              className="well mt-4 flex flex-wrap items-center justify-between gap-3"
                             >
-                              <p className="text-sm text-foreground">
+                              <p className="text-[0.9375rem] text-ink">
                                 Draft created.{" "}
                                 <Link
                                   href={`/admin/edit/${notice.postId}`}
@@ -1072,7 +1073,7 @@ export default function KeywordsManager({
                                 type="button"
                                 onClick={() => setDraftNotice(null)}
                                 aria-label="Dismiss draft notice"
-                                className="inline-flex h-8 w-8 items-center justify-center rounded text-ink-faint transition-colors hover:text-foreground"
+                                className="btn btn-icon"
                               >
                                 <X size={13} aria-hidden="true" />
                               </button>

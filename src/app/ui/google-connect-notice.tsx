@@ -1,7 +1,6 @@
 "use client";
 
 import { useToast } from "@/components/ui/toast";
-import { cn } from "@/lib/utils";
 import { CheckCircle, WarningCircle, X } from "@phosphor-icons/react";
 import { useEffect, useRef, useState } from "react";
 
@@ -63,10 +62,7 @@ export default function GoogleConnectNotice({
   return (
     <div
       role={isSuccess ? "status" : "alert"}
-      className={cn(
-        "flex items-start gap-3 rounded-lg border border-border bg-card px-5 py-4",
-        isSuccess ? "border-l-2 border-l-ok" : "border-l-2 border-l-danger",
-      )}
+      className="panel flex items-start gap-3"
     >
       {isSuccess ? (
         <CheckCircle
@@ -85,17 +81,17 @@ export default function GoogleConnectNotice({
       )}
 
       <div className="min-w-0 flex-1">
-        <p className="eyebrow text-ink-faint">
+        <p className="meta">
           {isSuccess ? "Google connected" : "Google connection"}
         </p>
-        <p className="mt-1 text-sm leading-snug text-foreground">{message}</p>
+        <p className="mt-1 text-[0.9375rem] leading-snug text-ink">{message}</p>
       </div>
 
       <button
         type="button"
         onClick={() => setDismissed(true)}
         aria-label="Dismiss Google connection notice"
-        className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded text-ink-faint transition-colors hover:text-foreground"
+        className="btn btn-icon shrink-0"
       >
         <X size={13} aria-hidden="true" />
       </button>

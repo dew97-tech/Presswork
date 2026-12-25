@@ -80,28 +80,28 @@ export default function PerformanceImportPanel({
   const canImport = Boolean(pagesCsv.trim() || queriesCsv.trim());
 
   return (
-    <section className="rounded-lg border border-border bg-card p-6">
+    <section className="panel">
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h2 className="font-serif text-xl tracking-[-0.01em] text-foreground">
+          <h2 className="title text-2xl text-ink">
             Official performance export
           </h2>
-          <p className="mt-1 max-w-prose text-sm text-ink-muted">
+          <p className="mt-1 max-w-prose text-[0.9375rem] text-ink-muted">
             Import Pages.csv and Queries.csv from the Search Console performance
             export. The next analysis receives the longer-range pages and queries
             alongside the live API data.
           </p>
-          <p className="mt-2 font-mono text-[11px] uppercase tracking-[0.08em] text-ink-faint">
+          <p className="mt-2 text-sm text-ink-faint">
             {importedAt
-              ? `imported ${importedAt.slice(0, 16).replace("T", " ")} UTC · ${pageCount} pages · ${queryCount} queries`
-              : "no export imported"}
+              ? `Imported ${importedAt.slice(0, 16).replace("T", " ")} UTC, ${pageCount} pages and ${queryCount} queries`
+              : "No export imported"}
           </p>
         </div>
       </header>
 
       <div className="mt-5 grid gap-3 md:grid-cols-2">
-        <label className="block rounded border border-border bg-surface p-4 text-[13px] text-ink-muted">
-          <span className="eyebrow block text-ink-faint">Pages.csv</span>
+        <label className="well block text-ink-muted text-[0.9375rem]">
+          <span className="label">Pages.csv</span>
           <input
             ref={pagesInput}
             type="file"
@@ -113,15 +113,15 @@ export default function PerformanceImportPanel({
                 setPagesName,
               )
             }
-            className="mt-2 block w-full text-[13px] text-ink-muted file:mr-3 file:rounded file:border file:border-border file:bg-card file:px-3 file:py-1.5 file:text-[13px] file:text-foreground"
+            className="mt-2 block w-full text-[0.9375rem] text-ink-muted file:mr-3 file:rounded file:border file:border-rule file:bg-panel file:px-3 file:py-1.5 file:text-[0.9375rem] file:text-ink"
           />
-          <span className="mt-2 block font-mono text-[11px] text-ink-faint">
+          <span className="mt-2 block text-sm text-ink-faint">
             {pagesName || "Top pages export"}
           </span>
         </label>
 
-        <label className="block rounded border border-border bg-surface p-4 text-[13px] text-ink-muted">
-          <span className="eyebrow block text-ink-faint">Queries.csv</span>
+        <label className="well block text-ink-muted text-[0.9375rem]">
+          <span className="label">Queries.csv</span>
           <input
             ref={queriesInput}
             type="file"
@@ -133,9 +133,9 @@ export default function PerformanceImportPanel({
                 setQueriesName,
               )
             }
-            className="mt-2 block w-full text-[13px] text-ink-muted file:mr-3 file:rounded file:border file:border-border file:bg-card file:px-3 file:py-1.5 file:text-[13px] file:text-foreground"
+            className="mt-2 block w-full text-[0.9375rem] text-ink-muted file:mr-3 file:rounded file:border file:border-rule file:bg-panel file:px-3 file:py-1.5 file:text-[0.9375rem] file:text-ink"
           />
-          <span className="mt-2 block font-mono text-[11px] text-ink-faint">
+          <span className="mt-2 block text-sm text-ink-faint">
             {queriesName || "Top queries export"}
           </span>
         </label>
@@ -146,7 +146,7 @@ export default function PerformanceImportPanel({
           type="button"
           onClick={handleImport}
           disabled={isImporting || !canImport}
-          className="inline-flex h-11 items-center gap-1.5 rounded bg-primary px-4 text-sm font-medium text-primary-foreground transition-[background-color,transform] hover:bg-[var(--clay-deep-hover)] active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60"
+          className="btn btn-primary"
         >
           {isImporting ? (
             <CircleNotch size={14} className="animate-spin" aria-hidden="true" />
@@ -155,7 +155,7 @@ export default function PerformanceImportPanel({
           )}
           <span>{isImporting ? "Importing..." : "Import export"}</span>
         </button>
-        <p className="text-[13px] text-ink-muted">
+        <p className="text-[0.9375rem] text-ink-muted">
           Re-import after downloading a fresh export from Google.
         </p>
       </div>

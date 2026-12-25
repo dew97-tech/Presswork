@@ -188,25 +188,20 @@ function dimensionForTab(tab: TabId): "query" | "page" | "country" | "device" | 
 
 function Banner({
   tone,
-  eyebrow,
   title,
   children,
 }: {
   tone: "info" | "danger";
-  eyebrow: string;
   title: string;
   children?: ReactNode;
 }) {
   return (
     <div
-      className={cn(
-        "rounded-lg border border-border bg-card px-5 py-4",
-        tone === "danger" ? "border-l-2 border-l-danger" : "border-l-2 border-l-ink-faint",
-      )}
+      className="panel"
     >
       <div className="flex items-start gap-3">
         <WarningCircle
-          size={16}
+          size={20}
           weight="fill"
           aria-hidden="true"
           className={cn(
@@ -215,10 +210,9 @@ function Banner({
           )}
         />
         <div className="min-w-0 flex-1">
-          <p className="eyebrow text-ink-faint">{eyebrow}</p>
-          <p className="mt-1 text-sm font-medium text-foreground">{title}</p>
+          <p className="text-lg font-semibold leading-snug">{title}</p>
           {children ? (
-            <div className="mt-1 text-[13px] leading-relaxed text-ink-muted">
+            <div className="mt-1 text-[0.9375rem] leading-relaxed text-ink-muted">
               {children}
             </div>
           ) : null}
@@ -242,15 +236,15 @@ function KpiCard({
   deltaLabel: string | null;
 }) {
   return (
-    <div className="rounded-lg border border-border bg-card px-5 py-4">
-      <p className="eyebrow text-ink-faint">{label}</p>
-      <p className="mt-2 font-mono text-2xl tabular-nums tracking-tight text-foreground">
+    <div>
+      <p className="meta">{label}</p>
+      <p className="title mt-1 text-[2rem] tabular-nums">
         {value}
       </p>
       {delta !== null && deltaLabel !== null ? (
         <p
           className={cn(
-            "mt-1 flex items-center gap-1 font-mono text-[11px] uppercase tracking-[0.08em]",
+            "mt-1 flex items-center gap-1 text-sm",
             deltaGood === null
               ? "text-ink-faint"
               : deltaGood
@@ -299,8 +293,8 @@ function TableHeaderLink({
           dir: nextDir,
         })}
         className={cn(
-          "inline-flex items-center gap-1 transition-colors hover:text-foreground",
-          isActive && "text-foreground",
+          "inline-flex items-center gap-1 transition-colors hover:text-ink",
+          isActive && "text-ink",
         )}
       >
         <span>{label}</span>
@@ -342,10 +336,10 @@ function DataTable({
           : "Device";
 
   return (
-    <div className="overflow-x-auto border-t border-border">
-      <table className="w-full border-collapse text-left">
+    <div className="scroll-x border-t border-rule">
+      <table className="w-full min-w-[40rem] border-collapse text-left">
         <thead>
-          <tr className="border-b border-border text-[13px] text-ink-muted">
+          <tr className="border-b border-rule text-[0.9375rem] text-ink-muted">
             <th scope="col" className="px-4 py-3 font-normal">
               {label}
             </th>
@@ -379,12 +373,12 @@ function DataTable({
             />
           </tr>
         </thead>
-        <tbody className="divide-y divide-border">
+        <tbody className="divide-y divide-rule">
           {sorted.length === 0 ? (
             <tr>
               <td
                 colSpan={5}
-                className="px-4 py-14 text-center text-sm text-ink-muted"
+                className="px-4 py-14 text-center text-[0.9375rem] text-ink-muted"
               >
                 No rows for this range.
               </td>
@@ -393,14 +387,14 @@ function DataTable({
             sorted.map((row) => {
               const key = row.keys[0] ?? "(not set)";
               const cell = (
-                <span className="break-all text-foreground">{key}</span>
+                <span className="break-all text-ink">{key}</span>
               );
               const targetTab: TabId | null =
                 linkMode === "query" ? "pages" : linkMode === "page" ? "queries" : null;
 
               return (
-                <tr key={key} className="group transition-colors hover:bg-accent/40">
-                  <td className="px-4 py-3 text-sm">
+                <tr key={key} className="group transition-colors hover:bg-hover">
+                  <td className="px-4 py-3 text-[0.9375rem]">
                     {linkMode && targetTab ? (
                       <Link
                         href={hrefWith({
@@ -415,7 +409,7 @@ function DataTable({
                             ? `Show pages for "${key}"`
                             : "Show queries for this page"
                         }
-                        className="inline-flex items-center gap-1 underline decoration-transparent underline-offset-4 transition-colors group-hover:decoration-border hover:decoration-border"
+                        className="inline-flex items-center gap-1 underline decoration-transparent underline-offset-4 transition-colors group-hover:decoration-control hover:decoration-control"
                       >
                         {cell}
                         <CaretRight
@@ -428,16 +422,16 @@ function DataTable({
                       cell
                     )}
                   </td>
-                  <td className="px-4 py-3 text-right font-mono text-sm tabular-nums text-ink-muted">
+                  <td className="px-4 py-3 text-right text-[0.9375rem] tabular-nums text-ink-muted">
                     {numberFormat.format(row.clicks)}
                   </td>
-                  <td className="px-4 py-3 text-right font-mono text-sm tabular-nums text-ink-muted">
+                  <td className="px-4 py-3 text-right text-[0.9375rem] tabular-nums text-ink-muted">
                     {numberFormat.format(row.impressions)}
                   </td>
-                  <td className="px-4 py-3 text-right font-mono text-sm tabular-nums text-ink-muted">
+                  <td className="px-4 py-3 text-right text-[0.9375rem] tabular-nums text-ink-muted">
                     {formatPercent(row.ctr)}
                   </td>
-                  <td className="px-4 py-3 text-right font-mono text-sm tabular-nums text-ink-muted">
+                  <td className="px-4 py-3 text-right text-[0.9375rem] tabular-nums text-ink-muted">
                     {formatPosition(row.position)}
                   </td>
                 </tr>
@@ -621,18 +615,18 @@ export default async function SearchConsolePage({
   return (
     <div className="space-y-6">
       <header className="space-y-1">
-        <p className="eyebrow text-ink-faint">{property}</p>
+        <p className="meta">{property}</p>
         <div className="flex flex-wrap items-baseline justify-between gap-3">
-          <h1 className="font-serif text-2xl tracking-[-0.01em] text-foreground">
+          <h1 className="title text-[2.25rem] text-ink">
             Search Console
           </h1>
           {connection.connected ? (
-            <span className="font-mono text-[11px] uppercase tracking-[0.08em] text-ink-muted">
+            <span className="text-sm text-ink-muted">
               {connection.email ?? "connected"}
             </span>
           ) : null}
         </div>
-        <p className="text-sm text-ink-muted">
+        <p className="text-[0.9375rem] text-ink-muted">
           Data ends {LAG_DAYS} days ago because Search Console reporting lags.
           Ranges: {range.startDate} to {range.endDate}.
         </p>
@@ -642,14 +636,13 @@ export default async function SearchConsolePage({
         banner.kind === "not-connected" ? (
           <Banner
             tone="info"
-            eyebrow="Not connected"
             title="Connect a Google account to load Search Console data."
           >
             <p>
               Add the OAuth client and connect from{" "}
               <Link
                 href="/admin/settings"
-                className="underline decoration-1 underline-offset-4 hover:text-foreground"
+                className="underline decoration-1 underline-offset-4 hover:text-ink"
               >
                 Settings
               </Link>
@@ -660,13 +653,12 @@ export default async function SearchConsolePage({
         ) : banner.kind === "auth" ? (
           <Banner
             tone="danger"
-            eyebrow="Reconnect needed"
             title={banner.message ?? "Google authorization expired."}
           >
             <p>
               <Link
                 href="/admin/settings"
-                className="underline decoration-1 underline-offset-4 hover:text-foreground"
+                className="underline decoration-1 underline-offset-4 hover:text-ink"
               >
                 Reconnect the Google account
               </Link>{" "}
@@ -676,7 +668,6 @@ export default async function SearchConsolePage({
         ) : (
           <Banner
             tone="danger"
-            eyebrow="Google API error"
             title={banner.message ?? "Search Console request failed."}
           >
             <p>Reload to retry. If it persists, check the property access.</p>
@@ -686,11 +677,11 @@ export default async function SearchConsolePage({
         <>
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div
-              className="flex rounded border border-border"
+              className="segmented"
               role="group"
               aria-label="Date range"
             >
-              {(["7", "28", "90"] as const).map((preset, index) => {
+              {(["7", "28", "90"] as const).map((preset) => {
                 const active = range.preset === preset;
                 return (
                   <Link
@@ -702,14 +693,6 @@ export default async function SearchConsolePage({
                       to: undefined,
                     })}
                     aria-current={active ? "true" : undefined}
-                    className={cn(
-                      "inline-flex h-9 items-center px-3 font-mono text-[11px] uppercase tracking-[0.08em] transition-colors",
-                      index === 0 ? "rounded-l" : index === 2 ? "rounded-r" : "",
-                      index > 0 && "border-l border-border",
-                      active
-                        ? "bg-accent text-foreground"
-                        : "text-ink-muted hover:text-foreground",
-                    )}
                   >
                     {preset} days
                   </Link>
@@ -723,24 +706,22 @@ export default async function SearchConsolePage({
                   ...baseParams,
                   compare: compare ? undefined : "1",
                 })}
-                aria-pressed={compare}
+                aria-current={compare ? "true" : undefined}
                 className={cn(
-                  "inline-flex h-9 items-center rounded border px-3 font-mono text-[11px] uppercase tracking-[0.08em] transition-colors",
-                  compare
-                    ? "border-border bg-accent text-foreground"
-                    : "border-border text-ink-muted hover:text-foreground",
+                  "btn btn-sm",
+                  compare && "border-brand bg-brand-soft text-brand-text",
                 )}
               >
                 Compare previous
               </Link>
 
               <details className="relative">
-                <summary className="inline-flex h-9 cursor-pointer list-none items-center rounded border border-border px-3 font-mono text-[11px] uppercase tracking-[0.08em] text-ink-muted transition-colors hover:text-foreground [&::-webkit-details-marker]:hidden">
+                <summary className="btn btn-sm list-none [&::-webkit-details-marker]:hidden">
                   Custom range
                 </summary>
                 <form
                   method="get"
-                  className="absolute right-0 z-30 mt-2 flex flex-wrap items-end gap-2 rounded border border-border bg-card p-3"
+                  className="absolute left-0 z-30 mt-2 flex w-max max-w-[calc(100vw-2rem)] flex-wrap items-end gap-3 rounded-lg bg-panel p-4 shadow-float sm:left-auto sm:right-0"
                 >
                   <input type="hidden" name="range" value="custom" />
                   {tab !== "queries" ? (
@@ -753,27 +734,27 @@ export default async function SearchConsolePage({
                   {pageFilter ? (
                     <input type="hidden" name="page" value={pageFilter} />
                   ) : null}
-                  <label className="block text-[13px] text-ink-muted">
-                    <span className="eyebrow block text-ink-faint">From</span>
+                  <label className="block text-[0.9375rem] text-ink-muted">
+                    <span className="label">From</span>
                     <input
                       type="date"
                       name="from"
                       defaultValue={range.startDate}
-                      className="mt-1 block h-10 rounded border border-input bg-surface px-2 font-mono text-[13px] text-foreground"
+                      className="field mt-1 font-mono text-[0.9375rem]"
                     />
                   </label>
-                  <label className="block text-[13px] text-ink-muted">
-                    <span className="eyebrow block text-ink-faint">To</span>
+                  <label className="block text-[0.9375rem] text-ink-muted">
+                    <span className="label">To</span>
                     <input
                       type="date"
                       name="to"
                       defaultValue={range.endDate}
-                      className="mt-1 block h-10 rounded border border-input bg-surface px-2 font-mono text-[13px] text-foreground"
+                      className="field mt-1 font-mono text-[0.9375rem]"
                     />
                   </label>
                   <button
                     type="submit"
-                    className="inline-flex h-10 items-center rounded bg-primary px-3 text-[13px] font-medium text-primary-foreground transition-colors hover:bg-[var(--clay-deep-hover)]"
+                    className="btn btn-primary btn-sm"
                   >
                     Apply
                   </button>
@@ -782,7 +763,7 @@ export default async function SearchConsolePage({
             </div>
           </div>
 
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="panel grid grid-cols-2 gap-x-6 gap-y-5 lg:grid-cols-4">
             <KpiCard
               label="Clicks"
               value={numberFormat.format(totals?.clicks ?? 0)}
@@ -869,30 +850,35 @@ export default async function SearchConsolePage({
             />
           </div>
 
-          <section className="rounded-lg border border-border bg-card p-5">
+          <section className="panel">
             <div className="flex items-baseline justify-between gap-3">
-              <h2 className="font-serif text-lg tracking-[-0.01em] text-foreground">
+              <h2 className="title text-xl text-ink">
                 Clicks and impressions
               </h2>
-              <span className="font-mono text-[10px] uppercase tracking-[0.08em] text-ink-faint">
+              <span className="text-sm text-ink-faint">
                 {range.startDate} to {range.endDate}
               </span>
             </div>
             <div className="mt-4">
               <LineChart
-                points={timeseries.map((row) => ({
-                  label: row.keys[0] ?? "",
-                  a: row.clicks,
-                  b: row.impressions,
-                }))}
-                labels={["Clicks", "Impressions"]}
+                dates={timeseries.map((row) => row.keys[0] ?? "")}
+                series={[
+                  {
+                    label: "Clicks",
+                    values: timeseries.map((row) => row.clicks),
+                  },
+                  {
+                    label: "Impressions",
+                    values: timeseries.map((row) => row.impressions),
+                  },
+                ]}
               />
             </div>
           </section>
 
-          <section className="rounded-lg border border-border bg-card">
+          <section className="overflow-hidden rounded-lg bg-panel">
             <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-4">
-              <nav className="flex flex-wrap items-center gap-4" aria-label="Search Console views">
+              <nav className="flex flex-wrap items-center gap-x-5" aria-label="Search Console views">
                 {TABS.map((item) => {
                   const active = item.id === tab;
                   return (
@@ -908,9 +894,9 @@ export default async function SearchConsolePage({
                       })}
                       aria-current={active ? "page" : undefined}
                       className={cn(
-                        "text-sm transition-colors hover:text-foreground",
+                        "inline-flex min-h-11 items-center font-medium transition-colors hover:text-ink",
                         active
-                          ? "text-foreground underline decoration-1 underline-offset-4"
+                          ? "text-brand-text underline decoration-2 underline-offset-[0.4em]"
                           : "text-ink-muted",
                       )}
                     >
@@ -921,9 +907,9 @@ export default async function SearchConsolePage({
               </nav>
 
               {tab === "pages" && queryFilter ? (
-                <span className="flex items-center gap-2 text-[13px] text-ink-muted">
-                  <span className="font-mono text-[11px] uppercase tracking-[0.08em]">
-                    query contains &quot;{queryFilter}&quot;
+                <span className="flex items-center gap-2 text-[0.9375rem] text-ink-muted">
+                  <span className="text-sm">
+                    Query contains &quot;{queryFilter}&quot;
                   </span>
                   <Link
                     href={hrefWith({
@@ -932,16 +918,16 @@ export default async function SearchConsolePage({
                       sort: undefined,
                       dir: undefined,
                     })}
-                    className="underline decoration-1 underline-offset-4 hover:text-foreground"
+                    className="underline decoration-1 underline-offset-4 hover:text-ink"
                   >
                     Clear
                   </Link>
                 </span>
               ) : null}
               {tab === "queries" && pageFilter ? (
-                <span className="flex items-center gap-2 text-[13px] text-ink-muted">
-                  <span className="font-mono text-[11px] uppercase tracking-[0.08em]">
-                    page is {pageFilter}
+                <span className="flex items-center gap-2 text-[0.9375rem] text-ink-muted">
+                  <span className="text-sm">
+                    Page is {pageFilter}
                   </span>
                   <Link
                     href={hrefWith({
@@ -950,7 +936,7 @@ export default async function SearchConsolePage({
                       sort: undefined,
                       dir: undefined,
                     })}
-                    className="underline decoration-1 underline-offset-4 hover:text-foreground"
+                    className="underline decoration-1 underline-offset-4 hover:text-ink"
                   >
                     Clear
                   </Link>
@@ -960,24 +946,24 @@ export default async function SearchConsolePage({
 
             {tab === "index" ? (
               <div>
-                <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border px-5 py-3">
-                  <span className="font-mono text-[11px] uppercase tracking-[0.08em] text-ink-faint">
+                <div className="flex flex-wrap items-center justify-between gap-3 border-t border-rule px-5 py-3">
+                  <span className="text-sm text-ink-faint">
                     {indexedCount} of {indexRows?.length ?? 0} published posts
                     report as indexed
                   </span>
                   <div className="flex flex-wrap items-center gap-3">
-                    <span className="font-mono text-[11px] uppercase tracking-[0.08em] text-ink-faint">
+                    <span className="text-sm text-ink-faint">
                       {lastIndexSyncAt
-                        ? `last sync ${lastIndexSyncAt.slice(0, 16).replace("T", " ")} UTC`
-                        : "never synced"}
+                        ? `Last sync ${lastIndexSyncAt.slice(0, 16).replace("T", " ")} UTC`
+                        : "Never synced"}
                     </span>
                     <SyncIndexButton />
                   </div>
                 </div>
-                <div className="overflow-x-auto border-t border-border">
-                  <table className="w-full border-collapse text-left">
+                <div className="scroll-x border-t border-rule">
+                  <table className="w-full min-w-[40rem] border-collapse text-left">
                     <thead>
-                      <tr className="border-b border-border text-[13px] text-ink-muted">
+                      <tr className="border-b border-rule text-[0.9375rem] text-ink-muted">
                         <th scope="col" className="px-4 py-3 font-normal">
                           Article
                         </th>
@@ -989,12 +975,12 @@ export default async function SearchConsolePage({
                         </th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-border">
+                    <tbody className="divide-y divide-rule">
                       {(indexRows ?? []).length === 0 ? (
                         <tr>
                           <td
                             colSpan={3}
-                            className="px-4 py-14 text-center text-sm text-ink-muted"
+                            className="px-4 py-14 text-center text-[0.9375rem] text-ink-muted"
                           >
                             No published posts.
                           </td>
@@ -1003,13 +989,13 @@ export default async function SearchConsolePage({
                         (indexRows ?? []).map((post) => (
                           <tr
                             key={post.id}
-                            className="transition-colors hover:bg-accent/40"
+                            className="transition-colors hover:bg-hover"
                           >
                             <td className="px-4 py-3">
                               <Link
                                 href={`/blog/${post.slug}`}
                                 target="_blank"
-                                className="text-sm text-foreground underline decoration-transparent underline-offset-4 transition-colors hover:decoration-border"
+                                className="text-[0.9375rem] text-ink underline decoration-transparent underline-offset-4 transition-colors hover:decoration-control"
                               >
                                 {post.title}
                               </Link>
@@ -1018,7 +1004,7 @@ export default async function SearchConsolePage({
                               {post.indexStatus ? (
                                 <span
                                   className={cn(
-                                    "font-mono text-[11px] uppercase tracking-[0.08em]",
+                                    "text-sm",
                                     isIndexedStatus(post.indexStatus)
                                       ? "text-ok"
                                       : "text-ink-muted",
@@ -1027,12 +1013,12 @@ export default async function SearchConsolePage({
                                   {post.indexStatus}
                                 </span>
                               ) : (
-                                <span className="font-mono text-[11px] uppercase tracking-[0.08em] text-ink-faint">
+                                <span className="text-sm text-ink-faint">
                                   not checked
                                 </span>
                               )}
                             </td>
-                            <td className="px-4 py-3 font-mono text-[13px] tabular-nums text-ink-muted">
+                            <td className="px-4 py-3 text-[0.9375rem] tabular-nums text-ink-muted">
                               {post.indexedAt
                                 ? post.indexedAt.toISOString().slice(0, 10)
                                 : "unknown"}

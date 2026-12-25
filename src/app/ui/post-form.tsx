@@ -246,11 +246,11 @@ export default function PostForm({ post }: { post?: EditablePost }) {
     null,
   );
 
-  const fieldLabel = "block text-sm font-medium text-foreground";
+  const fieldLabel = "label";
 
   return (
     <form action={saveFormAction} className="space-y-8">
-      <h1 className="font-serif text-2xl tracking-[-0.01em] text-foreground">
+      <h1 className="title text-[2.25rem] text-ink">
         {post ? "Edit post" : "New post"}
       </h1>
 
@@ -260,7 +260,7 @@ export default function PostForm({ post }: { post?: EditablePost }) {
 
       <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
         <div className="space-y-8 lg:col-span-8">
-          <div className="space-y-5 rounded-lg border border-border bg-card p-6">
+          <div className="panel space-y-5">
             <div className="space-y-2">
               <label htmlFor="title" className={fieldLabel}>
                 Title
@@ -273,7 +273,7 @@ export default function PostForm({ post }: { post?: EditablePost }) {
                 onChange={handleTitleChange}
                 required
                 placeholder="What the post is about"
-                className="w-full border-b border-input bg-transparent pb-2 font-serif text-2xl text-foreground outline-none placeholder:text-ink-faint md:text-3xl"
+                className="w-full border-b border-control bg-transparent pb-2 title text-2xl text-ink outline-none placeholder:text-ink-faint focus-visible:border-brand focus-visible:shadow-[0_1px_0_var(--brand)] md:text-3xl"
               />
             </div>
 
@@ -282,8 +282,8 @@ export default function PostForm({ post }: { post?: EditablePost }) {
                 <label htmlFor="slug" className={fieldLabel}>
                   URL
                 </label>
-                <div className="flex items-center gap-1 rounded border border-input bg-surface px-3 py-2 text-sm">
-                  <span className="font-mono text-[13px] text-ink-faint">
+                <div className="field flex items-center gap-1 focus-within:outline-2 focus-within:outline-brand">
+                  <span className="text-[0.9375rem] text-ink-faint">
                     /blog/
                   </span>
                   <input
@@ -294,11 +294,11 @@ export default function PostForm({ post }: { post?: EditablePost }) {
                     onChange={(e) => setSlug(e.target.value)}
                     required
                     spellCheck={false}
-                    className="flex-1 border-none bg-transparent font-mono text-[13px] text-foreground outline-none"
+                    className="flex-1 border-none bg-transparent font-mono text-[0.9375rem] text-ink outline-none"
                   />
                 </div>
                 {saveState?.errors?.slug?.length ? (
-                  <p className="text-[13px] text-destructive">
+                  <p className="text-[0.9375rem] text-danger">
                     {saveState.errors.slug[0]}
                   </p>
                 ) : null}
@@ -314,7 +314,7 @@ export default function PostForm({ post }: { post?: EditablePost }) {
                   name="readTime"
                   value={readTime}
                   onChange={(e) => setReadTime(e.target.value)}
-                  className="h-[38px] w-full rounded border border-input bg-surface px-3 text-sm text-foreground"
+                  className="field"
                 />
               </div>
             </div>
@@ -329,9 +329,9 @@ export default function PostForm({ post }: { post?: EditablePost }) {
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
                 required
-                rows={2}
+                rows={3}
                 placeholder="One or two sentences for previews and search results"
-                className="w-full resize-none rounded border border-input bg-surface px-3 py-2 text-sm text-foreground placeholder:text-ink-faint"
+                className="field resize-none"
               />
             </div>
           </div>
@@ -339,7 +339,7 @@ export default function PostForm({ post }: { post?: EditablePost }) {
           <div className="space-y-3">
             <div className="flex flex-wrap items-baseline justify-between gap-2">
               <label className={fieldLabel}>Content</label>
-              <span className="text-[13px] text-ink-faint">
+              <span className="text-[0.9375rem] text-ink-faint">
                 Toolbar shortcuts and HTML paste both work
               </span>
             </div>
@@ -348,23 +348,18 @@ export default function PostForm({ post }: { post?: EditablePost }) {
         </div>
 
         <div className="space-y-6 lg:col-span-4">
-          <div className="space-y-4 rounded-lg border border-border bg-card p-5">
-            <h2 className="text-sm font-medium text-foreground">Publishing</h2>
+          <div className="panel space-y-4">
+            <h2 className="text-[0.9375rem] font-medium text-ink">Publishing</h2>
 
             <div className="flex items-center justify-between gap-3">
-              <p className="text-[13px] text-ink-muted">
+              <p className="text-[0.9375rem] text-ink-muted">
                 {isPublished ? "Visible on the public blog." : "Only visible here."}
               </p>
-              <div className="flex rounded border border-border" role="group" aria-label="Publish status">
+              <div className="segmented" role="group" aria-label="Publish status">
                 <button
                   type="button"
                   onClick={() => setIsPublished(false)}
                   aria-pressed={!isPublished}
-                  className={`px-2.5 py-1 text-[13px] transition-colors ${
-                    !isPublished
-                      ? "rounded-l bg-accent text-foreground"
-                      : "rounded-l text-ink-muted hover:text-foreground"
-                  }`}
                 >
                   Draft
                 </button>
@@ -372,22 +367,17 @@ export default function PostForm({ post }: { post?: EditablePost }) {
                   type="button"
                   onClick={() => setIsPublished(true)}
                   aria-pressed={isPublished}
-                  className={`px-2.5 py-1 text-[13px] transition-colors ${
-                    isPublished
-                      ? "rounded-r bg-accent text-foreground"
-                      : "rounded-r text-ink-muted hover:text-foreground"
-                  }`}
                 >
                   Publish
                 </button>
               </div>
             </div>
 
-            <div className="space-y-2 border-t border-border pt-4">
+            <div className="space-y-2 border-t border-rule pt-4">
               {saveState?.message ? (
                 <p
                   role="alert"
-                  className="rounded border border-destructive/40 bg-destructive/10 px-3 py-2 text-[13px] leading-relaxed text-destructive"
+                  className="rounded border border-danger/40 bg-danger/10 px-3 py-2 text-[0.9375rem] leading-relaxed text-danger"
                 >
                   {saveState.message}
                 </p>
@@ -398,7 +388,7 @@ export default function PostForm({ post }: { post?: EditablePost }) {
                   href={`/blog/${post.slug}`}
                   target="_blank"
                   rel="noreferrer"
-                  className="flex w-full items-center justify-center gap-1.5 rounded border border-border px-4 py-2 text-sm text-ink-muted transition-colors hover:text-foreground"
+                  className="btn btn-sm w-full"
                 >
                   <ArrowSquareOut size={14} aria-hidden="true" />
                   <span>View live post</span>
@@ -407,12 +397,12 @@ export default function PostForm({ post }: { post?: EditablePost }) {
             </div>
           </div>
 
-          <div className="space-y-4 rounded-lg border border-border bg-card p-5">
-            <h2 className="text-sm font-medium text-foreground">Cover image</h2>
+          <div className="panel space-y-4">
+            <h2 className="text-[0.9375rem] font-medium text-ink">Cover image</h2>
 
             {thumbnailUrl ? (
               <div className="space-y-3">
-                <div className="relative aspect-video w-full overflow-hidden rounded-lg border border-border">
+                <div className="relative aspect-video w-full overflow-hidden rounded-lg border border-rule">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
                     src={thumbnailUrl}
@@ -423,7 +413,7 @@ export default function PostForm({ post }: { post?: EditablePost }) {
                     type="button"
                     onClick={handleRemoveThumbnail}
                     aria-label="Remove image"
-                    className="absolute right-2 top-2 inline-flex h-7 w-7 items-center justify-center rounded border border-border bg-background text-ink-muted transition-colors hover:border-destructive/40 hover:text-destructive"
+                    className="btn btn-icon absolute right-2 top-2"
                   >
                     <X size={13} aria-hidden="true" />
                   </button>
@@ -438,24 +428,24 @@ export default function PostForm({ post }: { post?: EditablePost }) {
                   onChange={(e) => handleThumbnailUrlChange(e.target.value)}
                   placeholder="Image URL"
                   spellCheck={false}
-                  className="w-full rounded border border-input bg-surface px-3 py-1.5 font-mono text-[13px] text-ink-muted"
+                  className="field font-mono text-[0.9375rem]"
                 />
                 {urlWarning ? (
-                  <p className="text-[12px] leading-relaxed text-warn">
+                  <p className="text-sm leading-relaxed text-warn">
                     This host is not allowed for blog images, so the cover may
                     not display. Upload the file instead, or paste a Blob store
                     or Unsplash URL.
                   </p>
                 ) : null}
                 {saveState?.errors?.thumbnail?.length ? (
-                  <p className="text-[13px] text-destructive">
+                  <p className="text-[0.9375rem] text-danger">
                     {saveState.errors.thumbnail[0]}
                   </p>
                 ) : null}
               </div>
             ) : (
               <div className="space-y-3">
-                <div className="rounded border border-dashed border-border p-6 text-center">
+                <div className="rounded border border-dashed border-rule p-6 text-center">
                   <ImageSquare
                     size={22}
                     aria-hidden="true"
@@ -463,7 +453,7 @@ export default function PostForm({ post }: { post?: EditablePost }) {
                   />
                   {isUploading ? (
                     <div className="mt-3 space-y-2" aria-live="polite">
-                      <p className="inline-flex items-center justify-center gap-1.5 text-[13px] text-ink-muted">
+                      <p className="inline-flex items-center justify-center gap-1.5 text-[0.9375rem] text-ink-muted">
                         <CircleNotch
                           size={14}
                           className="animate-spin"
@@ -477,29 +467,29 @@ export default function PostForm({ post }: { post?: EditablePost }) {
                         aria-valuemin={0}
                         aria-valuemax={100}
                         aria-valuenow={uploadProgress ?? 0}
-                        className="h-1 w-full overflow-hidden rounded bg-accent"
+                        className="h-1 w-full overflow-hidden rounded bg-hover"
                       >
                         <div
-                          className="h-full rounded bg-primary transition-[width] duration-150"
+                          className="h-full rounded bg-brand transition-[width] duration-150"
                           style={{ width: `${uploadProgress ?? 0}%` }}
                         />
                       </div>
                       <button
                         type="button"
                         onClick={handleCancelUpload}
-                        className="text-[13px] text-ink-muted transition-colors hover:text-destructive"
+                        className="text-[0.9375rem] text-ink-muted transition-colors hover:text-danger"
                       >
                         Cancel upload
                       </button>
                     </div>
                   ) : (
                     <>
-                      <p className="mt-2 text-[13px] text-ink-muted">
+                      <p className="mt-2 text-[0.9375rem] text-ink-muted">
                         Upload a file or paste a URL
                       </p>
                       <label
                         htmlFor="thumbnail-upload"
-                        className="mt-3 inline-flex h-8 cursor-pointer items-center gap-1.5 rounded border border-border px-3 text-[13px] text-ink-muted transition-colors hover:text-foreground"
+                        className="btn btn-sm mt-3"
                       >
                         <UploadSimple size={14} aria-hidden="true" />
                         <span>Upload image</span>
@@ -526,10 +516,10 @@ export default function PostForm({ post }: { post?: EditablePost }) {
                   placeholder="Image URL"
                   spellCheck={false}
                   disabled={isUploading}
-                  className="w-full rounded border border-input bg-surface px-3 py-1.5 font-mono text-[13px] text-ink-muted disabled:opacity-50"
+                  className="field font-mono text-[0.9375rem]"
                 />
                 {urlWarning ? (
-                  <p className="text-[12px] leading-relaxed text-warn">
+                  <p className="text-sm leading-relaxed text-warn">
                     This host is not allowed for blog images, so the cover may
                     not display. Upload the file instead, or paste a Blob store
                     or Unsplash URL.
@@ -548,23 +538,23 @@ export default function PostForm({ post }: { post?: EditablePost }) {
             />
           </div>
 
-          <div className="space-y-4 rounded-lg border border-border bg-card p-5">
-            <h2 className="flex items-center gap-2 text-sm font-medium text-foreground">
+          <div className="panel space-y-4">
+            <h2 className="flex items-center gap-2 text-[0.9375rem] font-medium text-ink">
               <Tag size={14} aria-hidden="true" />
               Tags
             </h2>
 
             <div className="flex flex-wrap gap-1.5">
               {tags.map((tag) => (
-                <span key={tag} className="blog-tag gap-1">
+                <span key={tag} className="inline-flex min-h-8 items-center gap-1.5 rounded bg-sunken pl-2.5 text-[0.9375rem]">
                   <span>{tag}</span>
                   <button
                     type="button"
                     onClick={() => handleRemoveTag(tag)}
                     aria-label={`Remove tag ${tag}`}
-                    className="text-ink-faint transition-colors hover:text-destructive"
+                    className="inline-flex size-8 items-center justify-center text-ink-faint transition-colors hover:text-danger"
                   >
-                    <X size={11} aria-hidden="true" />
+                    <X size={14} aria-hidden="true" />
                   </button>
                 </span>
               ))}
@@ -586,12 +576,12 @@ export default function PostForm({ post }: { post?: EditablePost }) {
                   }
                 }}
                 placeholder="Add a tag"
-                className="flex-1 rounded border border-input bg-surface px-3 py-1.5 text-[13px] text-foreground placeholder:text-ink-faint"
+                className="field flex-1"
               />
               <button
                 type="button"
                 onClick={handleAddTag}
-                className="inline-flex h-[30px] items-center rounded border border-border px-3 text-[13px] text-ink-muted transition-colors hover:text-foreground"
+                className="btn btn-sm"
               >
                 Add
               </button>
@@ -610,7 +600,7 @@ function SubmitButton({ isPublished }: { isPublished: boolean }) {
     <button
       type="submit"
       disabled={pending}
-      className="inline-flex h-11 w-full items-center justify-center gap-2 rounded bg-primary px-4 text-sm font-medium text-primary-foreground transition-[background-color,transform] hover:bg-[var(--clay-deep-hover)] active:scale-[0.98] disabled:pointer-events-none disabled:opacity-60"
+      className="btn btn-primary w-full"
     >
       {pending ? (
         <>

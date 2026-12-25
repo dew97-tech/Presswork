@@ -13,6 +13,7 @@ import type {
 import type { ReviewFocus } from "@/app/lib/google/feedback";
 import { toPlainText } from "@/app/lib/toc";
 import { useToast } from "@/components/ui/toast";
+import MetricLine from "@/app/ui/metric-line";
 import { cn } from "@/lib/utils";
 import {
   CheckCircle,
@@ -34,7 +35,7 @@ const SEVERITY_COLORS: Record<string, string> = {
 const VERDICT_CLASSES: Record<string, string> = {
   supported: "text-ok border-ok/40",
   contradicted: "text-danger border-danger/40",
-  unverifiable: "text-ink-faint border-border",
+  unverifiable: "text-ink-faint border-rule",
 };
 
 const STATUS_LABELS: Record<string, string> = {
@@ -278,25 +279,25 @@ export default function ArticleReviewPanel({
   };
 
   const secondaryButtonClassName =
-    "inline-flex h-11 items-center gap-1.5 rounded border border-border px-3 text-[13px] text-ink-muted transition-colors hover:text-foreground disabled:cursor-not-allowed disabled:opacity-60";
+    "btn";
 
   return (
-    <section className="space-y-6 rounded-lg border border-border bg-card p-6">
+    <section className="panel space-y-6">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h2 className="font-serif text-xl tracking-[-0.01em] text-foreground">
+          <h2 className="title text-2xl text-ink">
             AI review
           </h2>
-          <p className="mt-1 text-sm text-ink-muted">
+          <p className="mt-1 text-[0.9375rem] text-ink-muted">
             Audits accuracy, code, SEO, and structure, and proposes corrections
             you can apply per field. When started from Search Console, the
             attached feedback is the review brief.
           </p>
-          <p className="mt-1 flex flex-wrap items-center gap-2 text-[13px] text-ink-muted">
+          <p className="mt-1 flex flex-wrap items-center gap-2 text-[0.9375rem] text-ink-muted">
             <span>Reviewed by {reviewModelLabel}</span>
             <span
               className={cn(
-                "inline-flex items-center rounded border px-2 py-0.5 font-mono text-[10px] uppercase tracking-[0.08em]",
+                "inline-flex items-center rounded border px-2 py-0.5 text-sm",
                 webSearchConfigured
                   ? "border-ok/40 text-ok"
                   : "border-warn/40 text-warn",
@@ -314,7 +315,7 @@ export default function ArticleReviewPanel({
           onClick={() => handleReview()}
           disabled={isReviewing || isApplying || !aiConfigured}
           title={aiConfigured ? undefined : "AI is paused: no model API key is configured"}
-          className="inline-flex h-11 items-center gap-1.5 rounded bg-primary px-4 text-sm font-medium text-primary-foreground transition-[background-color,transform] hover:bg-[var(--clay-deep-hover)] active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60"
+          className="btn btn-primary"
         >
           {isReviewing ? (
             <CircleNotch size={14} className="animate-spin" aria-hidden="true" />
@@ -332,39 +333,34 @@ export default function ArticleReviewPanel({
       </header>
 
       {isReviewing ? (
-        <p className="text-[13px] text-ink-muted">
+        <p className="text-[0.9375rem] text-ink-muted">
           The reviewer reads the article and checks its claims. This can take up
           to a minute.
         </p>
       ) : null}
 
       {activeFocus ? (
-        <div className="rounded border border-border border-l-2 border-l-[var(--clay)] bg-surface p-4">
-          <p className="eyebrow text-ink-faint">Search Console feedback</p>
-          <p className="mt-1 text-sm font-medium text-foreground">
+        <div className="well">
+          <p className="meta">Search Console feedback</p>
+          <p className="mt-1 text-[0.9375rem] font-medium text-ink">
             {activeFocus.title}
           </p>
-          <p className="mt-1 text-[13px] leading-relaxed text-ink-muted">
+          <p className="mt-1 text-[0.9375rem] leading-relaxed text-ink-muted">
             {activeFocus.action}
           </p>
-          <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 font-mono text-[11px] text-ink-faint">
+          <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-ink-faint">
             <span>
               {activeFocus.range.startDate} to {activeFocus.range.endDate}
             </span>
             {activeFocus.section ? (
-              <span>section: {activeFocus.section}</span>
+              <span>Section: {activeFocus.section}</span>
             ) : null}
             {activeFocus.metrics ? (
-              <span>
-                {activeFocus.metrics.clicks} clicks ·{" "}
-                {activeFocus.metrics.impressions} impressions ·{" "}
-                {(activeFocus.metrics.ctr * 100).toFixed(2)}% CTR · position{" "}
-                {activeFocus.metrics.position.toFixed(1)}
-              </span>
+              <MetricLine metrics={activeFocus.metrics} />
             ) : null}
           </div>
           {activeFocus.queries.length > 0 ? (
-            <p className="mt-2 text-[13px] text-ink-muted">
+            <p className="mt-2 text-[0.9375rem] text-ink-muted">
               Queries: {activeFocus.queries.join(", ")}
             </p>
           ) : null}
@@ -372,8 +368,8 @@ export default function ArticleReviewPanel({
       ) : null}
 
       {active ? (
-        <div className="space-y-6 border-t border-border pt-5">
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 font-mono text-[11px] uppercase tracking-[0.08em] text-ink-faint">
+        <div className="space-y-6 border-t border-rule pt-5">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-ink-faint">
             <span>{active.model}</span>
             <span>{STATUS_LABELS[active.status] ?? active.status}</span>
             <span>{formatTimestamp(active.createdAt)}</span>
@@ -389,29 +385,29 @@ export default function ArticleReviewPanel({
 
           {active.claims.length > 0 ? (
             <div>
-              <h3 className="text-sm font-medium text-foreground">
+              <h3 className="text-[0.9375rem] font-medium text-ink">
                 Claims checked ({active.claims.length})
               </h3>
               <ul className="mt-3 space-y-3">
                 {active.claims.map((claim, index) => (
                   <li
                     key={`${index}-${claim.claim.slice(0, 24)}`}
-                    className="border-b border-border pb-3 last:border-b-0 last:pb-0"
+                    className="border-b border-rule pb-3 last:border-b-0 last:pb-0"
                   >
                     <div className="flex flex-wrap items-center gap-2">
                       <span
                         className={cn(
-                          "inline-flex items-center rounded border px-2 py-0.5 font-mono text-[10px] uppercase tracking-[0.08em]",
+                          "inline-flex items-center rounded border px-2 py-0.5 text-sm",
                           VERDICT_CLASSES[claim.verdict],
                         )}
                       >
                         {claim.verdict}
                       </span>
-                      <span className="text-[13px] text-foreground">
+                      <span className="text-[0.9375rem] text-ink">
                         {claim.claim}
                       </span>
                     </div>
-                    <p className="mt-1 text-[13px] text-ink-muted">
+                    <p className="mt-1 text-[0.9375rem] text-ink-muted">
                       {claim.evidence}
                       {claim.sourceTitle ? ` (${claim.sourceTitle})` : ""}
                     </p>
@@ -423,21 +419,14 @@ export default function ArticleReviewPanel({
 
           {active.findings.length > 0 ? (
             <div>
-              <h3 className="text-sm font-medium text-foreground">
+              <h3 className="text-[0.9375rem] font-medium text-ink">
                 Findings ({active.findings.length})
               </h3>
               <ul className="mt-3 space-y-3">
                 {active.findings.map((finding, index) => (
                   <li
                     key={`${index}-${finding.title.slice(0, 24)}`}
-                    className={cn(
-                      "border-l-2 pl-3",
-                      finding.severity === "error"
-                        ? "border-l-danger"
-                        : finding.severity === "warning"
-                          ? "border-l-warn"
-                          : "border-l-border",
-                    )}
+                    className="well"
                   >
                     <div className="flex flex-wrap items-center gap-2">
                       {finding.severity === "error" ? (
@@ -460,31 +449,31 @@ export default function ArticleReviewPanel({
                           className="text-ink-faint"
                         />
                       )}
-                      <span className="text-[13px] font-medium text-foreground">
+                      <span className="text-[0.9375rem] font-medium text-ink">
                         {finding.title}
                       </span>
-                      <span className="blog-tag text-[10px]">
+                      <span className="text-sm text-ink-faint">
                         {finding.category}
                       </span>
                       {finding.verifiedBy === "code" ? (
-                        <span className="font-mono text-[10px] uppercase tracking-[0.08em] text-ink-faint">
-                          code verified
+                        <span className="text-sm text-ink-faint">
+                          Verified by code
                         </span>
                       ) : null}
                       <span
                         className={cn(
-                          "font-mono text-[10px] uppercase tracking-[0.08em]",
+                          "text-sm",
                           SEVERITY_COLORS[finding.severity],
                         )}
                       >
                         {finding.severity}
                       </span>
                     </div>
-                    <p className="mt-1 text-[13px] text-ink-muted">
+                    <p className="mt-1 text-[0.9375rem] text-ink-muted">
                       {finding.detail}
                     </p>
                     {finding.fix ? (
-                      <p className="mt-1 text-[13px] text-foreground">
+                      <p className="mt-1 text-[0.9375rem] text-ink">
                         Fix: {finding.fix}
                       </p>
                     ) : null}
@@ -493,15 +482,15 @@ export default function ArticleReviewPanel({
               </ul>
             </div>
           ) : (
-            <p className="text-[13px] text-ink-muted">
+            <p className="text-[0.9375rem] text-ink-muted">
               No findings. The reviewer did not flag anything in this article.
             </p>
           )}
 
           {active.seoNotes ? (
             <div>
-              <h3 className="text-sm font-medium text-foreground">SEO notes</h3>
-              <ul className="mt-2 space-y-1 text-[13px] text-ink-muted">
+              <h3 className="text-[0.9375rem] font-medium text-ink">SEO notes</h3>
+              <ul className="mt-2 space-y-1 text-[0.9375rem] text-ink-muted">
                 {active.seoNotes.titleSuggestion ? (
                   <li>Title: {active.seoNotes.titleSuggestion}</li>
                 ) : null}
@@ -519,13 +508,13 @@ export default function ArticleReviewPanel({
 
           {hasSuggestions && active.status === "completed" ? (
             <div className="space-y-4">
-              <h3 className="text-sm font-medium text-foreground">
+              <h3 className="text-[0.9375rem] font-medium text-ink">
                 Suggested changes
               </h3>
 
               {suggested?.title ? (
                 <div className="space-y-2">
-                  <label className="flex items-center gap-2 text-[13px] text-foreground">
+                  <label className="flex items-center gap-2 text-[0.9375rem] text-ink">
                     <input
                       type="checkbox"
                       checked={selected.title}
@@ -535,20 +524,20 @@ export default function ArticleReviewPanel({
                           title: event.target.checked,
                         }))
                       }
-                      className="h-4 w-4 accent-[var(--clay)]"
+                      className="h-4 w-4 accent-brand"
                     />
                     <span>Apply title</span>
                   </label>
                   <div className="grid gap-3 md:grid-cols-2">
-                    <div className="rounded border border-border bg-surface p-3">
-                      <p className="eyebrow text-ink-faint">Current</p>
-                      <p className="mt-1 text-sm text-foreground">
+                    <div className="well">
+                      <p className="meta">Current</p>
+                      <p className="mt-1 text-[0.9375rem] text-ink">
                         {current.title}
                       </p>
                     </div>
-                    <div className="rounded border border-border bg-surface p-3">
-                      <p className="eyebrow text-ink-faint">Suggested</p>
-                      <p className="mt-1 text-sm text-foreground">
+                    <div className="well">
+                      <p className="meta">Suggested</p>
+                      <p className="mt-1 text-[0.9375rem] text-ink">
                         {suggested.title}
                       </p>
                     </div>
@@ -558,7 +547,7 @@ export default function ArticleReviewPanel({
 
               {suggested?.description ? (
                 <div className="space-y-2">
-                  <label className="flex items-center gap-2 text-[13px] text-foreground">
+                  <label className="flex items-center gap-2 text-[0.9375rem] text-ink">
                     <input
                       type="checkbox"
                       checked={selected.description}
@@ -568,20 +557,20 @@ export default function ArticleReviewPanel({
                           description: event.target.checked,
                         }))
                       }
-                      className="h-4 w-4 accent-[var(--clay)]"
+                      className="h-4 w-4 accent-brand"
                     />
                     <span>Apply description</span>
                   </label>
                   <div className="grid gap-3 md:grid-cols-2">
-                    <div className="rounded border border-border bg-surface p-3">
-                      <p className="eyebrow text-ink-faint">Current</p>
-                      <p className="mt-1 text-sm text-foreground">
+                    <div className="well">
+                      <p className="meta">Current</p>
+                      <p className="mt-1 text-[0.9375rem] text-ink">
                         {current.description}
                       </p>
                     </div>
-                    <div className="rounded border border-border bg-surface p-3">
-                      <p className="eyebrow text-ink-faint">Suggested</p>
-                      <p className="mt-1 text-sm text-foreground">
+                    <div className="well">
+                      <p className="meta">Suggested</p>
+                      <p className="mt-1 text-[0.9375rem] text-ink">
                         {suggested.description}
                       </p>
                     </div>
@@ -591,7 +580,7 @@ export default function ArticleReviewPanel({
 
               {suggested?.content ? (
                 <div className="space-y-2">
-                  <label className="flex items-center gap-2 text-[13px] text-foreground">
+                  <label className="flex items-center gap-2 text-[0.9375rem] text-ink">
                     <input
                       type="checkbox"
                       checked={selected.content}
@@ -601,15 +590,15 @@ export default function ArticleReviewPanel({
                           content: event.target.checked,
                         }))
                       }
-                      className="h-4 w-4 accent-[var(--clay)]"
+                      className="h-4 w-4 accent-brand"
                     />
                     <span>Apply rewritten article</span>
                   </label>
-                  <details className="rounded border border-border bg-surface p-3">
-                    <summary className="cursor-pointer text-[13px] text-ink-muted [&::-webkit-details-marker]:hidden">
+                  <details className="well">
+                    <summary className="inline-flex min-h-9 list-none items-center gap-1.5 text-[0.9375rem] font-medium text-ink-muted transition-colors hover:text-ink [&::-webkit-details-marker]:hidden">
                       Preview rewritten content
                     </summary>
-                    <p className="mt-2 line-clamp-6 whitespace-pre-wrap text-[13px] text-ink-muted">
+                    <p className="mt-2 line-clamp-6 whitespace-pre-wrap text-[0.9375rem] text-ink-muted">
                       {toPlainText(suggested.content)}
                     </p>
                   </details>
@@ -621,7 +610,7 @@ export default function ArticleReviewPanel({
                   type="button"
                   onClick={handleApply}
                   disabled={isApplying}
-                  className="inline-flex h-11 items-center gap-1.5 rounded bg-primary px-4 text-sm font-medium text-primary-foreground transition-[background-color,transform] hover:bg-[var(--clay-deep-hover)] active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60"
+                  className="btn btn-primary"
                 >
                   {isApplying ? (
                     <CircleNotch
@@ -648,15 +637,15 @@ export default function ArticleReviewPanel({
 
           {active.sources.length > 0 ? (
             <div>
-              <h3 className="text-sm font-medium text-foreground">Sources</h3>
-              <ul className="mt-2 space-y-1 text-[13px]">
+              <h3 className="text-[0.9375rem] font-medium text-ink">Sources</h3>
+              <ul className="mt-2 space-y-1 text-[0.9375rem]">
                 {active.sources.map((source) => (
                   <li key={source.url}>
                     <a
                       href={source.url}
                       target="_blank"
                       rel="noreferrer"
-                      className="text-ink-muted underline decoration-1 underline-offset-4 transition-colors hover:text-foreground"
+                      className="text-ink-muted underline decoration-1 underline-offset-4 transition-colors hover:text-ink"
                     >
                       {source.title}
                     </a>
@@ -669,24 +658,24 @@ export default function ArticleReviewPanel({
       ) : null}
 
       {history.length > 0 ? (
-        <details className="group border-t border-border pt-4">
-          <summary className="inline-flex cursor-pointer list-none items-center gap-1.5 font-mono text-[11px] uppercase tracking-[0.08em] text-ink-muted transition-colors hover:text-foreground [&::-webkit-details-marker]:hidden">
+        <details className="group border-t border-rule pt-4">
+          <summary className="inline-flex min-h-9 list-none items-center gap-1.5 text-[0.9375rem] font-medium text-ink-muted transition-colors hover:text-ink [&::-webkit-details-marker]:hidden">
             History ({history.length})
           </summary>
           <ul className="mt-3 space-y-2">
             {history.map((item) => (
               <li
                 key={item.id}
-                className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-2 last:border-b-0 last:pb-0"
+                className="flex flex-wrap items-center justify-between gap-3 border-b border-rule pb-2 last:border-b-0 last:pb-0"
               >
-                <span className="text-[13px] text-ink-muted">
+                <span className="text-[0.9375rem] text-ink-muted">
                   {formatTimestamp(item.createdAt)}
-                  <span className="ml-3 font-mono text-[11px] text-ink-faint">
+                  <span className="ml-3 text-sm text-ink-faint">
                     {item.model}
                   </span>
                   <span
                     className={cn(
-                      "ml-3 font-mono text-[11px] uppercase tracking-[0.08em]",
+                      "ml-3 text-sm",
                       item.status === "applied"
                         ? "text-ok"
                         : item.status === "failed"
@@ -696,11 +685,11 @@ export default function ArticleReviewPanel({
                   >
                     {STATUS_LABELS[item.status] ?? item.status}
                   </span>
-                  <span className="ml-3 font-mono text-[11px] text-ink-faint">
+                  <span className="ml-3 text-sm text-ink-faint">
                     {item.findingCount} findings
                   </span>
                   {item.feedbackTitle ? (
-                    <span className="ml-3 font-mono text-[10px] uppercase tracking-[0.08em] text-[var(--clay)]">
+                    <span className="ml-3 text-sm text-brand">
                       GSC feedback
                     </span>
                   ) : null}
@@ -709,7 +698,7 @@ export default function ArticleReviewPanel({
                   type="button"
                   onClick={() => handleView(item.id)}
                   disabled={isLoading}
-                  className="inline-flex h-8 items-center gap-1.5 rounded border border-border px-2.5 text-[13px] text-ink-muted transition-colors hover:text-foreground disabled:cursor-not-allowed disabled:opacity-60"
+                  className="btn btn-sm"
                 >
                   View
                 </button>

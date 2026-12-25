@@ -29,10 +29,10 @@ export default async function PromptsPage() {
   return (
     <div className="space-y-8">
       <div>
-        <h1 className="font-serif text-2xl tracking-[-0.01em] text-foreground">
+        <h1 className="title text-[2.25rem] text-ink">
           Prompts
         </h1>
-        <p className="mt-1 text-sm text-ink-muted">
+        <p className="mt-1 text-[0.9375rem] text-ink-muted">
           Edit the templates used for generation, review, and Search Console
           analysis. Placeholders in double braces are replaced with live data at
           run time. Saved versions are kept in history so you can roll back.

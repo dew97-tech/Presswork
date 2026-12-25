@@ -1,9 +1,10 @@
 "use client";
 
 import { Check, Copy, ShareNetwork } from "@phosphor-icons/react";
+import { IconSwap } from "@/components/ui/icon-swap";
 import { useState } from "react";
 
-export default function BlogReadingProgress({ title }: { title: string }) {
+export default function ShareActions({ title }: { title: string }) {
   const [copied, setCopied] = useState(false);
 
   const handleCopyLink = async () => {
@@ -31,32 +32,27 @@ export default function BlogReadingProgress({ title }: { title: string }) {
   };
 
   return (
-    <div className="flex items-center gap-5">
+    <div className="-ml-3 flex items-center sm:ml-0">
       <button
         onClick={handleCopyLink}
         type="button"
         aria-live="polite"
-        className="inline-flex items-center gap-1.5 text-sm text-ink-muted transition-colors hover:text-clay-text"
+        className="btn btn-sm border-transparent bg-transparent text-ink-muted"
       >
-        {copied ? (
-          <>
-            <Check size={14} aria-hidden="true" className="text-ok" />
-            <span className="text-ok">Copied</span>
-          </>
-        ) : (
-          <>
-            <Copy size={14} aria-hidden="true" />
-            <span>Copy link</span>
-          </>
-        )}
+        <IconSwap
+          showSecond={copied}
+          first={<Copy size={17} />}
+          second={<Check size={17} className="text-ok" />}
+        />
+        <span>{copied ? "Copied" : "Copy link"}</span>
       </button>
 
       <button
         onClick={handleShare}
         type="button"
-        className="inline-flex items-center gap-1.5 text-sm text-ink-muted transition-colors hover:text-clay-text"
+        className="btn btn-sm border-transparent bg-transparent text-ink-muted"
       >
-        <ShareNetwork size={14} aria-hidden="true" />
+        <ShareNetwork size={17} aria-hidden="true" />
         <span>Share</span>
       </button>
     </div>

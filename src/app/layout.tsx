@@ -2,7 +2,7 @@ import { ThemeProvider } from "@/components/theme-provider";
 import { getSiteUrl } from "@/app/lib/site";
 import { resumeData } from "@/data/resume";
 import type { Metadata, Viewport } from "next";
-import { EB_Garamond, Geist_Mono, Inter, Newsreader } from "next/font/google";
+import { Anek_Latin, Geist_Mono } from "next/font/google";
 import "./globals.css";
 
 const siteUrl = getSiteUrl();
@@ -12,26 +12,15 @@ const siteTitle = "David Dew Mallick | Intermediate Software Engineer";
 const siteDescription =
   "Portfolio and technical blog of David Dew Mallick, an intermediate software engineer in Dhaka, Bangladesh.";
 
-const inter = Inter({
-  variable: "--font-inter",
+const anek = Anek_Latin({
+  variable: "--font-anek",
   subsets: ["latin"],
-});
-
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
-  subsets: ["latin"],
-});
-
-const ebGaramond = EB_Garamond({
-  style: ["normal", "italic"],
-  variable: "--font-heading",
-  subsets: ["latin"],
+  axes: ["wdth"],
   display: "swap",
 });
 
-const newsreader = Newsreader({
-  style: ["normal", "italic"],
-  variable: "--font-reading",
+const geistMono = Geist_Mono({
+  variable: "--font-code",
   subsets: ["latin"],
   display: "swap",
 });
@@ -76,7 +65,7 @@ const jsonLd = {
       url: siteUrl,
       logo: {
         "@type": "ImageObject",
-        url: `${siteUrl}/android-chrome-512.png`,
+        url: `${siteUrl}/android-chrome-512x512.png`,
         width: 512,
         height: 512,
       },
@@ -151,10 +140,10 @@ export const metadata: Metadata = {
   },
   icons: {
     icon: [
-      { url: "/icon.svg?v=3", type: "image/svg+xml" },
-      { url: "/favicon.svg?v=3", type: "image/svg+xml" },
+      { url: "/icon.svg?v=4", type: "image/svg+xml" },
+      { url: "/favicon.svg?v=4", type: "image/svg+xml" },
     ],
-    apple: [{ url: "/icon.svg?v=3" }],
+    apple: [{ url: "/icon.svg?v=4" }],
   },
 };
 
@@ -163,8 +152,8 @@ export const viewport: Viewport = {
   initialScale: 1,
   maximumScale: 5,
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#f3e9d8" },
-    { media: "(prefers-color-scheme: dark)", color: "#1b1512" },
+    { media: "(prefers-color-scheme: light)", color: "#ffffff" },
+    { media: "(prefers-color-scheme: dark)", color: "#161114" },
   ],
 };
 
@@ -178,6 +167,7 @@ export default function RootLayout({
       lang="en"
       suppressHydrationWarning
       data-scroll-behavior="smooth"
+      className={`${anek.variable} ${geistMono.variable}`}
     >
       <head>
         <script
@@ -190,7 +180,7 @@ export default function RootLayout({
       </head>
       <body
         suppressHydrationWarning
-        className={`${inter.variable} ${geistMono.variable} ${ebGaramond.variable} ${newsreader.variable} antialiased min-h-screen flex flex-col bg-background text-foreground`}
+        className="flex min-h-dvh flex-col"
       >
         <ThemeProvider
           attribute="class"

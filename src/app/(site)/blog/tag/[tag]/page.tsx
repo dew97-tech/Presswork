@@ -1,9 +1,8 @@
 import prisma from "@/app/lib/prisma";
-import { publishedDate } from "@/app/lib/post-dates";
 import { getSiteUrl } from "@/app/lib/site";
 import { getTagSummaries, loadTagSummaries, displayTag, MIN_INDEXABLE_POSTS, isIndexableTagSummary } from "@/app/lib/tags";
+import PostList from "@/app/ui/post-list";
 import type { Metadata } from "next";
-import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
@@ -43,14 +42,6 @@ export async function generateMetadata({
   };
 }
 
-function formatDate(value: Date): string {
-  return value.toLocaleDateString("en-US", {
-    year: "numeric",
-    month: "short",
-    day: "numeric",
-  });
-}
-
 export default async function BlogTagPage({
   params,
 }: {
@@ -86,6 +77,8 @@ export default async function BlogTagPage({
   const relatedTopics = summaries
     .filter((entry) => entry.slug !== summary.slug && isIndexableTagSummary(entry))
     .slice(0, 5);
+
+  const linkedTagSlugs = new Set(relatedTopics.map((entry) => entry.slug));
 
   const siteUrl = getSiteUrl();
   const tagUrl = `${siteUrl}/blog/tag/${summary.slug}`;
@@ -125,7 +118,7 @@ export default async function BlogTagPage({
   };
 
   return (
-    <div className="mx-auto w-full max-w-[1180px] px-5 pb-24 pt-10 md:px-8 md:pt-14">
+    <div className="wrap pb-24 pt-6 md:pt-10">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{
@@ -133,107 +126,47 @@ export default async function BlogTagPage({
         }}
       />
 
-      <Link
-        href="/blog"
-        className="link-draw font-mono text-sm text-clay-text hover:text-ink-brown"
-      >
-        Back to blog
+      <Link href="/blog" className="link inline-flex min-h-11 items-center text-base">
+        All posts
       </Link>
 
-      <header className="mt-10 max-w-[54ch] border-b border-border pb-10">
-        <p className="eyebrow tabular-nums text-ink-faint">
-          Topic · {summary.count} {summary.count === 1 ? "post" : "posts"}
-        </p>
+      <header className="mt-6">
         <h1
-          className="mt-4 font-serif text-[clamp(1.75rem,4vw,2.75rem)] leading-tight tracking-[-0.02em] text-ink-brown"
+          className="display text-[clamp(3rem,7vw,5rem)]"
           title={summary.tag}
         >
           {displayTag(summary.tag)}
         </h1>
+        <p className="mt-4 text-xl text-ink-muted">
+          {summary.count} {summary.count === 1 ? "post" : "posts"} on this topic
+        </p>
       </header>
 
-      {posts.length === 0 ? (
-        <p className="mt-14 border-t border-border pt-10 text-ink-muted">
-          No posts on this topic yet.
-        </p>
-      ) : (
-        <div className="mt-6">
-          {posts.map((post) => (
-            <article key={post.slug} className="border-b border-border">
-              <Link
-                href={`/blog/${post.slug}`}
-                className="group block py-8 md:py-10"
-              >
-                <div className="grid gap-4 md:grid-cols-12 md:gap-8">
-                  <div className="md:col-span-3">
-                    <p className="font-mono text-sm tabular-nums text-ink-faint">
-                      <time dateTime={publishedDate(post).toISOString()}>
-                        {formatDate(publishedDate(post))}
-                      </time>
-                    </p>
-                    <p className="mt-1 font-mono text-sm text-ink-faint">
-                      {post.readTime}
-                    </p>
-                  </div>
-
-                  <div className="md:col-span-9">
-                    <div className="flex flex-col gap-5 sm:flex-row sm:items-start sm:justify-between">
-                      <div className="min-w-0">
-                        <h2 className="text-xl font-semibold text-ink-brown underline-offset-4 group-hover:underline">
-                          {post.title}
-                        </h2>
-                        <p className="mt-2 max-w-[62ch] text-base leading-relaxed text-ink-muted line-clamp-2">
-                          {post.description}
-                        </p>
-                        {post.tags.length > 0 && (
-                          <div className="mt-3 flex flex-wrap gap-2">
-                            {post.tags.slice(0, 3).map((postTag: string) => (
-                              <span
-                                key={postTag}
-                                className="blog-tag"
-                                title={postTag}
-                              >
-                                {displayTag(postTag)}
-                              </span>
-                            ))}
-                          </div>
-                        )}
-                      </div>
-
-                      {post.thumbnail && (
-                        <div className="relative h-24 w-40 shrink-0 overflow-hidden rounded border border-border bg-muted">
-                          <Image
-                            src={post.thumbnail}
-                            alt=""
-                            fill
-                            className="object-cover"
-                            sizes="160px"
-                          />
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                </div>
-              </Link>
-            </article>
-          ))}
-        </div>
-      )}
+      <div className="mt-14">
+        {posts.length === 0 ? (
+          <p className="text-ink-muted">No posts on this topic yet.</p>
+        ) : (
+          <PostList posts={posts} linkedTagSlugs={linkedTagSlugs} />
+        )}
+      </div>
 
       {relatedTopics.length > 0 && (
-        <div className="mt-12 flex flex-wrap items-center gap-2">
-          <span className="eyebrow text-ink-faint">Related topics</span>
-          {relatedTopics.map((entry) => (
-            <Link
-              key={entry.slug}
-              href={`/blog/tag/${entry.slug}`}
-              className="blog-tag"
-              title={entry.tag}
-            >
-              {displayTag(entry.tag)}
-            </Link>
-          ))}
-        </div>
+        <nav aria-label="Related topics" className="mt-16">
+          <h2 className="title text-xl">Related topics</h2>
+          <ul className="mt-2 flex flex-wrap gap-x-6">
+            {relatedTopics.map((entry) => (
+              <li key={entry.slug}>
+                <Link
+                  href={`/blog/tag/${entry.slug}`}
+                  className="link inline-flex min-h-11 items-center"
+                  title={entry.tag}
+                >
+                  {displayTag(entry.tag)}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </nav>
       )}
     </div>
   );

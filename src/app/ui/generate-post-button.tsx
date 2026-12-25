@@ -60,7 +60,7 @@ export default function GeneratePostButton({
             ? "Generate an AI draft now, ignoring the draft cap"
             : "AI is paused: no model API key is configured"
         }
-        className="inline-flex h-11 items-center gap-1.5 rounded border border-border px-4 text-sm text-ink-muted transition-colors hover:border-primary/40 hover:text-foreground disabled:cursor-not-allowed disabled:opacity-60"
+        className="btn"
       >
         {pending ? (
           <CircleNotch size={14} className="animate-spin" aria-hidden="true" />

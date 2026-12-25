@@ -12,6 +12,8 @@ export type Project = {
   outcomes?: ProjectOutcome[];
   achievements: string[];
   href?: string;
+  /** A real capture of the running app, 1600 by 1000. */
+  screenshot?: { src: string; alt: string; caption: string };
 };
 
 export type Promotion = {
@@ -108,7 +110,7 @@ export const resumeData = {
               value: "3",
               label: "production fixes and features shipped",
               detail:
-                "Course upload and course image thumbnail, both fixed after reaching production. UI glitches and a new feature shipped alongside.",
+                "Course upload and course image thumbnail, both fixed after reaching production. Fixed UI glitches and shipped a new feature alongside.",
             },
           ],
           achievements: [
@@ -139,6 +141,11 @@ export const resumeData = {
           description:
             "French language learning platform with interactive study tools.",
           highlight: "12 interactive exercises",
+          screenshot: {
+            src: "/work/maison-ensemble.webp",
+            alt: "Memory game with photo cards labelled in French, a study timer and a play timer",
+            caption: "The memory game, one of the 12 exercises",
+          },
           stack: ["Next.js", "MongoDB", "Auth.js"],
           outcomes: [
             {
@@ -181,6 +188,11 @@ export const resumeData = {
           name: "KIMS",
           description: "Inventory management system for retail operations.",
           highlight: "core inventory flows",
+          screenshot: {
+            src: "/work/kims.webp",
+            alt: "Purchase orders table with order numbers, dates, prices and pending or approved status",
+            caption: "Purchase orders, shown with sample data",
+          },
           stack: ["Laravel", "Blade", "PHP"],
           outcomes: [
             {

@@ -1,6 +1,7 @@
 import type { CaseStudy, CaseStudySection } from "@/data/case-study";
 import { resumeData } from "@/data/resume";
 import { getSiteUrl } from "@/app/lib/site";
+import { ResultBars } from "@/components/result-bars";
 import Link from "next/link";
 
 function sectionParagraphs(
@@ -18,6 +19,9 @@ export function CaseStudyPage({ data }: { data: CaseStudy }) {
   const { personal } = resumeData;
   const siteUrl = getSiteUrl();
   const pageUrl = `${siteUrl}${data.href}`;
+
+  const drawable = data.results.filter((result) => result.bar);
+  const counted = data.results.filter((result) => !result.bar);
 
   const jsonLd = {
     "@context": "https://schema.org",
@@ -54,77 +58,83 @@ export function CaseStudyPage({ data }: { data: CaseStudy }) {
   };
 
   return (
-    <article className="mx-auto w-full max-w-[1180px] px-5 pb-24 pt-10 md:px-8 md:pt-14">
+    <article>
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{
           __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c"),
         }}
       />
-      <Link
-        href="/#projects"
-        className="link-draw font-mono text-sm text-clay-text hover:text-ink-brown"
-      >
-        Back to selected work
-      </Link>
-
-      <header className="mt-10 max-w-[850px] border-b border-border pb-10 md:mt-14">
-        <p className="eyebrow tabular-nums text-ink-faint">
-          {data.company} · {data.role} · {data.date}
-        </p>
-        <h1 className="mt-5 font-serif text-[clamp(2.5rem,5.5vw,4rem)] leading-[1.08] tracking-[-0.025em] text-ink-brown">
-          {data.title}
-        </h1>
-        <p className="mt-5 max-w-[68ch] text-lg leading-relaxed text-ink-muted">
-          {data.summary}
-        </p>
-      </header>
-
-      <section aria-labelledby="results-heading" className="mt-10">
-        <h2 id="results-heading" className="sr-only">
-          Results
-        </h2>
-        <dl
-          className={`grid border-y border-border ${data.results.length === 1 ? "max-w-[380px]" : "sm:grid-cols-3"}`}
-        >
-          {data.results.map((result, index) => (
-            <div
-              key={result.value}
-              className={`py-6 ${index > 0 ? "border-t border-border sm:border-l sm:border-t-0 sm:pl-6" : "sm:pr-6"} ${index === 1 ? "sm:px-6" : ""} ${index === 2 ? "sm:pl-6" : ""}`}
+      <div className={drawable.length > 0 ? "bg-field text-white" : undefined}>
+        <div className="wrap grid gap-x-16 gap-y-12 pb-16 pt-6 md:grid-cols-12 md:pb-20 md:pt-10">
+          <header
+            className={drawable.length > 0 ? "md:col-span-6" : "md:col-span-9"}
+          >
+            <Link
+              href="/#projects"
+              className={
+                drawable.length > 0
+                  ? "inline-flex min-h-11 items-center text-base underline underline-offset-4 hover:text-field-muted focus-visible:outline-white"
+                  : "link inline-flex min-h-11 items-center text-base"
+              }
             >
-              <dt className="font-mono text-sm leading-relaxed text-ink-muted">
-                {result.label}
-              </dt>
-              <dd className="mt-1 font-serif text-4xl tracking-[-0.02em] text-ink-brown">
-                {result.value}
-              </dd>
-              <dd className="mt-2 max-w-[32ch] text-base leading-relaxed text-ink-muted">
-                {result.detail}
-              </dd>
-            </div>
-          ))}
-        </dl>
-      </section>
+              All work
+            </Link>
+            <h1 className="display mt-6 text-[clamp(3rem,7vw,5.5rem)]">
+              {data.title}
+            </h1>
+            <p className="mt-6 max-w-[50ch] text-[1.375rem] leading-snug">
+              {data.summary}
+            </p>
+            <p
+              className={
+                drawable.length > 0
+                  ? "mt-5 text-base text-field-muted"
+                  : "mt-5 text-base text-ink-muted"
+              }
+            >
+              {data.role} at {data.company}, {data.date}
+            </p>
+          </header>
 
-      <div className="mt-14 max-w-[900px]">
+          {drawable.length > 0 ? (
+            <section
+              aria-labelledby="results-heading"
+              className="md:col-span-6 md:pt-[4.25rem]"
+            >
+              <h2 id="results-heading" className="sr-only">
+                Results
+              </h2>
+              <ResultBars results={drawable} showDetail />
+            </section>
+          ) : null}
+        </div>
+      </div>
+
+      <div
+        className={`wrap space-y-16 pb-20 md:pb-28 ${drawable.length > 0 ? "pt-14 md:pt-20" : "md:pt-4"}`}
+      >
         {data.sections.map((section, sectionIndex) => {
           const paragraphs = sectionParagraphs(
             section,
             sectionIndex === 0,
             data.collaboration,
           );
+          if (sectionIndex === 0) {
+            paragraphs.push(...counted.map((result) => result.detail));
+          }
 
           return (
             <section
               key={section.title}
-              className="grid gap-4 border-b border-border py-8 md:grid-cols-12 md:gap-8"
+              className="grid gap-x-10 gap-y-5 md:grid-cols-12"
             >
-              <h2 className="font-serif text-2xl tracking-[-0.02em] text-ink-brown md:col-span-4">
+              <h2 className="title text-[1.875rem] md:col-span-4">
                 {section.title}
               </h2>
-              <div className="md:col-span-8">
+              <div className="space-y-10 md:col-span-8">
                 {paragraphs.length > 0 ? (
-                  <div className="space-y-4 text-base leading-relaxed text-ink-muted">
+                  <div className="max-w-[52ch] space-y-4 text-xl leading-normal">
                     {paragraphs.map((paragraph) => (
                       <p key={paragraph}>{paragraph}</p>
                     ))}
@@ -132,13 +142,11 @@ export function CaseStudyPage({ data }: { data: CaseStudy }) {
                 ) : null}
 
                 {section.workstreams?.map((workstream) => (
-                  <div key={workstream.title} className="mb-8 last:mb-0">
-                    <h3 className="font-medium text-ink">{workstream.title}</h3>
-                    <ul className="mt-3 list-disc space-y-3 pl-5 text-base leading-relaxed marker:text-clay">
+                  <div key={workstream.title}>
+                    <h3 className="text-xl font-semibold">{workstream.title}</h3>
+                    <ul className="mt-3 max-w-[54ch] list-disc space-y-3 pl-5 text-ink-muted marker:text-ink-faint">
                       {workstream.items.map((item) => (
-                        <li key={item} className="text-ink-muted">
-                          {item}
-                        </li>
+                        <li key={item}>{item}</li>
                       ))}
                     </ul>
                   </div>
@@ -147,32 +155,23 @@ export function CaseStudyPage({ data }: { data: CaseStudy }) {
             </section>
           );
         })}
-      </div>
 
-      <nav
-        aria-label="Case study actions"
-        className="mt-12 flex flex-wrap gap-x-7 gap-y-3 text-sm"
-      >
-        <Link
-          href="/#projects"
-          className="link-draw text-clay-text hover:text-ink-brown"
-        >
-          Back to selected work
-        </Link>
-        <a
-          href={`mailto:${personal.email}`}
-          className="link-draw text-clay-text hover:text-ink-brown"
-        >
-          Contact me
-        </a>
-        <a
-          href="/David_Mallick_CV.pdf"
-          download="David_Mallick_CV.pdf"
-          className="link-draw text-clay-text hover:text-ink-brown"
-        >
-          Download CV
-        </a>
-      </nav>
+        <nav aria-label="Case study actions" className="flex flex-wrap gap-3">
+          <a href={`mailto:${personal.email}`} className="btn btn-primary">
+            Email me
+          </a>
+          <a
+            href="/David_Mallick_CV.pdf"
+            download="David_Mallick_CV.pdf"
+            className="btn"
+          >
+            Download CV
+          </a>
+          <Link href="/#projects" className="btn">
+            All work
+          </Link>
+        </nav>
+      </div>
     </article>
   );
 }

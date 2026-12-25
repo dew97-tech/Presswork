@@ -46,7 +46,7 @@ const TIER_LABELS: Record<GoTier, string> = {
 };
 
 const selectClassName =
-  "h-11 w-full rounded border border-input bg-surface px-3 text-sm text-foreground";
+  "field";
 
 function ModelSelect({
   id,
@@ -140,7 +140,7 @@ function IconButton({
       disabled={disabled}
       aria-label={label}
       title={label}
-      className="inline-flex h-11 w-11 items-center justify-center rounded border border-border text-ink-muted transition-colors hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40"
+      className="btn btn-icon"
     >
       {children}
     </button>
@@ -337,27 +337,20 @@ export default function AiModelSettings({
   };
 
   const secondaryButtonClassName =
-    "inline-flex h-11 items-center gap-1.5 rounded border border-border px-3 text-[13px] text-ink-muted transition-colors hover:text-foreground disabled:cursor-not-allowed disabled:opacity-60";
+    "btn";
 
   return (
     <div className="space-y-6">
-      <section className="rounded-lg border border-border bg-card px-6 py-5">
+      <section className="panel">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2.5">
-            <span
-              aria-hidden="true"
-              className={cn(
-                "h-2 w-2 rounded-full",
-                apiKeyConfigured ? "bg-ok" : "bg-danger",
-              )}
-            />
-            <span className="text-sm font-medium text-foreground">
+            <span className="text-[0.9375rem] font-medium text-ink">
               OpenCode Go connection
             </span>
           </div>
           <span
             className={cn(
-              "font-mono text-[11px] uppercase tracking-[0.08em]",
+              "text-sm",
               apiKeyConfigured ? "text-ok" : "text-danger",
             )}
           >
@@ -365,9 +358,9 @@ export default function AiModelSettings({
           </span>
         </div>
         {!apiKeyConfigured ? (
-          <p className="mt-2 text-[13px] text-ink-muted">
+          <p className="mt-2 text-[0.9375rem] text-ink-muted">
             Add the{" "}
-            <code className="rounded border border-border bg-surface px-1 py-0.5 font-mono text-[12px]">
+            <code className="code">
               OPENCODE_GO_API_KEY
             </code>{" "}
             environment variable to enable generation, review, and image
@@ -376,12 +369,12 @@ export default function AiModelSettings({
         ) : null}
       </section>
 
-      <section className="rounded-lg border border-border bg-card p-6">
+      <section className="panel">
         <header>
-          <h2 className="font-serif text-xl tracking-[-0.01em] text-foreground">
+          <h2 className="title text-2xl text-ink">
             Generation chain
           </h2>
-          <p className="mt-1 text-sm text-ink-muted">
+          <p className="mt-1 text-[0.9375rem] text-ink-muted">
             Models are tried in order until one returns a draft that passes
             validation. Generation always runs without reasoning so the full
             output budget goes to the article. Reasoning is used for review and
@@ -393,7 +386,7 @@ export default function AiModelSettings({
           {chain.map((entry, index) => (
             <li
               key={entry.modelId}
-              className="flex flex-col gap-3 border-t border-border py-4 first:border-t-0 first:pt-0 md:flex-row md:items-center"
+              className="flex flex-col gap-3 border-t border-rule py-4 first:border-t-0 first:pt-0 md:flex-row md:items-center"
             >
               <div className="min-w-0 flex-1">
                 <ModelSelect
@@ -408,7 +401,7 @@ export default function AiModelSettings({
 
               <div className="flex items-center gap-2">
                 <span
-                  className="px-1 font-mono text-[11px] uppercase tracking-[0.08em] text-ink-faint"
+                  className="px-1 text-sm text-ink-faint"
                   title="Generation runs without reasoning; the full output budget goes to the article."
                 >
                   No reasoning
@@ -440,7 +433,7 @@ export default function AiModelSettings({
           ))}
         </ul>
 
-        <div className="mt-2 flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4">
+        <div className="mt-2 flex flex-wrap items-center justify-between gap-3 border-t border-rule pt-4">
           <button
             type="button"
             onClick={addEntry}
@@ -467,12 +460,12 @@ export default function AiModelSettings({
         </div>
       </section>
 
-      <section className="rounded-lg border border-border bg-card p-6">
+      <section className="panel">
         <header>
-          <h2 className="font-serif text-xl tracking-[-0.01em] text-foreground">
+          <h2 className="title text-2xl text-ink">
             Review model
           </h2>
-          <p className="mt-1 text-sm text-ink-muted">
+          <p className="mt-1 text-[0.9375rem] text-ink-muted">
             Reviews articles for accuracy and SEO, and can verify claims with
             web search.
           </p>
@@ -507,15 +500,15 @@ export default function AiModelSettings({
         </div>
 
         <div className="mt-4 flex flex-wrap items-center gap-3">
-          <span className="text-sm text-foreground">
+          <span className="text-[0.9375rem] text-ink">
             Web search verification
           </span>
           <div
-            className="flex rounded border border-border"
+            className="segmented"
             role="group"
             aria-label="Web search verification"
           >
-            {(["On", "Off"] as const).map((label, index) => {
+            {(["On", "Off"] as const).map((label) => {
               const value = label === "On";
               return (
                 <button
@@ -523,13 +516,6 @@ export default function AiModelSettings({
                   type="button"
                   onClick={() => setWebSearch(value)}
                   aria-pressed={webSearch === value}
-                  className={cn(
-                    "px-3 py-1.5 text-[13px] transition-colors",
-                    index === 0 ? "rounded-l" : "rounded-r",
-                    webSearch === value
-                      ? "bg-accent text-foreground"
-                      : "text-ink-muted hover:text-foreground",
-                  )}
                 >
                   {label}
                 </button>
@@ -539,12 +525,12 @@ export default function AiModelSettings({
         </div>
       </section>
 
-      <section className="rounded-lg border border-border bg-card p-6">
+      <section className="panel">
         <header>
-          <h2 className="font-serif text-xl tracking-[-0.01em] text-foreground">
+          <h2 className="title text-2xl text-ink">
             Analysis model
           </h2>
-          <p className="mt-1 text-sm text-ink-muted">
+          <p className="mt-1 text-[0.9375rem] text-ink-muted">
             Runs the Search Console SEO analysis from the dashboard. Defaults
             to DeepSeek V4.1 Flash without reasoning.
           </p>
@@ -579,12 +565,12 @@ export default function AiModelSettings({
         </div>
       </section>
 
-      <section className="rounded-lg border border-border bg-card p-6">
+      <section className="panel">
         <header>
-          <h2 className="font-serif text-xl tracking-[-0.01em] text-foreground">
+          <h2 className="title text-2xl text-ink">
             Image prompt model
           </h2>
-          <p className="mt-1 text-sm text-ink-muted">
+          <p className="mt-1 text-[0.9375rem] text-ink-muted">
             Writes the cover image prompt from a finished article.
           </p>
         </header>
@@ -623,7 +609,7 @@ export default function AiModelSettings({
           type="button"
           onClick={handleSave}
           disabled={isSaving}
-          className="inline-flex h-11 items-center gap-1.5 rounded bg-primary px-4 text-sm font-medium text-primary-foreground transition-[background-color,transform] hover:bg-[var(--clay-deep-hover)] active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60"
+          className="btn btn-primary"
         >
           {isSaving ? (
             <CircleNotch size={14} className="animate-spin" aria-hidden="true" />

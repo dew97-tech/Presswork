@@ -57,10 +57,10 @@ function PaginationNumber({
   href: string;
   isActive: boolean;
 }) {
-  const className = `flex h-11 min-w-11 items-center justify-center px-2 font-mono text-sm tabular-nums transition-colors ${
+  const className = `flex h-11 min-w-11 items-center justify-center px-2 text-base font-medium tabular-nums rounded transition-colors ${
     isActive
-      ? "rounded bg-primary text-primary-foreground"
-      : "rounded text-ink-muted hover:bg-accent hover:text-clay-text"
+      ? "bg-brand text-on-brand"
+      : "text-ink-muted hover:bg-hover hover:text-ink"
   }`;
 
   if (isActive || page === "...") {
@@ -87,15 +87,15 @@ function PaginationArrow({
   direction: "left" | "right";
   isDisabled?: boolean;
 }) {
-  const className = `flex h-11 w-11 items-center justify-center rounded border border-border transition-colors ${
+  const className = `flex size-11 items-center justify-center rounded transition-colors ${
     isDisabled
       ? "pointer-events-none text-ink-faint opacity-50"
-      : "text-ink-muted hover:bg-accent hover:text-clay-text"
+      : "text-ink-muted hover:bg-hover hover:text-ink"
   }`;
 
   const label = direction === "left" ? "Previous page" : "Next page";
   const icon =
-    direction === "left" ? <CaretLeft size={14} aria-hidden="true" /> : <CaretRight size={14} aria-hidden="true" />;
+    direction === "left" ? <CaretLeft size={18} aria-hidden="true" /> : <CaretRight size={18} aria-hidden="true" />;
 
   if (isDisabled) {
     return (

@@ -2,48 +2,57 @@
 
 import { authenticate } from "@/app/lib/actions";
 import { CircleNotch } from "@phosphor-icons/react";
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 import { useFormStatus } from "react-dom";
 
 export default function LoginForm() {
   const [errorMessage, formAction] = useActionState(authenticate, undefined);
+  // The form resets after each attempt; keep the email so only the password is retyped.
+  const [email, setEmail] = useState("");
+  const invalid = errorMessage ? true : undefined;
 
   return (
     <form action={formAction} className="space-y-5">
       <div className="space-y-2">
-        <label htmlFor="email" className="block text-sm font-medium text-foreground">
+        <label htmlFor="email" className="label">
           Email
         </label>
         <input
           id="email"
           name="email"
+          value={email}
+          onChange={(event) => setEmail(event.target.value)}
+          aria-invalid={invalid}
+          aria-describedby={errorMessage ? "login-error" : undefined}
           type="email"
           required
           autoComplete="email"
           spellCheck={false}
           placeholder="you@example.com"
-          className="h-11 w-full rounded border border-input bg-surface px-3 text-base text-ink placeholder:text-ink-faint"
+          className="field"
         />
       </div>
 
       <div className="space-y-2">
-        <label htmlFor="password" className="block text-sm font-medium text-foreground">
+        <label htmlFor="password" className="label">
           Password
         </label>
         <input
           id="password"
           name="password"
+          aria-invalid={invalid}
+          aria-describedby={errorMessage ? "login-error" : undefined}
           type="password"
           required
           minLength={6}
           autoComplete="current-password"
           placeholder="At least 6 characters"
-          className="h-11 w-full rounded border border-input bg-surface px-3 text-base text-ink placeholder:text-ink-faint"
+          className="field"
         />
       </div>
 
       {errorMessage && (
-        <p role="alert" className="text-sm text-danger">
+        <p id="login-error" role="alert" className="text-[0.9375rem] text-danger">
           {errorMessage}
         </p>
       )}
@@ -60,7 +69,7 @@ function LoginButton() {
     <button
       type="submit"
       disabled={pending}
-      className="inline-flex h-11 w-full items-center justify-center gap-2 rounded bg-primary px-4 text-sm font-medium text-primary-foreground transition-[background-color,transform] hover:bg-[var(--clay-deep-hover)] active:scale-[0.98] disabled:pointer-events-none disabled:opacity-60"
+      className="btn btn-primary w-full"
     >
       {pending && <CircleNotch size={16} className="animate-spin" aria-hidden="true" />}
       <span>{pending ? "Signing in\u2026" : "Sign in"}</span>

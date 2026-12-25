@@ -62,9 +62,9 @@ export default function ImagePromptPanel({
   };
 
   return (
-    <div className="space-y-3 border-t border-border pt-4">
+    <div className="space-y-3 border-t border-rule pt-4">
       <div className="flex items-start justify-between gap-3">
-        <p className="text-[13px] text-ink-muted">
+        <p className="text-[0.9375rem] text-ink-muted">
           Generate a prompt for the cover image, then paste it into an image
           model such as GPT or Gemini.
         </p>
@@ -73,7 +73,7 @@ export default function ImagePromptPanel({
           type="button"
           onClick={handleGenerate}
           disabled={pending}
-          className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded border border-border px-3 text-[13px] text-ink-muted transition-colors hover:text-foreground disabled:cursor-not-allowed disabled:opacity-60"
+          className="btn btn-sm shrink-0"
         >
           {pending ? (
             <CircleNotch size={14} className="animate-spin" aria-hidden="true" />
@@ -87,15 +87,15 @@ export default function ImagePromptPanel({
       </div>
 
       {prompt ? (
-        <div className="space-y-3 rounded border border-border bg-surface p-3">
-          <p className="font-mono text-[12px] leading-relaxed text-ink-muted">
+        <div className="well space-y-3">
+          <p className="font-mono text-sm leading-relaxed text-ink-muted">
             {prompt}
           </p>
 
           <button
             type="button"
             onClick={handleCopy}
-            className="inline-flex h-8 items-center gap-1.5 rounded border border-border px-2.5 text-[13px] text-ink-muted transition-colors hover:text-foreground"
+            className="btn btn-sm"
           >
             {copied ? (
               <Check size={14} aria-hidden="true" />

@@ -142,7 +142,7 @@ export default function PropertyPicker({
           autoComplete="off"
           spellCheck={false}
           placeholder="sc-domain:davidmallick.dev"
-          className="h-11 w-full rounded border border-input bg-surface py-2 pl-3 pr-11 font-mono text-sm text-foreground placeholder:text-ink-faint disabled:cursor-not-allowed disabled:opacity-60"
+          className="field pl-3 pr-11 font-mono text-[0.9375rem]"
         />
         <button
           type="button"
@@ -155,7 +155,7 @@ export default function PropertyPicker({
           disabled={disabled}
           aria-label={open ? "Close property list" : "Open property list"}
           aria-expanded={open}
-          className="absolute right-1 top-1/2 inline-flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded text-ink-faint transition-colors hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40"
+          className="btn btn-icon absolute right-1 top-1/2 -translate-y-1/2"
         >
           <CaretDown
             size={14}
@@ -170,19 +170,19 @@ export default function PropertyPicker({
           id={listId}
           role="listbox"
           aria-label="Search Console properties"
-          className="absolute inset-x-0 top-full z-30 mt-1 max-h-64 overflow-y-auto rounded border border-border bg-surface"
+          className="absolute inset-x-0 top-full z-30 mt-1 max-h-64 overflow-y-auto overscroll-contain rounded-lg bg-panel py-1 shadow-float"
         >
           {options.length === 0 ? (
-            <p className="px-3 py-4 text-[13px] leading-relaxed text-ink-muted">
+            <p className="px-3 py-4 text-[0.9375rem] leading-relaxed text-ink-muted">
               No properties loaded yet. Use Load properties to list this
               account&apos;s properties, or type one manually.
             </p>
           ) : filtered.length === 0 ? (
-            <p className="px-3 py-4 text-[13px] text-ink-muted">
+            <p className="px-3 py-4 text-[0.9375rem] text-ink-muted">
               No loaded properties match. Press Enter to keep the typed value.
             </p>
           ) : (
-            <ul className="divide-y divide-border">
+            <ul className="divide-y divide-rule">
               {filtered.map((option, index) => {
                 const isActive = index === activeIndex;
                 const isSaved =
@@ -200,19 +200,19 @@ export default function PropertyPicker({
                     onMouseEnter={() => setRawActiveIndex(index)}
                     className={cn(
                       "flex cursor-pointer items-start justify-between gap-3 px-3 py-2.5 transition-colors",
-                      isActive ? "bg-accent" : "bg-surface",
+                      isActive ? "bg-hover" : "bg-panel",
                     )}
                   >
                     <span className="min-w-0">
-                      <span className="block break-all font-mono text-[13px] text-foreground">
+                      <span className="block break-all font-mono text-[0.9375rem] text-ink">
                         {option.siteUrl}
                       </span>
                       <span className="mt-1 inline-flex items-center gap-1.5">
-                        <span className="rounded border border-border px-1.5 py-0.5 font-mono text-[10px] uppercase tracking-[0.08em] text-ink-faint">
+                        <span className="rounded border border-rule px-1.5 py-0.5 text-sm text-ink-faint">
                           {permissionLabel(option.permissionLevel)}
                         </span>
                         {isSaved ? (
-                          <span className="inline-flex items-center gap-1 font-mono text-[10px] uppercase tracking-[0.08em] text-ok">
+                          <span className="inline-flex items-center gap-1 text-sm text-ok">
                             <Check size={11} weight="bold" aria-hidden="true" />
                             saved
                           </span>

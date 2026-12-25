@@ -2,6 +2,8 @@ export type CaseStudyResult = {
   value: string;
   label: string;
   detail: string;
+  /** Set only when the figure is a share of a real whole, so it can be drawn. */
+  bar?: { percent: number; caption: string };
 };
 
 export type CaseStudyWorkstream = {

@@ -44,9 +44,9 @@ export default function ArticleToc({ headings }: { headings: TocHeading[] }) {
   }, [headings]);
 
   return (
-    <nav aria-label="On this page" className="border-l border-border pl-6">
-      <p className="eyebrow text-ink-faint">On this page</p>
-      <ul className="mt-4 space-y-1.5">
+    <nav aria-label="On this page">
+      <p className="text-base font-semibold">On this page</p>
+      <ul className="mt-2">
         {headings.map((heading) => {
           const isActive = heading.id === activeId;
           return (
@@ -57,10 +57,10 @@ export default function ArticleToc({ headings }: { headings: TocHeading[] }) {
               <a
                 href={`#${heading.id}`}
                 aria-current={isActive ? "location" : undefined}
-                className={`block py-1 text-sm leading-snug transition-colors ${
+                className={`block py-1.5 text-base leading-snug transition-colors ${
                   isActive
-                    ? "font-medium text-ink-brown"
-                    : "text-ink-muted hover:text-ink-brown"
+                    ? "font-medium text-brand-text"
+                    : "text-ink-muted hover:text-ink"
                 }`}
               >
                 {heading.text}
@@ -69,12 +69,6 @@ export default function ArticleToc({ headings }: { headings: TocHeading[] }) {
           );
         })}
       </ul>
-      <a
-        href="#main-content"
-        className="link-draw mt-6 inline-block py-1 text-sm text-clay-text hover:text-ink-brown"
-      >
-        Back to top
-      </a>
     </nav>
   );
 }

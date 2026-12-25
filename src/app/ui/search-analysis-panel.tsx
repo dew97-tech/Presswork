@@ -10,17 +10,12 @@ import {
 } from "@/app/lib/google/feedback";
 import type { LastAnalysis } from "@/app/lib/settings";
 import { useToast } from "@/components/ui/toast";
+import MetricLine from "@/app/ui/metric-line";
 import { cn } from "@/lib/utils";
 import { CircleNotch, Sparkle } from "@phosphor-icons/react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
-
-const IMPACT_CLASSES: Record<string, string> = {
-  high: "border-l-2 border-l-danger",
-  medium: "border-l-2 border-l-[var(--clay)]",
-  low: "border-l-2 border-l-border",
-};
 
 const REVIEW_STATUS_LABELS: Record<string, string> = {
   completed: "Review ready",
@@ -33,7 +28,7 @@ function ReviewStatusBadge({ review }: { review: FeedbackReviewState }) {
   return (
     <span
       className={cn(
-        "font-mono text-[10px] uppercase tracking-[0.08em]",
+        "text-sm",
         review.status === "applied"
           ? "text-ok"
           : review.status === "failed"
@@ -45,7 +40,7 @@ function ReviewStatusBadge({ review }: { review: FeedbackReviewState }) {
     >
       {REVIEW_STATUS_LABELS[review.status] ?? review.status}
       {review.status === "completed" && review.errorCount > 0
-        ? ` · ${review.errorCount} errors`
+        ? `, ${review.errorCount} ${review.errorCount === 1 ? "error" : "errors"}`
         : ""}
     </span>
   );
@@ -152,12 +147,12 @@ export default function SearchAnalysisPanel({
 
     if (!target) {
       return (
-        <div className="mt-3 flex flex-wrap items-center gap-3 text-[13px] text-ink-muted">
+        <div className="mt-3 flex flex-wrap items-center gap-3 text-[0.9375rem] text-ink-muted">
           <span>
             {item.page ? (
               <>
                 No published article matches{" "}
-                <span className="font-mono text-[11px]">{item.page}</span>.
+                <span className="text-sm">{item.page}</span>.
               </>
             ) : (
               "This is a content gap."
@@ -165,7 +160,7 @@ export default function SearchAnalysisPanel({
           </span>
           <Link
             href="/admin/new"
-            className="inline-flex h-9 items-center rounded border border-border px-3 text-[13px] text-ink-muted transition-colors hover:text-foreground"
+            className="btn btn-sm"
           >
             Create article
           </Link>
@@ -183,7 +178,7 @@ export default function SearchAnalysisPanel({
       <div className="mt-3 flex flex-wrap items-center gap-3">
         <Link
           href={viewHref}
-          className="inline-flex h-9 items-center gap-1.5 rounded bg-primary px-3 text-[13px] font-medium text-primary-foreground transition-[background-color,transform] hover:bg-[var(--clay-deep-hover)] active:scale-[0.98]"
+          className="btn btn-sm"
         >
           <Sparkle size={13} aria-hidden="true" />
           <span>{review ? "View review" : "Review with this feedback"}</span>
@@ -192,14 +187,14 @@ export default function SearchAnalysisPanel({
         {review ? (
           <Link
             href={runHref}
-            className="inline-flex h-9 items-center rounded border border-border px-3 text-[13px] text-ink-muted transition-colors hover:text-foreground"
+            className="btn btn-sm"
           >
             {review.status === "failed" ? "Retry review" : "Review again"}
           </Link>
         ) : null}
 
-        <span className="text-[13px] text-ink-muted">
-          Article: <span className="text-foreground">{target.title}</span>
+        <span className="text-[0.9375rem] text-ink-muted">
+          Article: <span className="text-ink">{target.title}</span>
         </span>
         {review ? <ReviewStatusBadge review={review} /> : null}
       </div>
@@ -207,13 +202,13 @@ export default function SearchAnalysisPanel({
   };
 
   return (
-    <section className="rounded-lg border border-border bg-card p-6">
+    <section className="panel">
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h2 className="font-serif text-xl tracking-[-0.01em] text-foreground">
+          <h2 className="title text-2xl text-ink">
             AI analysis
           </h2>
-          <p className="mt-1 max-w-prose text-sm text-ink-muted">
+          <p className="mt-1 max-w-prose text-[0.9375rem] text-ink-muted">
             Turns the Search Console digest for {range.startDate} to{" "}
             {range.endDate} into prioritized actions with the configured
             analysis model. Each recommendation can start a review of the
@@ -226,7 +221,7 @@ export default function SearchAnalysisPanel({
           onClick={handleRun}
           disabled={isRunning || !aiConfigured}
           title={aiConfigured ? undefined : "AI is paused: no model API key is configured"}
-          className="inline-flex h-11 items-center gap-1.5 rounded bg-primary px-4 text-sm font-medium text-primary-foreground transition-[background-color,transform] hover:bg-[var(--clay-deep-hover)] active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60"
+          className="btn btn-primary"
         >
           {isRunning ? (
             <CircleNotch size={14} className="animate-spin" aria-hidden="true" />
@@ -238,7 +233,7 @@ export default function SearchAnalysisPanel({
       </header>
 
       {current ? (
-        <p className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 font-mono text-[11px] uppercase tracking-[0.08em] text-ink-faint">
+        <p className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-ink-faint">
           <span>{current.model}</span>
           <span>
             generated {current.generatedAt.slice(0, 16).replace("T", " ")} UTC
@@ -252,29 +247,26 @@ export default function SearchAnalysisPanel({
 
       {analysis ? (
         <div className="mt-5 space-y-6">
-          <p className="max-w-prose text-sm leading-relaxed text-foreground">
+          <p className="max-w-prose text-[0.9375rem] leading-relaxed text-ink">
             {analysis.summary}
           </p>
 
           {analysis.priorities.length > 0 ? (
             <div>
-              <h3 className="eyebrow text-ink-faint">Priorities</h3>
+              <h3 className="text-lg font-semibold">Priorities</h3>
               <ol className="mt-3 space-y-3">
                 {analysis.priorities.map((priority, index) => (
                   <li
                     key={`${priority.title}-${index}`}
-                    className={cn(
-                      "rounded border border-border bg-surface px-4 py-3",
-                      IMPACT_CLASSES[priority.impact] ?? IMPACT_CLASSES.medium,
-                    )}
+                    className="well"
                   >
                     <div className="flex flex-wrap items-baseline justify-between gap-2">
-                      <h4 className="text-sm font-medium text-foreground">
+                      <h4 className="text-[0.9375rem] font-medium text-ink">
                         {index + 1}. {priority.title}
                       </h4>
                       <span
                         className={cn(
-                          "font-mono text-[10px] uppercase tracking-[0.08em]",
+                          "text-sm",
                           priority.impact === "high"
                             ? "text-danger"
                             : priority.impact === "medium"
@@ -285,38 +277,33 @@ export default function SearchAnalysisPanel({
                         {priority.impact} impact
                       </span>
                     </div>
-                    <p className="mt-1.5 text-[13px] leading-relaxed text-ink-muted">
+                    <p className="mt-1.5 text-[0.9375rem] leading-relaxed text-ink-muted">
                       {priority.why}
                     </p>
                     {priority.section ||
                     priority.queries.length > 0 ||
                     priority.metrics ? (
-                      <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-[13px] text-ink-muted">
+                      <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-[0.9375rem] text-ink-muted">
                         {priority.section ? (
                           <span>
                             Part:{" "}
-                            <span className="text-foreground">
+                            <span className="text-ink">
                               {priority.section}
                             </span>
                           </span>
                         ) : null}
                         {priority.queries.length > 0 ? (
-                          <span className="font-mono text-[11px] text-ink-faint">
-                            queries: {priority.queries.join(", ")}
+                          <span className="text-sm text-ink-faint">
+                            Queries: {priority.queries.join(", ")}
                           </span>
                         ) : null}
                         {priority.metrics ? (
-                          <span className="font-mono text-[11px] text-ink-faint">
-                            {priority.metrics.clicks} clicks ·{" "}
-                            {priority.metrics.impressions} impressions ·{" "}
-                            {(priority.metrics.ctr * 100).toFixed(2)}% CTR ·
-                            position {priority.metrics.position.toFixed(1)}
-                          </span>
+                          <MetricLine metrics={priority.metrics} />
                         ) : null}
                       </div>
                     ) : null}
-                    <p className="mt-2 text-[13px] leading-relaxed text-foreground">
-                      <span className="font-mono text-[11px] uppercase tracking-[0.08em] text-ink-faint">
+                    <p className="mt-2 text-[0.9375rem] leading-relaxed text-ink">
+                      <span className="text-sm text-ink-faint">
                         Action{" "}
                       </span>
                       {priority.action}
@@ -330,28 +317,26 @@ export default function SearchAnalysisPanel({
 
           {analysis.quickWins.length > 0 ? (
             <div>
-              <h3 className="eyebrow text-ink-faint">Quick wins</h3>
+              <h3 className="text-lg font-semibold">Quick wins</h3>
               <ul className="mt-3 space-y-2">
                 {analysis.quickWins.map((win, index) => (
                   <li
                     key={`${win.title}-${index}`}
-                    className="rounded border border-border bg-surface px-4 py-3 text-[13px] leading-relaxed text-ink-muted"
+                    className="well text-ink-muted text-[0.9375rem]"
                   >
                     <p>
-                      <span className="text-foreground">{win.title}</span>{" "}
+                      <span className="text-ink">{win.title}</span>{" "}
                       {win.action}
                     </p>
                     {win.queries.length > 0 ? (
-                      <p className="mt-1 font-mono text-[11px] text-ink-faint">
-                        queries: {win.queries.join(", ")}
+                      <p className="mt-1 text-sm text-ink-faint">
+                        Queries: {win.queries.join(", ")}
                       </p>
                     ) : null}
                     {win.metrics ? (
-                      <p className="mt-1 font-mono text-[11px] text-ink-faint">
-                        {win.metrics.clicks} clicks · {win.metrics.impressions}{" "}
-                        impressions · {(win.metrics.ctr * 100).toFixed(2)}% CTR ·
-                        position {win.metrics.position.toFixed(1)}
-                      </p>
+                      <div className="mt-1">
+                        <MetricLine metrics={win.metrics} />
+                      </div>
                     ) : null}
                     {renderReviewActions("quickWin", index, win)}
                   </li>
@@ -361,7 +346,7 @@ export default function SearchAnalysisPanel({
           ) : null}
         </div>
       ) : (
-        <p className="mt-5 rounded border border-dashed border-border px-4 py-6 text-center text-sm text-ink-muted">
+        <p className="mt-5 well px-4 py-6 text-center text-[0.9375rem] text-ink-muted">
           No analysis yet for this dashboard. Run one to get priorities for the
           current range.
         </p>

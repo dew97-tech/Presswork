@@ -42,7 +42,7 @@ function ConfigurationNotice({
   customerId: string;
 }) {
   return (
-    <div className="rounded-lg border border-border border-l-2 border-l-ink-faint bg-card px-5 py-4">
+    <div className="panel">
       <div className="flex items-start gap-3">
         <WarningCircle
           size={16}
@@ -51,14 +51,13 @@ function ConfigurationNotice({
           className="mt-0.5 shrink-0 text-ink-faint"
         />
         <div className="min-w-0 flex-1">
-          <p className="eyebrow text-ink-faint">Setup needed</p>
-          <p className="mt-1 text-sm font-medium text-foreground">
+          <p className="text-lg font-semibold leading-snug">
             Keyword Planner is not configured
           </p>
-          <ul className="mt-2 space-y-1 text-[13px] text-ink-muted">
+          <ul className="mt-2 space-y-1 text-[0.9375rem] text-ink-muted">
             {!developerTokenSet ? (
               <li>
-                <code className="rounded border border-border bg-surface px-1 py-0.5 font-mono text-[12px]">
+                <code className="code">
                   GOOGLE_ADS_DEVELOPER_TOKEN
                 </code>{" "}
                 is missing from the environment. It needs Basic access level or
@@ -72,11 +71,11 @@ function ConfigurationNotice({
               </li>
             ) : null}
           </ul>
-          <p className="mt-2 text-[13px] text-ink-muted">
+          <p className="mt-2 text-[0.9375rem] text-ink-muted">
             Add the missing pieces in{" "}
             <Link
               href="/admin/settings"
-              className="underline decoration-1 underline-offset-4 transition-colors hover:text-foreground"
+              className="underline decoration-1 underline-offset-4 transition-colors hover:text-ink"
             >
               Settings
             </Link>
@@ -127,11 +126,10 @@ export default async function KeywordsPage() {
   return (
     <div className="space-y-6">
       <header className="space-y-1">
-        <p className="eyebrow text-ink-faint">Keyword Planner</p>
-        <h1 className="font-serif text-2xl tracking-[-0.01em] text-foreground">
+        <h1 className="title text-[2.25rem] text-ink">
           Keywords
         </h1>
-        <p className="text-sm text-ink-muted">
+        <p className="text-[0.9375rem] text-ink-muted">
           Search volume, competition, and bid ranges from Google Ads. Pick a
           keyword to write about and track what has already been written.
         </p>

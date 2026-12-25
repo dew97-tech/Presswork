@@ -9,7 +9,7 @@ import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 
 const inputClassName =
-  "h-11 w-full rounded border border-input bg-surface px-3 font-mono text-sm text-foreground";
+  "field";
 
 export default function KeywordPlannerSettingsCard({
   settings,
@@ -60,13 +60,13 @@ export default function KeywordPlannerSettingsCard({
   };
 
   return (
-    <section className="rounded-lg border border-border bg-card p-6">
+    <section className="panel">
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h2 className="font-serif text-xl tracking-[-0.01em] text-foreground">
+          <h2 className="title text-2xl text-ink">
             Keyword Planner
           </h2>
-          <p className="mt-1 max-w-prose text-sm text-ink-muted">
+          <p className="mt-1 max-w-prose text-[0.9375rem] text-ink-muted">
             Google Ads account and targeting used by the Keywords page. Reads
             keyword ideas with search volume, competition, and bid ranges. The
             developer token stays in the environment.
@@ -75,15 +75,8 @@ export default function KeywordPlannerSettingsCard({
 
         <div className="flex items-center gap-2.5">
           <span
-            aria-hidden="true"
             className={cn(
-              "h-2 w-2 rounded-full",
-              developerTokenConfigured ? "bg-ok" : "bg-danger",
-            )}
-          />
-          <span
-            className={cn(
-              "font-mono text-[11px] uppercase tracking-[0.08em]",
+              "text-sm",
               developerTokenConfigured ? "text-ok" : "text-danger",
             )}
           >
@@ -93,9 +86,9 @@ export default function KeywordPlannerSettingsCard({
       </header>
 
       {!developerTokenConfigured ? (
-        <p className="mt-3 rounded border border-border bg-surface px-3 py-2 text-[13px] text-ink-muted">
+        <p className="well mt-3 text-ink-muted text-[0.9375rem]">
           Add{" "}
-          <code className="rounded border border-border bg-paper-soft px-1 py-0.5 font-mono text-[12px]">
+          <code className="code">
             GOOGLE_ADS_DEVELOPER_TOKEN
           </code>{" "}
           with Basic access before syncing. Test-account tokens do not return
@@ -105,7 +98,7 @@ export default function KeywordPlannerSettingsCard({
 
       <div className="mt-5 grid gap-4 md:grid-cols-2">
         <label className="block">
-          <span className="eyebrow text-ink-faint">Customer ID</span>
+          <span className="label">Customer ID</span>
           <input
             type="text"
             value={customerId}
@@ -115,13 +108,13 @@ export default function KeywordPlannerSettingsCard({
             spellCheck={false}
             className={cn(inputClassName, "mt-2")}
           />
-          <span className="mt-1 block text-[12px] text-ink-faint">
+          <span className="mt-1 block text-sm text-ink-faint">
             10 digits, dashes are stripped on save.
           </span>
         </label>
 
         <label className="block">
-          <span className="eyebrow text-ink-faint">
+          <span className="label">
             Login customer ID (MCC, optional)
           </span>
           <input
@@ -133,13 +126,13 @@ export default function KeywordPlannerSettingsCard({
             spellCheck={false}
             className={cn(inputClassName, "mt-2")}
           />
-          <span className="mt-1 block text-[12px] text-ink-faint">
+          <span className="mt-1 block text-sm text-ink-faint">
             Set this when the account sits under a manager account.
           </span>
         </label>
 
         <label className="block">
-          <span className="eyebrow text-ink-faint">Geo target</span>
+          <span className="label">Geo target</span>
           <input
             type="text"
             value={geo}
@@ -148,13 +141,13 @@ export default function KeywordPlannerSettingsCard({
             spellCheck={false}
             className={cn(inputClassName, "mt-2")}
           />
-          <span className="mt-1 block text-[12px] text-ink-faint">
+          <span className="mt-1 block text-sm text-ink-faint">
             2840 is the United States. Any geo target constant ID works.
           </span>
         </label>
 
         <label className="block">
-          <span className="eyebrow text-ink-faint">Language</span>
+          <span className="label">Language</span>
           <input
             type="text"
             value={language}
@@ -163,13 +156,13 @@ export default function KeywordPlannerSettingsCard({
             spellCheck={false}
             className={cn(inputClassName, "mt-2")}
           />
-          <span className="mt-1 block text-[12px] text-ink-faint">
+          <span className="mt-1 block text-sm text-ink-faint">
             1000 is English.
           </span>
         </label>
 
         <label className="block">
-          <span className="eyebrow text-ink-faint">Network</span>
+          <span className="label">Network</span>
           <select
             value={network}
             onChange={(event) =>
@@ -182,7 +175,7 @@ export default function KeywordPlannerSettingsCard({
               Google Search and partners
             </option>
           </select>
-          <span className="mt-1 block text-[12px] text-ink-faint">
+          <span className="mt-1 block text-sm text-ink-faint">
             Partners broadens the metrics to include search partners.
           </span>
         </label>
@@ -193,7 +186,7 @@ export default function KeywordPlannerSettingsCard({
           type="button"
           onClick={handleSave}
           disabled={isSaving}
-          className="inline-flex h-11 items-center gap-1.5 rounded bg-primary px-4 text-sm font-medium text-primary-foreground transition-[background-color,transform] hover:bg-[var(--clay-deep-hover)] active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60"
+          className="btn btn-primary"
         >
           {isSaving ? (
             <CircleNotch size={14} className="animate-spin" aria-hidden="true" />

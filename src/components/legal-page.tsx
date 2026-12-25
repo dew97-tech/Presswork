@@ -1,5 +1,3 @@
-import Link from "next/link";
-
 export type LegalSection = {
   heading: string;
   paragraphs: string[];
@@ -18,46 +16,36 @@ export function LegalPage({
   sections: LegalSection[];
 }) {
   return (
-    <article className="pb-24 pt-10 md:pt-14">
-      <div className="mx-auto w-full max-w-[720px] px-5 md:px-8">
-        <Link
-          href="/"
-          className="link-draw font-mono text-sm text-clay-text hover:text-ink-brown"
-        >
-          Back to home
-        </Link>
+    <article className="wrap pb-24 pt-10 md:pt-16">
+      <header>
+        <h1 className="display text-[clamp(2.75rem,6vw,4.5rem)]">{title}</h1>
+        <p className="mt-6 max-w-[56ch] text-[1.375rem] leading-snug text-ink-muted">
+          {intro}
+        </p>
+        <p className="meta mt-4">Last updated {updated}</p>
+      </header>
 
-        <header className="mt-8 border-b border-border pb-8">
-          <h1 className="font-serif text-[clamp(1.75rem,4vw,2.5rem)] leading-[1.12] tracking-[-0.02em] text-ink-brown">
-            {title}
-          </h1>
-          <p className="mt-4 text-lg leading-relaxed text-ink-muted">{intro}</p>
-          <p className="mt-6 font-mono text-sm tabular-nums text-ink-faint">
-            Last updated {updated}
-          </p>
-        </header>
-
-        <div className="mt-10 space-y-10">
-          {sections.map((section) => (
-            <section key={section.heading}>
-              <h2 className="font-serif text-2xl tracking-[-0.02em] text-ink-brown">
-                {section.heading}
-              </h2>
-              <div className="mt-3 space-y-3 text-base leading-relaxed text-ink-muted">
-                {section.paragraphs.map((paragraph) => (
-                  <p key={paragraph}>{paragraph}</p>
-                ))}
-                {section.items && (
-                  <ul className="list-disc space-y-2 pl-5 marker:text-clay">
-                    {section.items.map((item) => (
-                      <li key={item}>{item}</li>
-                    ))}
-                  </ul>
-                )}
-              </div>
-            </section>
-          ))}
-        </div>
+      <div className="mt-14 space-y-12">
+        {sections.map((section) => (
+          <section
+            key={section.heading}
+            className="grid gap-x-10 gap-y-3 md:grid-cols-12"
+          >
+            <h2 className="title text-2xl md:col-span-4">{section.heading}</h2>
+            <div className="max-w-[54ch] space-y-4 md:col-span-8">
+              {section.paragraphs.map((paragraph) => (
+                <p key={paragraph}>{paragraph}</p>
+              ))}
+              {section.items && (
+                <ul className="list-disc space-y-2 pl-5 marker:text-ink-faint">
+                  {section.items.map((item) => (
+                    <li key={item}>{item}</li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          </section>
+        ))}
       </div>
     </article>
   );
