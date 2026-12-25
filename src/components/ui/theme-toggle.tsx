@@ -32,22 +32,22 @@ export function ThemeToggle() {
       onClick={() => setTheme(isDark ? "light" : "dark")}
       aria-label={`${currentLabel} mode. Switch to ${nextLabel} mode.`}
       title={`${currentLabel} mode. Switch to ${nextLabel} mode.`}
-      className="inline-flex h-11 w-11 items-center justify-center rounded text-ink-brown transition-colors hover:text-clay-text"
+      className="btn btn-icon text-ink"
     >
-      <span className="relative inline-flex h-[18px] w-[18px] items-center justify-center">
+      <span className="relative inline-flex size-5 items-center justify-center">
         <Sun
-          size={18}
+          size={20}
           aria-hidden="true"
           className={cn(
-            "absolute transition-[transform,opacity] duration-500",
+            "absolute transition-[transform,opacity] duration-200 ease-out",
             showSun ? "rotate-0 opacity-100" : "-rotate-90 opacity-0",
           )}
         />
         <Moon
-          size={18}
+          size={20}
           aria-hidden="true"
           className={cn(
-            "absolute transition-[transform,opacity] duration-500",
+            "absolute transition-[transform,opacity] duration-200 ease-out",
             showMoon ? "rotate-0 opacity-100" : "rotate-90 opacity-0",
           )}
         />

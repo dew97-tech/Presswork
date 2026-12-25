@@ -15,12 +15,11 @@ export function NavLinks() {
   const activeSection = useActiveSection(sectionIds, pathname === "/");
 
   return (
-    <nav className="flex items-center gap-7" aria-label="Primary">
+    <nav className="hidden items-center gap-6 md:flex" aria-label="Primary">
       {navItems.map((item) => {
         const isSection = item.href.startsWith("/#");
-        const sectionId = isSection ? item.href.slice(2) : null;
         const isActive = isSection
-          ? activeSection === sectionId
+          ? activeSection === item.href.slice(2)
           : pathname.startsWith(item.href);
 
         return (
@@ -30,15 +29,11 @@ export function NavLinks() {
             aria-current={
               isActive ? (isSection ? "location" : "page") : undefined
             }
-            onClick={() => {
-              if (!sectionId) return;
-              window.dispatchEvent(
-                new CustomEvent("typed-section", { detail: sectionId }),
-              );
-            }}
             className={cn(
-              "link-draw py-1.5 text-sm text-ink-brown hover:text-clay-text",
-              isActive && "text-clay-text",
+              "inline-flex min-h-11 items-center text-base font-medium decoration-2 underline-offset-[0.4em] transition-colors",
+              isActive
+                ? "text-brand-text underline"
+                : "text-ink-muted hover:text-ink",
             )}
           >
             {item.name}

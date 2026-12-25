@@ -1,6 +1,7 @@
 import LoginForm from "@/app/ui/login-form";
 import { auth } from "@/auth";
 import { Metadata } from "next";
+import Link from "next/link";
 import { redirect } from "next/navigation";
 
 export const metadata: Metadata = {
@@ -18,21 +19,22 @@ export default async function LoginPage() {
   return (
     <main
       id="main-content"
-      className="flex min-h-screen items-center justify-center px-5 py-16"
+      className="flex flex-1 items-center justify-center bg-soft px-5 dark:bg-ground py-16"
     >
       <div className="w-full max-w-sm">
-        <h1 className="font-serif text-2xl tracking-[-0.01em] text-ink-brown">
-          Admin
-        </h1>
-        <p className="mt-2 text-base text-ink-muted">
-          Sign in to manage posts.
+        <h1 className="display text-[3.25rem]">Presswork</h1>
+        <p className="mt-3 text-ink-muted">
+          Sign in to write and manage posts.
         </p>
-
-        <div className="mt-8 rounded-lg border border-border bg-card p-6">
+        <div className="panel mt-8">
           <LoginForm />
         </div>
-
-        <p className="mt-6 text-sm text-ink-faint">Authorized access only.</p>
+        <Link
+          href="/"
+          className="link mt-4 inline-flex min-h-11 items-center text-base"
+        >
+          Go to the public site
+        </Link>
       </div>
     </main>
   );

@@ -5,46 +5,43 @@ import { createElement as h } from "react";
 const require = createRequire(import.meta.url);
 const { ImageResponse } = require("next/dist/compiled/@vercel/og/index.node.js");
 
-const PAPER = "#F4F4F5";
-const INK = "#18181B";
-const INK_MUTED = "#52525B";
-const INK_FAINT = "#71717A";
-const RULE = "#E4E4E7";
-const ACCENT = "#232323";
+const GROUND = "#FFFFFF";
+const INK = "#1D1519";
+const INK_MUTED = "#5D5258";
+const TRACK = "#F7F4F6";
+const EARLIER = "#74676E";
+const BRAND = "#C4086A";
 
-const FONTS = [
-  {
-    name: "Newsreader",
-    weight: 400,
-    url: "https://cdn.jsdelivr.net/npm/@fontsource/newsreader/files/newsreader-latin-400-normal.woff",
-  },
-  {
-    name: "Geist",
-    weight: 400,
-    url: "https://cdn.jsdelivr.net/npm/@fontsource/geist-sans/files/geist-sans-latin-400-normal.woff",
-  },
-  {
-    name: "Geist Mono",
-    weight: 400,
-    url: "https://cdn.jsdelivr.net/npm/@fontsource/geist-mono/files/geist-mono-latin-400-normal.woff",
-  },
+// Months from the first role (Apr 2022), mirroring src/data/resume.ts.
+const MONTHS_TOTAL = 57;
+const ROWS = [
+  [{ start: 30, length: 27, color: BRAND }],
+  [{ start: 29, length: 7, color: INK }],
+  [
+    { start: 0, length: 12, color: EARLIER },
+    { start: 11, length: 19, color: INK },
+  ],
 ];
 
-const loadedFonts = [];
-
-for (const font of FONTS) {
-  const response = await fetch(font.url);
+async function loadGoogleFont(weight, width) {
+  const css = await fetch(
+    `https://fonts.googleapis.com/css2?family=Anek+Latin:wdth,wght@${width},${weight}`,
+  ).then((response) => response.text());
+  const url = css.match(/src: url\((.+?)\) format\('truetype'\)/)?.[1];
+  if (!url) throw new Error(`No TrueType file for Anek Latin ${weight}`);
+  const response = await fetch(url);
   if (!response.ok) {
-    throw new Error(`Font download failed (${response.status}): ${font.name}`);
+    throw new Error(`Font download failed (${response.status}): ${weight}`);
   }
-
-  loadedFonts.push({
-    name: font.name,
-    data: await response.arrayBuffer(),
-    weight: font.weight,
-    style: "normal",
-  });
+  return response.arrayBuffer();
 }
+
+const fonts = [
+  { name: "Display", data: await loadGoogleFont(700, 88), weight: 700, style: "normal" },
+  { name: "Text", data: await loadGoogleFont(400, 100), weight: 400, style: "normal" },
+];
+
+const percent = (months) => `${(months / MONTHS_TOTAL) * 100}%`;
 
 const image = new ImageResponse(
   h(
@@ -56,16 +53,12 @@ const image = new ImageResponse(
         display: "flex",
         flexDirection: "column",
         justifyContent: "space-between",
-        backgroundColor: PAPER,
-        padding: "88px 96px",
-        fontFamily: "Geist",
+        backgroundColor: GROUND,
+        padding: "64px 72px 72px",
+        fontFamily: "Text",
+        color: INK,
       },
     },
-    h(
-      "div",
-      { style: { fontFamily: "Geist Mono", fontSize: 24, color: INK_FAINT } },
-      "davidmallick.dev",
-    ),
     h(
       "div",
       { style: { display: "flex", flexDirection: "column" } },
@@ -73,41 +66,52 @@ const image = new ImageResponse(
         "div",
         {
           style: {
-            fontFamily: "Newsreader",
-            fontSize: 104,
-            lineHeight: 1.05,
+            fontFamily: "Display",
+            fontWeight: 700,
+            fontSize: 152,
+            lineHeight: 1,
             letterSpacing: "-0.02em",
-            color: INK,
           },
         },
         "David Dew Mallick",
       ),
       h(
         "div",
-        { style: { marginTop: 26, fontSize: 30, color: INK_MUTED } },
+        { style: { marginTop: 12, fontSize: 36, color: INK_MUTED } },
         "Intermediate Software Engineer at JB Connect Ltd.",
       ),
     ),
     h(
       "div",
-      {
-        style: {
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "space-between",
-          borderTop: `1px solid ${RULE}`,
-          paddingTop: 28,
-        },
-      },
-      h(
-        "div",
-        { style: { fontFamily: "Geist Mono", fontSize: 22, color: INK_FAINT } },
-        "Dhaka, Bangladesh",
+      { style: { display: "flex", flexDirection: "column", gap: 18 } },
+      ...ROWS.map((segments) =>
+        h(
+          "div",
+          {
+            style: {
+              display: "flex",
+              position: "relative",
+              height: 56,
+              backgroundColor: TRACK,
+            },
+          },
+          ...segments.map((segment) =>
+            h("div", {
+              style: {
+                position: "absolute",
+                top: 0,
+                left: percent(segment.start),
+                width: percent(segment.length),
+                height: 56,
+                backgroundColor: segment.color,
+              },
+            }),
+          ),
+        ),
       ),
-      h("div", { style: { width: 44, height: 8, backgroundColor: ACCENT } }),
     ),
   ),
-  { width: 1200, height: 630, fonts: loadedFonts },
+  { width: 1200, height: 630, fonts },
 );
 
 const buffer = Buffer.from(await image.arrayBuffer());

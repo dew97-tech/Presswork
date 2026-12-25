@@ -1,10 +1,10 @@
 export default function Loading() {
   return (
-    <div className="flex min-h-[60vh] items-center justify-center">
+    <div className="flex min-h-[60dvh] items-center justify-center">
       <div
         role="status"
         aria-label="Loading"
-        className="h-5 w-5 animate-spin rounded-full border border-rule border-t-ink"
+        className="size-6 animate-spin rounded-full border-2 border-rule border-t-brand"
       />
     </div>
   );

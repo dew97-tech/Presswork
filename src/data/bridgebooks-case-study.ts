@@ -20,16 +20,19 @@ export const bridgeBooksCaseStudy = {
       label: "article-generation failure rate",
       detail:
         "Reached within three weeks of moving generation from AWS Lambda to containers.",
+      bar: { percent: 5, caption: "5 in every 100 generations fail" },
     },
     {
       value: "95%",
       label: "lower model API costs",
       detail: "Achieved by reworking how the platform used AI model APIs.",
+      bar: { percent: 5, caption: "5% of the original cost is left" },
     },
     {
       value: "70%",
       label: "page-load improvement",
       detail: "Achieved through targeted SQL query tuning.",
+      bar: { percent: 30, caption: "30% of the original load time is left" },
     },
   ],
   sections: [

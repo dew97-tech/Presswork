@@ -119,10 +119,7 @@ function ToastCard({
       onMouseLeave={resume}
       onFocus={pause}
       onBlur={handleBlur}
-      className={cn(
-        "toast-in rounded border border-border bg-surface p-3.5",
-        record.variant === "error" ? "border-l-2 border-l-danger" : null,
-      )}
+      className="toast-in rounded-lg bg-panel p-4 shadow-float"
     >
       <div className="flex items-start gap-3">
         <Icon
@@ -140,16 +137,16 @@ function ToastCard({
         />
 
         <div className="min-w-0 flex-1">
-          <p className="eyebrow text-ink-faint">
+          <p className="meta">
             {record.label ?? DEFAULT_LABELS[record.variant]}
           </p>
-          <p className="mt-1 text-sm font-medium leading-snug text-foreground">
+          <p className="mt-1 text-[0.9375rem] font-medium leading-snug text-ink">
             {record.title}
           </p>
 
           {record.detail ? (
             <details className="group mt-2">
-              <summary className="inline-flex cursor-pointer list-none items-center gap-1 font-mono text-[11px] uppercase tracking-[0.08em] text-ink-muted transition-colors hover:text-foreground [&::-webkit-details-marker]:hidden">
+              <summary className="inline-flex min-h-9 list-none items-center gap-1.5 text-[0.9375rem] font-medium text-ink-muted transition-colors hover:text-ink [&::-webkit-details-marker]:hidden">
                 <span>Details</span>
                 <CaretDown
                   size={10}
@@ -157,7 +154,7 @@ function ToastCard({
                   className="transition-transform group-open:rotate-180"
                 />
               </summary>
-              <pre className="mt-2 max-h-40 overflow-y-auto whitespace-pre-wrap break-words rounded border border-border bg-paper-soft p-2 font-mono text-[11px] leading-relaxed text-ink-muted">
+              <pre className="mt-2 max-h-40 overflow-y-auto whitespace-pre-wrap break-words rounded border border-rule bg-soft p-2 font-mono text-sm leading-relaxed text-ink-muted">
                 {record.detail}
               </pre>
             </details>
@@ -168,7 +165,7 @@ function ToastCard({
           type="button"
           onClick={() => onDismiss(record.id)}
           aria-label="Dismiss notification"
-          className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded text-ink-faint transition-colors hover:text-foreground"
+          className="btn btn-icon shrink-0"
         >
           <X size={13} aria-hidden="true" />
         </button>
@@ -208,7 +205,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       {children}
       <ul
         aria-label="Notifications"
-        className="pointer-events-none fixed bottom-5 right-5 z-[70] flex w-[calc(100vw-2.5rem)] max-w-sm flex-col gap-2"
+        className="pointer-events-none fixed bottom-5 right-5 z-[70] flex w-[calc(100vw-2.5rem)] max-w-sm flex-col gap-3"
       >
         {toasts.map((record) => (
           <li key={record.id} className="pointer-events-auto">

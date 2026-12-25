@@ -35,10 +35,10 @@ export default function BlogSearch() {
         placeholder="Search posts…"
         onChange={(event) => handleSearch(event.target.value)}
         defaultValue={searchParams.get("query")?.toString()}
-        className="h-11 w-full rounded border border-input bg-surface pl-9 pr-4 text-base text-ink placeholder:text-ink-faint"
+        className="field pl-10"
       />
       <MagnifyingGlass
-        size={16}
+        size={18}
         aria-hidden="true"
         className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ink-faint"
       />

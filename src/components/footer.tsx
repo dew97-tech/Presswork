@@ -1,54 +1,34 @@
 import { resumeData } from "@/data/resume";
 import Link from "next/link";
 
+const legalLinks = [
+  { name: "Privacy", href: "/privacy" },
+  { name: "Terms", href: "/terms" },
+  { name: "Cookies", href: "/cookies" },
+];
+
 export function Footer() {
   const { personal } = resumeData;
 
   return (
-    <footer id="contact" className="paper-canvas band-invert border-t border-border">
-      <div className="mx-auto w-full max-w-[1180px] px-5 md:px-8">
-        <div className="flex flex-wrap items-baseline justify-between gap-x-8 gap-y-3 border-b border-border py-5">
-          <p className="font-mono text-sm text-ink-faint">End of record</p>
-          <a
-            href="#main-content"
-            className="link-draw back-to-top group inline-flex items-center gap-1.5 text-sm text-clay-text hover:text-ink-brown"
-          >
-            Back to top
-            <span
-              aria-hidden="true"
-              className="back-to-top-arrow opacity-0 transition-opacity duration-200 group-hover:opacity-100"
-            >
-              ↑
-            </span>
-          </a>
-        </div>
-      </div>
+    <footer id="contact" className="bg-soft">
+      <div className="wrap py-14 md:py-20">
+        <h2 className="text-lg text-ink-muted">Contact</h2>
+        <a
+          href={`mailto:${personal.email}`}
+          className="title mt-2 inline-flex min-h-11 items-center text-[clamp(1.125rem,5.8vw,3.25rem)] decoration-2 underline-offset-[0.18em] transition-colors hover:text-brand-text hover:underline"
+        >
+          {personal.email}
+        </a>
 
-      <div className="mx-auto grid w-full max-w-[1180px] gap-10 px-5 py-14 md:grid-cols-12 md:gap-8 md:px-8 md:py-16">
-        <div className="md:col-span-5">
-          <p className="font-serif text-lg tracking-tight text-ink-brown">
-            {personal.name}
-          </p>
-          <p className="mt-2 text-sm text-ink-muted">{personal.location}</p>
-        </div>
-
-        <div className="md:col-span-4 md:col-start-9">
-          <h2 className="text-sm font-medium text-ink-brown">Contact</h2>
-          <ul className="mt-2 space-y-0.5 text-sm">
-            <li>
-              <a
-                href={`mailto:${personal.email}`}
-                className="inline-block py-1 text-clay-text underline decoration-1 decoration-clay underline-offset-4 transition-colors hover:text-ink-brown hover:decoration-ink-brown"
-              >
-                {personal.email}
-              </a>
-            </li>
+        <div className="mt-10 flex flex-wrap items-center justify-between gap-x-10 gap-y-2 text-base md:mt-14">
+          <ul className="flex flex-wrap gap-x-6">
             <li>
               <a
                 href={personal.github}
                 target="_blank"
                 rel="noreferrer"
-                className="inline-block py-1 text-clay-text underline decoration-1 decoration-clay underline-offset-4 transition-colors hover:text-ink-brown hover:decoration-ink-brown"
+                className="link inline-flex min-h-11 items-center"
               >
                 GitHub
               </a>
@@ -58,46 +38,27 @@ export function Footer() {
                 href={personal.linkedin}
                 target="_blank"
                 rel="noreferrer"
-                className="inline-block py-1 text-clay-text underline decoration-1 decoration-clay underline-offset-4 transition-colors hover:text-ink-brown hover:decoration-ink-brown"
+                className="link inline-flex min-h-11 items-center"
               >
                 LinkedIn
               </a>
             </li>
           </ul>
-        </div>
-
-        <div className="md:col-span-12">
-          <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 border-t border-border pt-6">
-            <p className="font-mono text-sm text-ink-faint">
-              {new Date().getFullYear()} David Dew Mallick
-            </p>
-            <ul className="flex flex-wrap items-center gap-x-6 gap-y-2 font-mono text-sm">
-              <li>
+          <ul className="flex flex-wrap items-center gap-x-6 text-ink-muted">
+            <li>
+              {new Date().getFullYear()} {personal.name}
+            </li>
+            {legalLinks.map((item) => (
+              <li key={item.href}>
                 <Link
-                  href="/privacy"
-                  className="link-draw text-clay-text hover:text-ink-brown"
+                  href={item.href}
+                  className="inline-flex min-h-11 items-center underline-offset-4 transition-colors hover:text-ink hover:underline"
                 >
-                  Privacy
+                  {item.name}
                 </Link>
               </li>
-              <li>
-                <Link
-                  href="/terms"
-                  className="link-draw text-clay-text hover:text-ink-brown"
-                >
-                  Terms
-                </Link>
-              </li>
-              <li>
-                <Link
-                  href="/cookies"
-                  className="link-draw text-clay-text hover:text-ink-brown"
-                >
-                  Cookies
-                </Link>
-              </li>
-            </ul>
-          </div>
+            ))}
+          </ul>
         </div>
       </div>
     </footer>

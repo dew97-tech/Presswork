@@ -35,9 +35,9 @@ function formatExpiry(expiresAt: string | null): string | null {
 }
 
 const secondaryButtonClassName =
-  "inline-flex h-11 items-center gap-1.5 rounded border border-border px-3 text-[13px] text-ink-muted transition-colors hover:text-foreground disabled:cursor-not-allowed disabled:opacity-60";
+  "btn";
 const primaryButtonClassName =
-  "inline-flex h-11 items-center gap-1.5 rounded bg-primary px-4 text-sm font-medium text-primary-foreground transition-[background-color,transform] hover:bg-[var(--clay-deep-hover)] active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60";
+  "btn btn-primary";
 
 export default function GoogleConnectionCard({
   connected,
@@ -227,13 +227,13 @@ export default function GoogleConnectionCard({
   };
 
   return (
-    <section className="rounded-lg border border-border bg-card p-6">
+    <section className="panel">
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h2 className="font-serif text-xl tracking-[-0.01em] text-foreground">
+          <h2 className="title text-2xl text-ink">
             Google Search Console
           </h2>
-          <p className="mt-1 max-w-prose text-sm text-ink-muted">
+          <p className="mt-1 max-w-prose text-[0.9375rem] text-ink-muted">
             Connect the Google account that owns the Search Console property.
             The dashboard reads performance and index data with this
             connection; the service account stays available as a generation
@@ -251,7 +251,7 @@ export default function GoogleConnectionCard({
           />
           <span
             className={cn(
-              "font-mono text-[11px] uppercase tracking-[0.08em]",
+              "text-sm",
               connected ? "text-ok" : "text-ink-faint",
             )}
           >
@@ -261,14 +261,14 @@ export default function GoogleConnectionCard({
       </header>
 
       {connected ? (
-        <div className="mt-4 border-t border-border pt-4">
+        <div className="mt-4 border-t border-rule pt-4">
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-            <span className="text-sm text-foreground">
+            <span className="text-[0.9375rem] text-ink">
               {email ?? "Google account connected"}
             </span>
             {expiryLabel ? (
-              <span className="font-mono text-[11px] uppercase tracking-[0.08em] text-ink-faint">
-                token expires {expiryLabel}
+              <span className="text-sm text-ink-faint">
+                Token expires {expiryLabel}
               </span>
             ) : null}
           </div>
@@ -278,7 +278,7 @@ export default function GoogleConnectionCard({
               {scopes.map((item) => (
                 <li
                   key={item}
-                  className="rounded border border-border px-1.5 py-0.5 font-mono text-[10px] uppercase tracking-[0.08em] text-ink-faint"
+                  className="rounded border border-rule px-1.5 py-0.5 text-sm text-ink-faint"
                 >
                   {shortScope(item)}
                 </li>
@@ -312,13 +312,13 @@ export default function GoogleConnectionCard({
             </button>
           </div>
 
-          <p className="mt-2 text-[13px] text-ink-muted">
+          <p className="mt-2 text-[0.9375rem] text-ink-muted">
             Update access re-runs Google consent and refreshes the stored
             tokens without disconnecting. Use it after a scope change.
           </p>
         </div>
       ) : (
-        <div className="mt-4 border-t border-border pt-4">
+        <div className="mt-4 border-t border-rule pt-4">
           <div className="flex flex-wrap items-center gap-3">
             {canConnect ? (
               <a href="/api/google/oauth/start" className={primaryButtonClassName}>
@@ -331,7 +331,7 @@ export default function GoogleConnectionCard({
                 <span>Connect Google account</span>
               </button>
             )}
-            <span className="inline-flex items-center gap-1.5 text-[13px] text-ink-muted">
+            <span className="inline-flex items-center gap-1.5 text-[0.9375rem] text-ink-muted">
               <LinkSimple size={14} aria-hidden="true" />
               Sensitive scopes show Google&apos;s unverified-app warning once.
             </span>
@@ -340,7 +340,7 @@ export default function GoogleConnectionCard({
           {!canConnect ? (
             <ul className="mt-3 space-y-1.5">
               {!encryptionConfigured ? (
-                <li className="flex items-start gap-2 text-[13px] text-danger">
+                <li className="flex items-start gap-2 text-[0.9375rem] text-danger">
                   <WarningCircle
                     size={14}
                     weight="fill"
@@ -348,7 +348,7 @@ export default function GoogleConnectionCard({
                     className="mt-0.5 shrink-0"
                   />
                   <span>
-                    <code className="rounded border border-border bg-surface px-1 py-0.5 font-mono text-[12px]">
+                    <code className="code">
                       SETTINGS_ENCRYPTION_KEY
                     </code>{" "}
                     is missing. Generate one with openssl rand -base64 32 before
@@ -357,7 +357,7 @@ export default function GoogleConnectionCard({
                 </li>
               ) : null}
               {!oauthConfigured ? (
-                <li className="flex items-start gap-2 text-[13px] text-danger">
+                <li className="flex items-start gap-2 text-[0.9375rem] text-danger">
                   <WarningCircle
                     size={14}
                     weight="fill"
@@ -365,11 +365,11 @@ export default function GoogleConnectionCard({
                     className="mt-0.5 shrink-0"
                   />
                   <span>
-                    <code className="rounded border border-border bg-surface px-1 py-0.5 font-mono text-[12px]">
+                    <code className="code">
                       GOOGLE_OAUTH_CLIENT_ID
                     </code>{" "}
                     and{" "}
-                    <code className="rounded border border-border bg-surface px-1 py-0.5 font-mono text-[12px]">
+                    <code className="code">
                       GOOGLE_OAUTH_CLIENT_SECRET
                     </code>{" "}
                     are missing. See DEPLOYMENT.md for the OAuth setup.
@@ -382,10 +382,10 @@ export default function GoogleConnectionCard({
       )}
 
       {accounts.length > 0 ? (
-        <div className="mt-5 border-t border-border pt-4">
+        <div className="mt-5 border-t border-rule pt-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="eyebrow text-ink-faint">Account rotation</span>
-            <span className="text-[12px] text-ink-faint">
+            <span className="label">Account rotation</span>
+            <span className="text-sm text-ink-faint">
               {accounts.length} stored account{accounts.length === 1 ? "" : "s"}
             </span>
           </div>
@@ -394,23 +394,23 @@ export default function GoogleConnectionCard({
             {accounts.map((account) => (
               <li
                 key={account.label}
-                className="flex flex-wrap items-center justify-between gap-3 rounded border border-border bg-surface px-3 py-2"
+                className="well flex flex-wrap items-center justify-between gap-3"
               >
                 <div className="min-w-0">
-                  <p className="truncate text-sm text-foreground">
+                  <p className="truncate text-[0.9375rem] text-ink">
                     {account.googleAccount || account.label}
                     {account.isActive ? (
-                      <span className="ml-2 font-mono text-[10px] uppercase tracking-[0.08em] text-ok">
+                      <span className="ml-2 text-sm text-ok">
                         active
                       </span>
                     ) : null}
                     {account.isAds ? (
-                      <span className="ml-2 font-mono text-[10px] uppercase tracking-[0.08em] text-ink-muted">
+                      <span className="ml-2 text-sm text-ink-muted">
                         ads
                       </span>
                     ) : null}
                   </p>
-                  <p className="mt-0.5 font-mono text-[11px] uppercase tracking-[0.08em] text-ink-faint">
+                  <p className="mt-0.5 text-sm text-ink-faint">
                     customer {account.customerIdMasked}
                     {account.loginCustomerIdMasked !== "not set"
                       ? ` | login ${account.loginCustomerIdMasked}`
@@ -478,7 +478,7 @@ export default function GoogleConnectionCard({
           </ul>
 
           <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
-            <p className="max-w-prose text-[13px] text-ink-muted">
+            <p className="max-w-prose text-[0.9375rem] text-ink-muted">
               Switching replaces the live connection with the selected
               account&apos;s stored token and aligns the Keyword Planner
               customer ID. Use for Ads pins one account&apos;s token for
@@ -507,10 +507,10 @@ export default function GoogleConnectionCard({
         </div>
       ) : null}
 
-      <div className="mt-5 border-t border-border pt-4">
+      <div className="mt-5 border-t border-rule pt-4">
         <label
           htmlFor="gsc-property"
-          className="eyebrow text-ink-faint"
+          className="label"
         >
           Search Console property
         </label>
@@ -550,10 +550,10 @@ export default function GoogleConnectionCard({
             </button>
           </div>
         </div>
-        <p className="mt-2 text-[13px] text-ink-muted">
+        <p className="mt-2 text-[0.9375rem] text-ink-muted">
           When GSC_PROPERTY is set, it is the default. Otherwise the dashboard
           uses{" "}
-          <code className="rounded border border-border bg-surface px-1 py-0.5 font-mono text-[12px]">
+          <code className="code">
             sc-domain:davidmallick.dev
           </code>
           .

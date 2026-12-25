@@ -4,18 +4,21 @@ import { navItems } from "@/lib/site-nav";
 import { List, X } from "@phosphor-icons/react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 export function MobileMenu() {
   const pathname = usePathname();
   const [openPath, setOpenPath] = useState<string | null>(null);
+  const buttonRef = useRef<HTMLButtonElement>(null);
   const open = openPath === pathname;
 
   useEffect(() => {
     if (!open) return;
 
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setOpenPath(null);
+      if (event.key !== "Escape") return;
+      setOpenPath(null);
+      buttonRef.current?.focus();
     };
 
     document.addEventListener("keydown", onKeyDown);
@@ -25,37 +28,33 @@ export function MobileMenu() {
   return (
     <div className="md:hidden">
       <button
+        ref={buttonRef}
         type="button"
         onClick={() => setOpenPath(open ? null : pathname)}
         aria-expanded={open}
         aria-controls="mobile-nav"
         aria-label={open ? "Close menu" : "Open menu"}
-        className="inline-flex h-9 w-9 items-center justify-center rounded border border-transparent text-foreground transition-colors hover:border-border hover:bg-accent active:scale-[0.98]"
+        className="btn btn-icon -mr-2.5 text-ink"
       >
-        {open ? <X size={20} aria-hidden="true" /> : <List size={20} aria-hidden="true" />}
+        {open ? (
+          <X size={22} aria-hidden="true" />
+        ) : (
+          <List size={22} aria-hidden="true" />
+        )}
       </button>
 
       {open && (
         <div
           id="mobile-nav"
-          className="absolute inset-x-0 top-16 border-b border-border bg-background px-5 pb-3 pt-2"
+          className="menu-in absolute inset-x-0 top-16 bg-ground px-5 pb-6 pt-1 shadow-float"
         >
           <nav className="flex flex-col" aria-label="Primary mobile">
             {navItems.map((item) => (
               <Link
                 key={item.name}
                 href={item.href}
-                onClick={() => {
-                  setOpenPath(null);
-                  if (item.href.startsWith("/#")) {
-                    window.dispatchEvent(
-                      new CustomEvent("typed-section", {
-                        detail: item.href.slice(2),
-                      }),
-                    );
-                  }
-                }}
-                className="rounded px-2 py-2.5 text-base text-foreground transition-colors hover:bg-accent"
+                onClick={() => setOpenPath(null)}
+                className="title flex min-h-14 items-center text-[1.75rem]"
               >
                 {item.name}
               </Link>

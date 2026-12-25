@@ -51,7 +51,7 @@ export default function SyncIndexButton() {
       type="button"
       onClick={handleSync}
       disabled={isSyncing}
-      className="inline-flex h-11 items-center gap-1.5 rounded border border-border px-3 text-[13px] text-ink-muted transition-colors hover:text-foreground disabled:cursor-not-allowed disabled:opacity-60"
+      className="btn"
     >
       {isSyncing ? (
         <CircleNotch size={14} className="animate-spin" aria-hidden="true" />

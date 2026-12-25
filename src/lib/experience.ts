@@ -130,3 +130,64 @@ export function totalExperience(now: Date = new Date()) {
     sinceLabel: formatMonth(start),
   };
 }
+
+export type CareerSegment = {
+  role: string;
+  date: string;
+  /** Offsets along the whole career, as percentages of its length. */
+  left: number;
+  width: number;
+  current: boolean;
+};
+
+export type CareerRow = {
+  company: string;
+  location: string;
+  duration: string | null;
+  segments: CareerSegment[];
+};
+
+export function careerTimeline(now: Date = new Date()) {
+  const present = monthIndex(now);
+  const periods = collectPeriods(now);
+  const first = periods.length > 0 ? periods[0][0] : present;
+  const span = present + 1 - first;
+  const percent = (months: number) => (months / span) * 100;
+
+  const rows: CareerRow[] = resumeData.experience.map((job) => {
+    const roles = [
+      ...job.promotions.map((promotion: { role: string; date: string }) => promotion),
+      { role: job.role, date: job.date },
+    ];
+
+    const segments = roles.flatMap((entry) => {
+      const period = parsePeriod(entry.date);
+      if (!period) return [];
+      const [start, end] = period;
+      const last = end === PRESENT ? present : end;
+      return [
+        {
+          role: entry.role,
+          date: entry.date,
+          left: percent(start - first),
+          width: percent(monthsInclusive(start, last)),
+          current: end === PRESENT,
+        },
+      ];
+    });
+
+    return {
+      company: job.company,
+      location: job.location,
+      duration: roleDuration(job.date, now),
+      segments,
+    };
+  });
+
+  const years: Array<{ year: number; left: number }> = [];
+  for (let year = Math.floor(first / 12) + 1; year * 12 <= present; year += 1) {
+    years.push({ year, left: percent(year * 12 - first) });
+  }
+
+  return { rows, years, startLabel: formatMonth(first) };
+}

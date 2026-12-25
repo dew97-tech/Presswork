@@ -1,7 +1,6 @@
-export interface LineChartPoint {
+export interface LineChartSeries {
   label: string;
-  a: number;
-  b: number;
+  values: number[];
 }
 
 const MONTHS = [
@@ -30,169 +29,121 @@ function formatNumber(value: number): string {
   return new Intl.NumberFormat("en-US").format(Math.round(value));
 }
 
+const WIDTH = 720;
+const HEIGHT = 120;
+const PAD = 6;
+
+function linePath(values: number[], max: number): string {
+  return values
+    .map((value, index) => {
+      const x =
+        values.length === 1 ? WIDTH / 2 : (index / (values.length - 1)) * WIDTH;
+      const y = PAD + (1 - value / max) * (HEIGHT - PAD * 2);
+      return `${index === 0 ? "M" : "L"}${x.toFixed(1)},${y.toFixed(1)}`;
+    })
+    .join(" ");
+}
+
+/**
+ * One plot per series on a shared time axis. Measures with different scales
+ * never share a plot, because where their lines cross would mean nothing.
+ */
 export default function LineChart({
-  points,
-  labels,
+  dates,
+  series,
   className,
-  compact = false,
 }: {
-  points: LineChartPoint[];
-  labels: [string, string];
+  dates: string[];
+  series: LineChartSeries[];
   className?: string;
-  compact?: boolean;
 }) {
-  if (points.length === 0) {
+  if (dates.length === 0) {
     return (
-      <div
-        className={`flex items-center justify-center rounded border border-border bg-surface text-sm text-ink-muted ${
-          compact ? "h-12" : "h-56"
-        }`}
-      >
+      <p className="flex h-40 items-center justify-center rounded bg-soft text-ink-muted">
         No data in this range.
-      </div>
+      </p>
     );
   }
 
-  const width = 720;
-  const height = 200;
-  const padTop = 10;
-  const padBottom = 12;
-
-  const maxA = Math.max(...points.map((point) => point.a), 1);
-  const maxB = Math.max(...points.map((point) => point.b), 1);
-
-  const xAt = (index: number) =>
-    points.length === 1 ? width / 2 : (index / (points.length - 1)) * width;
-  const yAt = (value: number, max: number) =>
-    padTop + (1 - value / max) * (height - padTop - padBottom);
-
-  const path = (pick: (point: LineChartPoint) => number, max: number) =>
-    points
-      .map(
-        (point, index) =>
-          `${index === 0 ? "M" : "L"}${xAt(index).toFixed(1)},${yAt(
-            pick(point),
-            max,
-          ).toFixed(1)}`,
-      )
-      .join(" ");
-
-  const pathA = path((point) => point.a, maxA);
-  const pathB = path((point) => point.b, maxB);
-
-  const gridLevels = [0, 0.25, 0.5, 0.75, 1];
-  const [firstLabel, lastLabel] = [
-    points[0]?.label ?? "",
-    points[points.length - 1]?.label ?? "",
-  ];
-  const middleLabel =
-    points.length > 7 ? points[Math.floor(points.length / 2)]?.label : null;
+  const first = shortDate(dates[0]);
+  const last = shortDate(dates[dates.length - 1]);
+  const middle =
+    dates.length > 7 ? shortDate(dates[Math.floor(dates.length / 2)]) : null;
 
   return (
     <figure className={className}>
-      <svg
-        viewBox={`0 0 ${width} ${height}`}
-        preserveAspectRatio="none"
-        role="img"
-        aria-label={`${labels[0]} and ${labels[1]} from ${shortDate(
-          firstLabel,
-        )} to ${shortDate(lastLabel)}. Each series is scaled to its own maximum.`}
-        className={compact ? "h-12 w-full" : "h-56 w-full"}
-      >
-        <title>
-          {`${labels[0]} and ${labels[1]} from ${shortDate(
-            firstLabel,
-          )} to ${shortDate(lastLabel)}`}
-        </title>
-
-        {gridLevels.map((level) => (
-          <line
-            key={level}
-            x1={0}
-            x2={width}
-            y1={padTop + level * (height - padTop - padBottom)}
-            y2={padTop + level * (height - padTop - padBottom)}
-            stroke="var(--border)"
-            strokeWidth={1}
-            vectorEffect="non-scaling-stroke"
-          />
-        ))}
-
-        <path
-          d={pathB}
-          fill="none"
-          stroke="var(--ink-faint)"
-          strokeWidth={1.5}
-          strokeLinejoin="round"
-          strokeLinecap="round"
-          vectorEffect="non-scaling-stroke"
-        />
-        <path
-          d={pathA}
-          fill="none"
-          stroke="var(--clay)"
-          strokeWidth={1.5}
-          strokeLinejoin="round"
-          strokeLinecap="round"
-          vectorEffect="non-scaling-stroke"
-        />
-      </svg>
-
-      <div className="mt-1 flex items-center justify-between font-mono text-[10px] uppercase tracking-[0.08em] text-ink-faint">
-        <span>{shortDate(firstLabel)}</span>
-        {middleLabel ? (
-          <span aria-hidden="true">{shortDate(middleLabel)}</span>
-        ) : null}
-        <span>{shortDate(lastLabel)}</span>
+      <div className="space-y-5">
+        {series.map((entry, index) => {
+          const max = Math.max(...entry.values, 1);
+          return (
+            <div key={entry.label}>
+              <p className="flex items-baseline justify-between gap-4 text-[0.9375rem]">
+                <span className="font-medium">{entry.label}</span>
+                <span className="meta">Peak {formatNumber(max)}</span>
+              </p>
+              <svg
+                viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
+                preserveAspectRatio="none"
+                role="img"
+                aria-label={`${entry.label} from ${first} to ${last}, peak ${formatNumber(max)}`}
+                className="mt-1 h-28 w-full"
+              >
+                {[PAD, HEIGHT - PAD].map((y) => (
+                  <line
+                    key={y}
+                    x1={0}
+                    x2={WIDTH}
+                    y1={y}
+                    y2={y}
+                    stroke="var(--rule)"
+                    strokeWidth={1}
+                    vectorEffect="non-scaling-stroke"
+                  />
+                ))}
+                <path
+                  d={linePath(entry.values, max)}
+                  fill="none"
+                  stroke={index === 0 ? "var(--brand)" : "var(--ink-muted)"}
+                  strokeWidth={2}
+                  strokeLinejoin="round"
+                  strokeLinecap="round"
+                  vectorEffect="non-scaling-stroke"
+                />
+              </svg>
+            </div>
+          );
+        })}
       </div>
 
-      {compact ? null : (
-        <figcaption className="mt-2 flex flex-wrap items-center justify-between gap-2 text-[13px] text-ink-muted">
-          <span className="flex items-center gap-4">
-            <span className="flex items-center gap-1.5">
-              <span
-                aria-hidden="true"
-                className="h-0.5 w-4 rounded bg-[var(--clay)]"
-              />
-              {labels[0]}
-            </span>
-            <span className="flex items-center gap-1.5">
-              <span
-                aria-hidden="true"
-                className="h-0.5 w-4 rounded bg-[var(--ink-faint)]"
-              />
-              {labels[1]}
-            </span>
-          </span>
-          <span className="font-mono text-[10px] uppercase tracking-[0.08em] text-ink-faint">
-            each series scaled to its own max
-          </span>
-        </figcaption>
-      )}
+      <figcaption className="meta mt-1 flex items-center justify-between">
+        <span>{first}</span>
+        {middle ? <span>{middle}</span> : null}
+        <span>{last}</span>
+      </figcaption>
 
-      {compact ? null : (
-        <table className="sr-only">
-          <caption>
-            {`${labels[0]} and ${labels[1]} by date`}
-          </caption>
-          <thead>
-            <tr>
-              <th scope="col">Date</th>
-              <th scope="col">{labels[0]}</th>
-              <th scope="col">{labels[1]}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {points.map((point) => (
-              <tr key={point.label}>
-                <th scope="row">{point.label}</th>
-                <td>{formatNumber(point.a)}</td>
-                <td>{formatNumber(point.b)}</td>
-              </tr>
+      <table className="sr-only">
+        <caption>{series.map((entry) => entry.label).join(" and ")} by date</caption>
+        <thead>
+          <tr>
+            <th scope="col">Date</th>
+            {series.map((entry) => (
+              <th key={entry.label} scope="col">
+                {entry.label}
+              </th>
             ))}
-          </tbody>
-        </table>
-      )}
+          </tr>
+        </thead>
+        <tbody>
+          {dates.map((date, index) => (
+            <tr key={date}>
+              <th scope="row">{date}</th>
+              {series.map((entry) => (
+                <td key={entry.label}>{formatNumber(entry.values[index] ?? 0)}</td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
     </figure>
   );
 }

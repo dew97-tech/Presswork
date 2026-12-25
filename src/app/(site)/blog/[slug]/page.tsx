@@ -5,9 +5,10 @@ import { publishedDate } from "@/app/lib/post-dates";
 import { getSiteUrl } from "@/app/lib/site";
 import { withHeadingAnchors } from "@/app/lib/toc";
 import { slugify } from "@/app/lib/slug";
-import { displayTag, getIndexableTagSlugs } from "@/app/lib/tags";
+import { getIndexableTagSlugs } from "@/app/lib/tags";
 import ArticleToc from "@/app/ui/article-toc";
-import BlogReadingProgress from "@/app/ui/blog-reading-progress";
+import ShareActions from "@/app/ui/share-actions";
+import { formatPostDate, TagLink } from "@/app/ui/post-list";
 import { resumeData } from "@/data/resume";
 import { Metadata } from "next";
 import Image from "next/image";
@@ -80,14 +81,6 @@ export async function generateMetadata({
 function cleanArticleContent(rawHtml: string): string {
   if (!rawHtml) return "";
   return sanitizeArticleHtml(rawHtml);
-}
-
-function formatDate(value: Date): string {
-  return value.toLocaleDateString("en-US", {
-    year: "numeric",
-    month: "short",
-    day: "numeric",
-  });
 }
 
 export default async function BlogPostPage({
@@ -173,7 +166,7 @@ export default async function BlogPostPage({
           url: siteUrl,
           logo: {
             "@type": "ImageObject",
-            url: `${siteUrl}/android-chrome-512.png`,
+            url: `${siteUrl}/android-chrome-512x512.png`,
           },
         },
         articleSection: post.tags[0],
@@ -219,7 +212,7 @@ export default async function BlogPostPage({
   };
 
   return (
-    <article className="pb-24 pt-10 md:pt-14">
+    <article className="pb-24 pt-6 md:pt-10">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{
@@ -227,162 +220,135 @@ export default async function BlogPostPage({
         }}
       />
 
-      <div className="mx-auto w-full max-w-[1180px] px-5 md:px-8">
-        <div className="xl:grid xl:grid-cols-[minmax(0,720px)_300px] xl:justify-center xl:gap-16">
-          <div className="mx-auto w-full max-w-[720px] xl:mx-0 xl:max-w-none">
-            <Link
-              href="/blog"
-              className="link-draw font-mono text-sm text-clay-text hover:text-ink-brown"
-            >
-              Back to blog
-            </Link>
+      <div className="wrap">
+        <Link href="/blog" className="link inline-flex min-h-11 items-center text-base">
+          All posts
+        </Link>
 
-            <header className="mt-8">
-              {post.tags.length > 0 && (
-                <div className="flex flex-wrap gap-2">
-                  {post.tags.map((tag: string) => {
-                    const tagSlug = slugify(tag);
-                    return indexableTagSlugs.has(tagSlug) ? (
-                      <Link
-                        key={tag}
-                        href={`/blog/tag/${tagSlug}`}
-                        className="blog-tag"
-                        title={tag}
-                      >
-                        {displayTag(tag)}
-                      </Link>
-                    ) : (
-                      <span key={tag} className="blog-tag" title={tag}>
-                        {displayTag(tag)}
-                      </span>
-                    );
-                  })}
-                </div>
-              )}
-
-              <h1 className="mt-5 font-serif text-[clamp(1.75rem,4vw,2.5rem)] leading-[1.12] tracking-[-0.02em] text-ink-brown">
-                {post.title}
-              </h1>
-
-              {post.description && (
-                <p className="mt-4 text-lg leading-relaxed text-ink-muted">
-                  {post.description}
-                </p>
-              )}
-
-              <div className="mt-7 flex flex-wrap items-center justify-between gap-4 border-t border-border pt-5">
-                <p className="font-mono text-sm tabular-nums text-ink-faint">
-                  <time dateTime={published.toISOString()}>
-                    {formatDate(published)}
+        <header className="mt-6 max-w-[900px]">
+          <h1 className="title text-[clamp(2.25rem,5.2vw,3.75rem)] leading-[1.04]">
+            {post.title}
+          </h1>
+          {post.description && (
+            <p className="mt-5 max-w-[56ch] text-[1.375rem] leading-snug text-ink-muted">
+              {post.description}
+            </p>
+          )}
+          <div className="mt-6 flex flex-wrap items-center gap-x-6 gap-y-3">
+            <p className="meta flex flex-wrap gap-x-4 gap-y-1 text-[0.9375rem]">
+              <span>
+                <time dateTime={published.toISOString()}>
+                  {formatPostDate(published)}
+                </time>
+                , {post.readTime}
+              </span>
+              {showUpdated && (
+                <span>
+                  Updated{" "}
+                  <time dateTime={updatedAt.toISOString()}>
+                    {formatPostDate(updatedAt)}
                   </time>
-                  <span aria-hidden="true"> · </span>
-                  {post.readTime}
-                  {showUpdated && (
-                    <>
-                      <span aria-hidden="true"> · </span>
-                      Updated{" "}
-                      <time dateTime={updatedAt.toISOString()}>
-                        {formatDate(updatedAt)}
-                      </time>
-                    </>
-                  )}
-                </p>
-
-                <BlogReadingProgress title={post.title} />
-              </div>
-            </header>
-
-            {post.thumbnail && (
-              <div className="relative mt-10 h-[280px] w-full overflow-hidden rounded border border-border bg-muted sm:h-[380px]">
-                <Image
-                  src={post.thumbnail}
-                  alt=""
-                  fill
-                  priority
-                  className="object-cover"
-                  sizes="(max-width: 768px) 100vw, 720px"
+                </span>
+              )}
+              {post.tags.map((tag) => (
+                <TagLink
+                  key={tag}
+                  tag={tag}
+                  linked={indexableTagSlugs.has(slugify(tag))}
                 />
-              </div>
-            )}
+              ))}
+            </p>
+            <ShareActions title={post.title} />
+          </div>
+        </header>
 
+        {post.thumbnail && (
+          <div className="image-edge relative mt-10 aspect-[2/1] w-full overflow-hidden rounded-lg bg-soft">
+            <Image
+              src={post.thumbnail}
+              alt=""
+              fill
+              priority
+              className="object-cover"
+              sizes="(max-width: 1240px) 100vw, 1160px"
+            />
+          </div>
+        )}
+
+        <div className="mt-12 gap-20 lg:grid lg:grid-cols-[minmax(0,43rem)_minmax(0,1fr)]">
+          <div className="min-w-0 max-w-[43rem]">
             <div
-              className="article-content mt-10"
+              className="prose"
               dangerouslySetInnerHTML={{ __html: articleHtml }}
             />
 
-            <div className="mt-16 border-t border-border pt-10">
-              <div className="flex items-start gap-5">
-                <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded border border-border font-serif text-lg">
-                  DD
-                </div>
-                <div className="min-w-0">
-                  <h2 className="font-medium text-ink-brown">{personal.name}</h2>
-                  <p className="mt-0.5 text-sm text-ink-muted">{personal.role}</p>
-                  <p className="mt-4 flex flex-wrap gap-x-6 gap-y-2 text-sm">
-                    <a
-                      href={personal.github}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="text-clay-text underline decoration-1 decoration-clay underline-offset-4 transition-colors hover:text-ink-brown"
-                    >
-                      GitHub
-                    </a>
-                    <a
-                      href={personal.linkedin}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="text-clay-text underline decoration-1 decoration-clay underline-offset-4 transition-colors hover:text-ink-brown"
-                    >
-                      LinkedIn
-                    </a>
-                    <a
-                      href={`mailto:${personal.email}`}
-                      className="text-clay-text underline decoration-1 decoration-clay underline-offset-4 transition-colors hover:text-ink-brown"
-                    >
-                      Email
-                    </a>
-                  </p>
-                </div>
-              </div>
+            <div className="mt-16 rounded-lg bg-soft p-6">
+              <p className="text-base text-ink-muted">Written by</p>
+              <p className="title mt-1 text-2xl">{personal.name}</p>
+              <p className="mt-1 text-base text-ink-muted">
+                {personal.role} at {personal.company}
+              </p>
+              <p className="mt-2 flex flex-wrap gap-x-6 text-base">
+                <a
+                  href={`mailto:${personal.email}`}
+                  className="link inline-flex min-h-11 items-center"
+                >
+                  Email
+                </a>
+                <a
+                  href={personal.github}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="link inline-flex min-h-11 items-center"
+                >
+                  GitHub
+                </a>
+                <a
+                  href={personal.linkedin}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="link inline-flex min-h-11 items-center"
+                >
+                  LinkedIn
+                </a>
+              </p>
             </div>
-
-            {morePosts.length > 0 && (
-              <div className="mt-16 border-t border-border pt-10">
-                <h2 className="text-xl font-semibold text-ink-brown">More posts</h2>
-                <ul className="mt-6 divide-y divide-border">
-                  {morePosts.map((related) => (
-                    <li key={related.slug}>
-                      <Link
-                        href={`/blog/${related.slug}`}
-                        className="group block py-5"
-                      >
-                        <p className="font-mono text-sm tabular-nums text-ink-faint">
-                          {formatDate(publishedDate(related))}
-                          <span aria-hidden="true"> · </span>
-                          {related.readTime}
-                        </p>
-                        <p className="mt-1.5 font-medium text-ink-brown underline-offset-4 group-hover:underline">
-                          {related.title}
-                        </p>
-                        <p className="mt-1 line-clamp-2 text-sm text-ink-muted">
-                          {related.description}
-                        </p>
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            )}
           </div>
 
           {headings.length >= 3 && (
-            <aside className="hidden xl:block">
-              <div className="sticky top-24">
+            <aside className="hidden lg:block">
+              <div className="sticky top-24 max-h-[calc(100dvh-8rem)] max-w-xs overflow-y-auto overscroll-contain">
                 <ArticleToc headings={headings} />
               </div>
             </aside>
           )}
         </div>
+
+        {morePosts.length > 0 && (
+          <section aria-labelledby="more-posts" className="mt-20">
+            <h2 id="more-posts" className="title text-[2rem]">
+              More posts
+            </h2>
+            <ul className="mt-6 grid gap-x-16 gap-y-8 md:grid-cols-2">
+              {morePosts.map((related) => (
+                <li key={related.slug}>
+                  <Link
+                    href={`/blog/${related.slug}`}
+                    className="link text-xl font-semibold leading-snug"
+                  >
+                    {related.title}
+                  </Link>
+                  <p className="mt-1.5 line-clamp-2 text-base text-ink-muted">
+                    {related.description}
+                  </p>
+                  <p className="meta mt-1.5">
+                    {formatPostDate(publishedDate(related))}, {related.readTime}
+                  </p>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
       </div>
     </article>
   );

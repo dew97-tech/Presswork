@@ -265,19 +265,19 @@ export default function CoveragePanel({
   const canInspect = urlsText.trim().length > 0;
 
   return (
-    <section className="space-y-6 rounded-lg border border-border bg-card p-6">
+    <section className="panel space-y-6">
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h2 className="font-serif text-xl tracking-[-0.01em] text-foreground">
+          <h2 className="title text-2xl text-ink">
             Indexing feedback
           </h2>
-          <p className="mt-1 max-w-prose text-sm text-ink-muted">
+          <p className="mt-1 max-w-prose text-[0.9375rem] text-ink-muted">
             Import the official Search Console coverage export, classify each
             issue, and inspect the affected URLs before fixing them.
           </p>
-          <p className="mt-2 font-mono text-[11px] uppercase tracking-[0.08em] text-ink-faint">
+          <p className="mt-2 text-sm text-ink-faint">
             {snapshot?.importedAt
-              ? `imported ${formatTimestamp(snapshot.importedAt)}`
+              ? `Imported ${formatTimestamp(snapshot.importedAt)}`
               : "no coverage export imported"}
             {snapshot?.lastInspectedAt
               ? ` · last inspected ${formatTimestamp(snapshot.lastInspectedAt)}`
@@ -287,46 +287,46 @@ export default function CoveragePanel({
       </header>
 
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <div className="rounded border border-border bg-surface px-4 py-3">
-          <p className="eyebrow text-ink-faint">Affected pages</p>
-          <p className="mt-1 font-mono text-xl tabular-nums text-foreground">
+        <div className="well">
+          <p className="meta">Affected pages</p>
+          <p className="title mt-1 text-2xl tabular-nums text-ink">
             {summary.pages}
           </p>
         </div>
-        <div className="rounded border border-border bg-surface px-4 py-3">
-          <p className="eyebrow text-ink-faint">Open / fixing</p>
-          <p className="mt-1 font-mono text-xl tabular-nums text-warn">
+        <div className="well">
+          <p className="meta">Open / fixing</p>
+          <p className="title mt-1 text-2xl tabular-nums text-warn">
             {summary.open}
           </p>
         </div>
-        <div className="rounded border border-border bg-surface px-4 py-3">
-          <p className="eyebrow text-ink-faint">Intentional</p>
-          <p className="mt-1 font-mono text-xl tabular-nums text-ink-muted">
+        <div className="well">
+          <p className="meta">Intentional</p>
+          <p className="title mt-1 text-2xl tabular-nums text-ink-muted">
             {summary.intentional}
           </p>
         </div>
-        <div className="rounded border border-border bg-surface px-4 py-3">
-          <p className="eyebrow text-ink-faint">Resolved</p>
-          <p className="mt-1 font-mono text-xl tabular-nums text-ok">
+        <div className="well">
+          <p className="meta">Resolved</p>
+          <p className="title mt-1 text-2xl tabular-nums text-ok">
             {summary.resolved}
           </p>
         </div>
       </div>
 
-      <div className="space-y-3 border-t border-border pt-5">
+      <div className="space-y-3 border-t border-rule pt-5">
         <div>
-          <h3 className="text-sm font-medium text-foreground">
+          <h3 className="text-[0.9375rem] font-medium text-ink">
             Import coverage export
           </h3>
-          <p className="mt-1 text-[13px] text-ink-muted">
+          <p className="mt-1 text-[0.9375rem] text-ink-muted">
             Extract the Search Console coverage ZIP and import both CSV files.
             Existing statuses are preserved when you re-import.
           </p>
         </div>
 
         <div className="grid gap-3 md:grid-cols-2">
-          <label className="block rounded border border-border bg-surface p-4 text-[13px] text-ink-muted">
-            <span className="eyebrow block text-ink-faint">
+          <label className="well block text-ink-muted text-[0.9375rem]">
+            <span className="label">
               Critical issues.csv
             </span>
             <input
@@ -340,15 +340,15 @@ export default function CoveragePanel({
                   setCriticalName,
                 )
               }
-              className="mt-2 block w-full text-[13px] text-ink-muted file:mr-3 file:rounded file:border file:border-border file:bg-card file:px-3 file:py-1.5 file:text-[13px] file:text-foreground"
+              className="mt-2 block w-full text-[0.9375rem] text-ink-muted file:mr-3 file:rounded file:border file:border-rule file:bg-panel file:px-3 file:py-1.5 file:text-[0.9375rem] file:text-ink"
             />
-            <span className="mt-2 block font-mono text-[11px] text-ink-faint">
+            <span className="mt-2 block text-sm text-ink-faint">
               {criticalName || "Critical issues export"}
             </span>
           </label>
 
-          <label className="block rounded border border-border bg-surface p-4 text-[13px] text-ink-muted">
-            <span className="eyebrow block text-ink-faint">
+          <label className="well block text-ink-muted text-[0.9375rem]">
+            <span className="label">
               Non-critical issues.csv
             </span>
             <input
@@ -362,9 +362,9 @@ export default function CoveragePanel({
                   setNonCriticalName,
                 )
               }
-              className="mt-2 block w-full text-[13px] text-ink-muted file:mr-3 file:rounded file:border file:border-border file:bg-card file:px-3 file:py-1.5 file:text-[13px] file:text-foreground"
+              className="mt-2 block w-full text-[0.9375rem] text-ink-muted file:mr-3 file:rounded file:border file:border-rule file:bg-panel file:px-3 file:py-1.5 file:text-[0.9375rem] file:text-ink"
             />
-            <span className="mt-2 block font-mono text-[11px] text-ink-faint">
+            <span className="mt-2 block text-sm text-ink-faint">
               {nonCriticalName || "Non-critical issues export"}
             </span>
           </label>
@@ -374,7 +374,7 @@ export default function CoveragePanel({
           type="button"
           onClick={handleImport}
           disabled={isImporting || !canImport}
-          className="inline-flex h-11 items-center gap-1.5 rounded bg-primary px-4 text-sm font-medium text-primary-foreground transition-[background-color,transform] hover:bg-[var(--clay-deep-hover)] active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60"
+          className="btn btn-primary"
         >
           {isImporting ? (
             <CircleNotch size={14} className="animate-spin" aria-hidden="true" />
@@ -385,16 +385,16 @@ export default function CoveragePanel({
         </button>
       </div>
 
-      <div className="space-y-3 border-t border-border pt-5">
+      <div className="space-y-3 border-t border-rule pt-5">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <h3 className="text-sm font-medium text-foreground">Issues</h3>
-          <span className="font-mono text-[11px] uppercase tracking-[0.08em] text-ink-faint">
+          <h3 className="text-[0.9375rem] font-medium text-ink">Issues</h3>
+          <span className="text-sm text-ink-faint">
             {issues.length} categories
           </span>
         </div>
 
         {issues.length === 0 ? (
-          <p className="rounded border border-dashed border-border px-4 py-6 text-center text-sm text-ink-muted">
+          <p className="rounded border border-dashed border-rule px-4 py-6 text-center text-[0.9375rem] text-ink-muted">
             Import the coverage export to see the issues reported by Google.
           </p>
         ) : (
@@ -404,18 +404,18 @@ export default function CoveragePanel({
               return (
                 <li
                   key={issue.reason}
-                  className="flex flex-wrap items-center justify-between gap-3 rounded border border-border bg-surface px-4 py-3"
+                  className="well flex flex-wrap items-center justify-between gap-3"
                 >
                   <div className="min-w-0">
-                    <p className="text-sm text-foreground">{issue.reason}</p>
-                    <p className="mt-0.5 text-[12px] leading-relaxed text-ink-muted">
+                    <p className="text-[0.9375rem] text-ink">{issue.reason}</p>
+                    <p className="mt-0.5 text-sm leading-relaxed text-ink-muted">
                       {issueHint(issue.reason)}
                     </p>
-                    <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-[11px] text-ink-faint">
+                    <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-ink-faint">
                       <span>{issue.pages} pages</span>
                       {issue.source ? <span>{issue.source}</span> : null}
                       {issue.validation ? (
-                        <span>validation {issue.validation}</span>
+                        <span>Validation: {issue.validation}</span>
                       ) : null}
                       <span className={RESOLUTION_CLASSES[resolution]}>
                         {RESOLUTION_LABELS[resolution]}
@@ -423,7 +423,7 @@ export default function CoveragePanel({
                     </p>
                   </div>
 
-                  <label className="flex items-center gap-2 text-[13px] text-ink-muted">
+                  <label className="flex items-center gap-2 text-[0.9375rem] text-ink-muted">
                     <span className="sr-only">Resolution</span>
                     <select
                       value={resolution}
@@ -434,7 +434,7 @@ export default function CoveragePanel({
                           event.target.value as CoverageResolution,
                         )
                       }
-                      className="h-9 rounded border border-input bg-surface px-2 font-mono text-[11px] uppercase tracking-[0.08em] text-foreground disabled:opacity-60"
+                      className="field"
                     >
                       {COVERAGE_RESOLUTIONS.map((value) => (
                         <option key={value} value={value}>
@@ -450,12 +450,12 @@ export default function CoveragePanel({
         )}
       </div>
 
-      <div className="space-y-3 border-t border-border pt-5">
+      <div className="space-y-3 border-t border-rule pt-5">
         <div>
-          <h3 className="text-sm font-medium text-foreground">
+          <h3 className="text-[0.9375rem] font-medium text-ink">
             Inspect affected URLs
           </h3>
-          <p className="mt-1 max-w-prose text-[13px] text-ink-muted">
+          <p className="mt-1 max-w-prose text-[0.9375rem] text-ink-muted">
             The coverage CSV contains counts, not the affected URLs. Copy the
             URLs from a GSC issue detail view, paste up to 20 below, and inspect
             them against the live property. This confirms whether the page is
@@ -465,7 +465,7 @@ export default function CoveragePanel({
             href={`https://search.google.com/search-console/index?resource_id=${encodeURIComponent(property)}`}
             target="_blank"
             rel="noreferrer"
-            className="mt-1 inline-flex items-center gap-1 text-[13px] text-ink-muted underline decoration-1 underline-offset-4 transition-colors hover:text-foreground"
+            className="mt-1 inline-flex items-center gap-1 text-[0.9375rem] text-ink-muted underline decoration-1 underline-offset-4 transition-colors hover:text-ink"
           >
             Open the GSC coverage report
             <ArrowSquareOut size={12} aria-hidden="true" />
@@ -477,16 +477,16 @@ export default function CoveragePanel({
           onChange={(event) => setUrlsText(event.target.value)}
           rows={4}
           placeholder={"https://davidmallick.dev/blog/old-post\nhttps://davidmallick.dev/blog/tag/example"}
-          className="block w-full rounded border border-input bg-surface px-3 py-2 font-mono text-[12px] text-foreground placeholder:text-ink-faint"
+          className="field font-mono text-[0.9375rem]"
         />
 
         <div className="flex flex-wrap items-end gap-3">
-          <label className="block text-[13px] text-ink-muted">
-            <span className="eyebrow block text-ink-faint">Attach to issue</span>
+          <label className="block text-[0.9375rem] text-ink-muted">
+            <span className="label">Attach to issue</span>
             <select
               value={issueReason}
               onChange={(event) => setIssueReason(event.target.value)}
-              className="mt-1 h-10 min-w-56 rounded border border-input bg-surface px-2 text-[13px] text-foreground"
+              className="field mt-1 min-w-56"
             >
               <option value="">General / not specified</option>
               {issues.map((issue) => (
@@ -501,7 +501,7 @@ export default function CoveragePanel({
             type="button"
             onClick={handleInspect}
             disabled={isInspecting || !canInspect}
-            className="inline-flex h-10 items-center gap-1.5 rounded bg-primary px-4 text-sm font-medium text-primary-foreground transition-[background-color,transform] hover:bg-[var(--clay-deep-hover)] active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60"
+            className="btn btn-primary btn-sm"
           >
             {isInspecting ? (
               <CircleNotch
@@ -515,13 +515,13 @@ export default function CoveragePanel({
             <span>{isInspecting ? "Inspecting..." : "Inspect URLs"}</span>
           </button>
 
-          <span className="font-mono text-[11px] uppercase tracking-[0.08em] text-ink-faint">
+          <span className="text-sm text-ink-faint">
             {recentUrls.length} checked
           </span>
         </div>
 
         {recentUrls.length > 0 ? (
-          <ul className="divide-y divide-border border-t border-border">
+          <ul className="divide-y divide-rule border-t border-rule">
             {recentUrls.map((check) => {
               const slug = extractBlogSlug(check.url);
               const post = slug ? postsBySlug.get(slug) : null;
@@ -538,7 +538,7 @@ export default function CoveragePanel({
                         href={check.url}
                         target="_blank"
                         rel="noreferrer"
-                        className="inline-flex items-center gap-1 break-all font-mono text-[12px] text-foreground underline decoration-transparent underline-offset-4 transition-colors hover:decoration-border"
+                        className="inline-flex items-center gap-1 break-all font-mono text-sm text-ink underline decoration-transparent underline-offset-4 transition-colors hover:decoration-control"
                       >
                         {check.url}
                         <ArrowSquareOut
@@ -547,7 +547,7 @@ export default function CoveragePanel({
                           className="shrink-0 text-ink-faint"
                         />
                       </a>
-                      <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-[11px] text-ink-faint">
+                      <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-ink-faint">
                         {check.error ? (
                           <span className="text-danger">{check.error}</span>
                         ) : (
@@ -578,24 +578,24 @@ export default function CoveragePanel({
                     <div className="flex flex-wrap items-center gap-2">
                       {post ? (
                         <>
-                          <span className="text-[13px] text-ink-muted">
+                          <span className="text-[0.9375rem] text-ink-muted">
                             {post.title}
                           </span>
                           <Link
                             href={`/admin/edit/${post.id}?tab=review`}
-                            className="inline-flex h-8 items-center rounded border border-border px-2.5 text-[13px] text-ink-muted transition-colors hover:text-foreground"
+                            className="btn btn-sm"
                           >
                             Review
                           </Link>
                           <Link
                             href={`/admin/edit/${post.id}`}
-                            className="inline-flex h-8 items-center rounded border border-border px-2.5 text-[13px] text-ink-muted transition-colors hover:text-foreground"
+                            className="btn btn-sm"
                           >
                             Edit
                           </Link>
                         </>
                       ) : (
-                        <span className="flex items-center gap-1 text-[13px] text-ink-muted">
+                        <span className="flex items-center gap-1 text-[0.9375rem] text-ink-muted">
                           <WarningCircle size={13} aria-hidden="true" />
                           No matching article
                         </span>
@@ -607,21 +607,21 @@ export default function CoveragePanel({
             })}
           </ul>
         ) : (
-          <p className="rounded border border-dashed border-border px-4 py-5 text-center text-[13px] text-ink-muted">
+          <p className="rounded border border-dashed border-rule px-4 py-5 text-center text-[0.9375rem] text-ink-muted">
             No URLs inspected yet. Paste the affected URLs from GSC above.
           </p>
         )}
       </div>
 
-      <div className="flex items-start gap-2 rounded border border-border border-l-2 border-l-[var(--clay)] bg-surface p-3 text-[13px] text-ink-muted">
+      <div className="well flex items-start gap-2 text-ink-muted text-[0.9375rem]">
         <CheckCircle
           size={15}
           aria-hidden="true"
           className="mt-0.5 shrink-0 text-ok"
         />
         <p>
-          After fixing an issue, mark it <span className="text-foreground">Fixing</span>{" "}
-          or <span className="text-foreground">Resolved</span>, deploy, then use
+          After fixing an issue, mark it <span className="text-ink">Fixing</span>{" "}
+          or <span className="text-ink">Resolved</span>, deploy, then use
           Validate fix in Google Search Console. The API cannot trigger Google&apos;s
           validation step.
         </p>

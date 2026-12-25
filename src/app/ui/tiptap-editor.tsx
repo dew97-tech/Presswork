@@ -16,7 +16,6 @@ import {
   ArrowUUpRight,
   Code,
   Columns,
-  Eye,
   HighlighterCircle,
   LinkSimple,
   ListBullets,
@@ -24,7 +23,6 @@ import {
   ListNumbers,
   Minus,
   Paragraph,
-  PencilSimple,
   Plus,
   Quotes,
   Rows,
@@ -62,10 +60,10 @@ function ToolbarButton({
       disabled={disabled}
       title={title}
       aria-label={title}
-      className={`flex h-8 w-8 min-w-8 shrink-0 items-center justify-center rounded transition-colors disabled:pointer-events-none disabled:opacity-30 ${
+      className={`flex size-8 pointer-coarse:size-10 shrink-0 items-center justify-center rounded transition-colors disabled:pointer-events-none disabled:opacity-30 ${
         isActive
-          ? "bg-primary text-primary-foreground"
-          : "text-ink-muted hover:bg-accent hover:text-foreground"
+          ? "bg-brand text-on-brand"
+          : "text-ink-muted hover:bg-hover hover:text-ink"
       }`}
     >
       {children}
@@ -121,7 +119,7 @@ export default function TiptapEditor({ content, onChange }: TiptapEditorProps) {
     },
     editorProps: {
       attributes: {
-        class: "article-content focus:outline-none min-h-[450px] p-4 md:p-6",
+        class: "prose min-h-[450px] p-4 focus:outline-none md:p-6",
       },
     },
   });
@@ -152,47 +150,37 @@ export default function TiptapEditor({ content, onChange }: TiptapEditorProps) {
   };
 
   const menuItem =
-    "flex w-full items-center gap-2 rounded px-2.5 py-1.5 text-left text-[13px] text-foreground transition-colors hover:bg-accent";
+    "flex w-full items-center gap-2 rounded px-2.5 py-1.5 text-left text-[0.9375rem] text-ink transition-colors hover:bg-hover";
 
   return (
-    <div className="overflow-hidden rounded-lg border border-border bg-card">
-      <div className="flex items-center justify-between border-b border-border px-3 py-2">
-        <div className="flex items-center gap-4">
+    <div className="rounded-lg bg-panel">
+      <div className="flex items-center justify-between border-b border-rule px-3 py-2">
+        <div className="segmented">
           <button
             type="button"
             onClick={() => setActiveTab("write")}
-            className={`flex items-center gap-1.5 text-[13px] transition-colors ${
-              activeTab === "write"
-                ? "text-foreground underline decoration-1 underline-offset-4"
-                : "text-ink-muted hover:text-foreground"
-            }`}
+            aria-pressed={activeTab === "write"}
           >
-            <PencilSimple size={13} aria-hidden="true" />
             Write
           </button>
           <button
             type="button"
             onClick={() => setActiveTab("preview")}
-            className={`flex items-center gap-1.5 text-[13px] transition-colors ${
-              activeTab === "preview"
-                ? "text-foreground underline decoration-1 underline-offset-4"
-                : "text-ink-muted hover:text-foreground"
-            }`}
+            aria-pressed={activeTab === "preview"}
           >
-            <Eye size={13} aria-hidden="true" />
             Preview
           </button>
         </div>
 
-        <div className="font-mono text-[11px] text-ink-faint">
+        <div className="text-sm text-ink-faint">
           {editor.getText().trim().split(/\s+/).filter(Boolean).length} words
         </div>
       </div>
 
       {activeTab === "write" ? (
         <>
-          <div className="sticky top-14 z-20 flex flex-wrap items-center gap-1 border-b border-border bg-background p-2">
-            <div className="flex items-center gap-0.5 border-r border-border pr-1">
+          <div className="sticky top-14 z-20 lg:top-0 flex flex-wrap items-center gap-1 border-b border-rule bg-ground p-2">
+            <div className="flex items-center gap-0.5 border-r border-rule pr-1">
               <ToolbarButton
                 onClick={() => editor.chain().focus().setParagraph().run()}
                 isActive={editor.isActive("paragraph")}
@@ -223,7 +211,7 @@ export default function TiptapEditor({ content, onChange }: TiptapEditorProps) {
               </ToolbarButton>
             </div>
 
-            <div className="flex items-center gap-0.5 border-r border-border px-1">
+            <div className="flex items-center gap-0.5 border-r border-rule px-1">
               <ToolbarButton
                 onClick={() => editor.chain().focus().toggleBold().run()}
                 isActive={editor.isActive("bold")}
@@ -261,7 +249,7 @@ export default function TiptapEditor({ content, onChange }: TiptapEditorProps) {
               </ToolbarButton>
             </div>
 
-            <div className="flex items-center gap-0.5 border-r border-border px-1">
+            <div className="flex items-center gap-0.5 border-r border-rule px-1">
               <ToolbarButton
                 onClick={() => editor.chain().focus().toggleBulletList().run()}
                 isActive={editor.isActive("bulletList")}
@@ -285,7 +273,7 @@ export default function TiptapEditor({ content, onChange }: TiptapEditorProps) {
               </ToolbarButton>
             </div>
 
-            <div className="flex items-center gap-0.5 border-r border-border px-1">
+            <div className="flex items-center gap-0.5 border-r border-rule px-1">
               <ToolbarButton
                 onClick={() => editor.chain().focus().toggleBlockquote().run()}
                 isActive={editor.isActive("blockquote")}
@@ -308,7 +296,7 @@ export default function TiptapEditor({ content, onChange }: TiptapEditorProps) {
               </ToolbarButton>
             </div>
 
-            <div className="relative flex items-center border-r border-border px-1">
+            <div className="relative flex items-center border-r border-rule px-1">
               <ToolbarButton
                 onClick={() => setShowTableMenu((prev) => !prev)}
                 isActive={editor.isActive("table") || showTableMenu}
@@ -323,7 +311,7 @@ export default function TiptapEditor({ content, onChange }: TiptapEditorProps) {
                     className="fixed inset-0 z-40"
                     onClick={() => setShowTableMenu(false)}
                   />
-                  <div className="absolute left-0 top-full z-50 mt-2 w-56 rounded-lg border border-border bg-popover p-2">
+                  <div className="absolute left-0 top-full z-50 mt-2 w-56 rounded-lg border border-rule bg-popover p-2">
                     {!editor.isActive("table") ? (
                       <div className="space-y-2 p-1">
                         <button
@@ -335,13 +323,13 @@ export default function TiptapEditor({ content, onChange }: TiptapEditorProps) {
                           <Plus size={14} aria-hidden="true" />
                           <span>Insert 3x3 table</span>
                         </button>
-                        <p className="px-1 text-[11px] leading-relaxed text-ink-faint">
+                        <p className="px-1 text-sm leading-relaxed text-ink-faint">
                           Adds a table with a header row.
                         </p>
                       </div>
                     ) : (
                       <div className="space-y-1">
-                        <p className="px-2 py-1 text-[11px] text-ink-faint">
+                        <p className="px-2 py-1 text-sm text-ink-faint">
                           Table
                         </p>
                         <button
@@ -375,7 +363,7 @@ export default function TiptapEditor({ content, onChange }: TiptapEditorProps) {
                             editor.chain().focus().deleteColumn().run();
                             setShowTableMenu(false);
                           }}
-                          className="flex w-full items-center gap-2 rounded px-2.5 py-1.5 text-left text-[13px] text-danger transition-colors hover:bg-danger/10"
+                          className="flex w-full items-center gap-2 rounded px-2.5 py-1.5 text-left text-[0.9375rem] text-danger transition-colors hover:bg-danger/10"
                         >
                           <Trash size={14} aria-hidden="true" />
                           <span>Delete column</span>
@@ -387,12 +375,12 @@ export default function TiptapEditor({ content, onChange }: TiptapEditorProps) {
                             editor.chain().focus().deleteRow().run();
                             setShowTableMenu(false);
                           }}
-                          className="flex w-full items-center gap-2 rounded px-2.5 py-1.5 text-left text-[13px] text-danger transition-colors hover:bg-danger/10"
+                          className="flex w-full items-center gap-2 rounded px-2.5 py-1.5 text-left text-[0.9375rem] text-danger transition-colors hover:bg-danger/10"
                         >
                           <Trash size={14} aria-hidden="true" />
                           <span>Delete row</span>
                         </button>
-                        <div className="mt-1 border-t border-border pt-1">
+                        <div className="mt-1 border-t border-rule pt-1">
                           <button
                             type="button"
                             onMouseDown={(e) => e.preventDefault()}
@@ -400,7 +388,7 @@ export default function TiptapEditor({ content, onChange }: TiptapEditorProps) {
                               editor.chain().focus().deleteTable().run();
                               setShowTableMenu(false);
                             }}
-                            className="flex w-full items-center gap-2 rounded px-2.5 py-1.5 text-left text-[13px] text-danger transition-colors hover:bg-danger/10"
+                            className="flex w-full items-center gap-2 rounded px-2.5 py-1.5 text-left text-[0.9375rem] text-danger transition-colors hover:bg-danger/10"
                           >
                             <Trash size={14} aria-hidden="true" />
                             <span>Delete table</span>
@@ -413,7 +401,7 @@ export default function TiptapEditor({ content, onChange }: TiptapEditorProps) {
               )}
             </div>
 
-            <div className="flex items-center gap-0.5 border-r border-border px-1">
+            <div className="flex items-center gap-0.5 border-r border-rule px-1">
               <ToolbarButton onClick={addLink} isActive={editor.isActive("link")} title="Link">
                 <LinkSimple size={16} aria-hidden="true" />
               </ToolbarButton>
@@ -443,7 +431,7 @@ export default function TiptapEditor({ content, onChange }: TiptapEditorProps) {
         <div className="mx-auto max-w-3xl p-6 md:p-10">
           {editor.getHTML() ? (
             <div
-              className="article-content"
+              className="prose"
               dangerouslySetInnerHTML={{ __html: editor.getHTML() }}
             />
           ) : (

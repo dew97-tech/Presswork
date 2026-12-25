@@ -4,7 +4,6 @@ import type { ReviewHistoryItem, ReviewResult } from "@/app/lib/ai/review-articl
 import type { ReviewFocus } from "@/app/lib/google/feedback";
 import ArticleReviewPanel from "@/app/ui/article-review-panel";
 import PostForm from "@/app/ui/post-form";
-import { cn } from "@/lib/utils";
 import { useState, type ComponentProps } from "react";
 
 type PostFormPost = NonNullable<ComponentProps<typeof PostForm>["post"]>;
@@ -42,7 +41,7 @@ export default function PostEditorTabs({
   return (
     <div className="w-full space-y-6">
       <div
-        className="flex items-center gap-5 border-b border-border pb-3"
+        className="segmented"
         role="tablist"
         aria-label="Post editor"
       >
@@ -51,12 +50,6 @@ export default function PostEditorTabs({
           role="tab"
           aria-selected={activeTab === "write"}
           onClick={() => setActiveTab("write")}
-          className={cn(
-            "text-sm transition-colors",
-            activeTab === "write"
-              ? "text-foreground underline decoration-1 underline-offset-4"
-              : "text-ink-muted hover:text-foreground",
-          )}
         >
           Write
         </button>
@@ -66,19 +59,14 @@ export default function PostEditorTabs({
           role="tab"
           aria-selected={activeTab === "review"}
           onClick={() => setActiveTab("review")}
-          className={cn(
-            "inline-flex items-center gap-2 text-sm transition-colors",
-            activeTab === "review"
-              ? "text-foreground underline decoration-1 underline-offset-4"
-              : "text-ink-muted hover:text-foreground",
-          )}
+          className="inline-flex items-center gap-2"
         >
           <span>Review</span>
           {latest && (latest.errorCount > 0 || latest.warningCount > 0) ? (
-            <span className="font-mono text-[11px] tabular-nums">
+            <span className="text-sm tabular-nums">
               {latest.errorCount > 0 ? (
                 <span className="text-danger">
-                  {latest.errorCount} errors
+                  {latest.errorCount} {latest.errorCount === 1 ? "error" : "errors"}
                 </span>
               ) : null}
               {latest.errorCount > 0 && latest.warningCount > 0 ? (
@@ -86,7 +74,8 @@ export default function PostEditorTabs({
               ) : null}
               {latest.warningCount > 0 ? (
                 <span className="text-warn">
-                  {latest.warningCount} warnings
+                  {latest.warningCount}{" "}
+                  {latest.warningCount === 1 ? "warning" : "warnings"}
                 </span>
               ) : null}
             </span>

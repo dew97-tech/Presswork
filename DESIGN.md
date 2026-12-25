@@ -1,138 +1,116 @@
 # DESIGN
 
-Design system for the portfolio. Every component and page must follow this file. If a value is missing here, add it here first, then use it.
+Design system for the public site and the Presswork admin. Follow this file. If a value is missing, add it here first, then use it.
 
-The system is **Vertical**, the technical design skill from TypeUI (`https://www.typeui.sh/design-skills/vertical`). Vertical is light, cool, and engineered: a gray page surface, raised white panels, deep charcoal brand moments, sharp 4px corners, monospace labels, and an editorial serif for headings. It should read as precise and confident, never cold or cluttered.
+The idea: **show the facts at their real size.** A career is drawn on one month scale. A result is drawn as the share it describes. Everything else is large plain type, one flat magenta, and space.
 
-Dials: `DESIGN_VARIANCE 3` · `MOTION_INTENSITY 2` · `VISUAL_DENSITY 4`
-
----
-
-## Palette
-
-Defined in `src/app/globals.css`. Colors below are the source of truth; never introduce a hex value that is not listed here.
-
-### Light (default)
-
-| Token | Value | Role |
-| --- | --- | --- |
-| `--paper` | `#F4F4F5` | Page surface. Application and page background. |
-| `--paper-soft` | `#FAFAFA` | Soft panel. Subtle fills and the `band-surface` band. |
-| `--surface` | `#FFFFFF` | Raised panel. Cards, modals, menus, the `band-paper` band. |
-| `--ink` | `#18181B` | Heading and primary text. |
-| `--ink-brown` | `#18181B` | Headings. Alias of `--ink`; kept so components read consistently. |
-| `--ink-muted` | `#52525B` | Body, descriptions, secondary copy. |
-| `--ink-faint` | `#71717A` | Meta, captions, placeholders. |
-| `--rule` | `#E4E4E7` | Decorative rails and dividers. |
-| `--rule-strong` | `#18181B` | Emphatic rules. |
-| `--clay` | `#232323` | Brand. Emphasis, bullet markers, registration crosshairs. |
-| `--clay-text` | `#232323` | Link text. |
-| `--clay-deep` | `#232323` | Primary action background. |
-| `--clay-deep-hover` | `#09090B` | Primary action hover. |
-| `--clay-soft` | `rgba(35,35,35,0.06)` | Accent tint. |
-| `--focus` | `#232323` | Focus ring. |
-| `--input` | `#71717A` | Interactive control borders (3:1 minimum). |
-
-`--ink`, `--ink-muted`, `--clay`, `--focus` and `--input` are the only tones that carry meaning. Everything else derives from them.
-
-### Inverted band (`band-invert`)
-
-The header, hero, and footer run on a charcoal band. The class redefines the semantic tokens for its subtree, so components need no special handling: page `#232323`, text `#FAFAFA`, secondary text `#A1A1AA`, rules `#3F3F46`, actions `#F4F4F5` with `#18181B` text.
-
-### Dark mode
-
-Derived by inverting the roles: page `#18181B`, panel `#27272A`, text `#FAFAFA`, secondary `#A1A1AA`, rules `#3F3F46`, actions `#F4F4F5` with `#18181B` text. The inverted band lifts to `#27272A` so it stays distinct from the page.
-
-Semantic status colors (`--ok`, `--warn`, `--danger`) are functional, not decorative, and keep their own values in both modes.
+Magenta is a press ink, which suits the name Presswork, and a staple of Dhaka rickshaw painting. The typeface is Anek Latin, whose sister family is Anek Bangla.
 
 ---
 
-## Color rules
+## Color
 
-- **No decorative accent.** Vertical is monochrome plus charcoal. Do not introduce yellow, sage, mustard, lavender, coral, or any second brand hue. The highlighter is charcoal.
-- Never use pure black or pure white as text color.
-- Body text must hold 4.5:1 against its background; metadata and control boundaries must hold 3:1. Both were verified across every mode.
-- No gradients, glass, neon, glow, or heavy shadows.
-- The only decorative treatments on the public site are text selection, the highlight marker, the registration crosshairs, and the two vertical guide rails.
+Tokens live in `src/app/globals.css`. Components use the Tailwind names (`bg-soft`, `text-ink-muted`), never a hex value.
 
----
-
-## Typography
-
-| Role | Family | Notes |
-| --- | --- | --- |
-| Display and headings | **EB Garamond** 400/500 | Medium weight, tight tracking, `#18181B` |
-| Body and UI | **Inter** 400/500/600 | 16px minimum, line-height 1.65 |
-| Article body | **Newsreader** 400/600 + italic | 19px, line-height 1.75, 60 to 75ch measure |
-| Labels, meta, tags, code | **Geist Mono** 400/500 | Uppercase for labels, tabular figures for numbers |
-
-Scale: name `clamp(2.75rem, 6.5vw, 5.25rem)`; section title `clamp(1.75rem, 3vw, 2.25rem)`; case-study title `clamp(2.5rem, 5.5vw, 4rem)`; metric value `3xl` to `4xl`; entry title `1.25rem` Inter 600; body `1.125rem`; article body `1.1875rem`; small `0.875rem`.
+| Token | Light | Dark | Role |
+| --- | --- | --- | --- |
+| `ground` | `#ffffff` | `#161114` | Page background |
+| `soft` | `#f7f4f6` | `#211a1e` | Alternate section, code block, quiet panel |
+| `sunken` | `#ece6ea` | `#33292f` | Segmented control track, inline code |
+| `panel` | `#ffffff` | `#211a1e` | Admin panel, field, menu |
+| `ink` | `#1d1519` | `#f6f0f3` | Headings and body |
+| `ink-muted` | `#5d5258` | `#beb0b7` | Secondary copy |
+| `ink-faint` | `#74676e` | `#a09199` | Dates and captions. Not on `sunken` in light mode |
+| `rule` | `#e3dce0` | `#3b3036` | Dividers between table or list rows |
+| `control` | `#8b7f85` | `#85767e` | Field borders, 3:1 minimum |
+| `brand` | `#c4086a` | `#f47ab3` | Primary button, current role, focus ring |
+| `brand-text` | `#b3045f` | `#ff94c4` | Links, current navigation item |
+| `brand-soft` | `#fdeaf3` | `#3d1529` | Selected navigation, `mark`, key takeaway |
+| `field` | `#a8065a` | `#a8065a` | The one full-width color band, white text |
+| `ok` `warn` `danger` | see CSS | see CSS | Status only, always with a word |
 
 Rules:
 
-- **Labels and eyebrows are uppercase Geist Mono at 12px with `0.08em` tracking.** This is Vertical's signature. Apply with the `.eyebrow` class and use it sparingly: metadata lines, bylines, and tags only.
-- Content headings stay sentence case in EB Garamond. Do not uppercase a heading.
-- Headings are `#18181B`, never charcoal-as-decoration.
-- Body copy measures 65ch on the home page, 60 to 75ch in articles.
-- Apply `text-wrap: balance` to headings and `text-wrap: pretty` to body copy.
+- One accent. To rebrand, change `brand*` and `field`; nothing else refers to magenta.
+- At most one `field` band per page.
+- One filled button per view. Repeated row actions are never filled.
+- No gradients, glow, glass, texture, or grain.
 
 ---
 
-## Shape
+## Type
 
-Vertical's rule is one slight radius: **4px** on buttons, inputs, badges, cards, menus, modals, tabs, tables, code blocks, and images. Only functionally round controls such as toggles, avatars, radios, and range thumbs use full rounding.
+Anek Latin for everything, Geist Mono for code and machine identifiers only. Hierarchy comes from size and weight, never from a second display face.
 
-Depth comes from white raised surfaces, subtle borders, and spacing. Heavy shadows, glow, oversized rounding, pastel surfaces, and decorative striping are outside the system.
+| Class | Use |
+| --- | --- |
+| `.display` | One per page: name, page title. Width 88%, weight 700, line-height 0.95 |
+| `.title` | Section and item headings. Width 92%, weight 700 |
+| `.label` | Form labels |
+| `.meta` | Dates, sources, counts. 14px, tabular figures |
+| `.prose` | Article body, shared by the site and the editor |
 
-Rules do the work: 1px `--rule` for separation, 2px `--rule-strong` for emphasis. Hairline borders only.
+- Public body text is 18px, admin body text is 15 to 16px, nothing is below 14px.
+- Sentence case everywhere. No uppercase labels, no monospace labels, no eyebrow line above a heading.
+- Text columns stop at about 65 characters.
 
 ---
 
-## Structure
+## Layout
 
-- **Charcoal band hero and footer** (`band-invert`), with a light content body between them.
-- Content sections alternate `band-paper` (white) and `band-surface` (soft gray).
-- Page and band surfaces are flat. No texture, grid, or pattern is painted behind content.
-- Two 1px vertical guide rails at 10% run the full height from `xl` up, framing the container 590px either side of centre.
-- Container is 1180px with 20px gutters on mobile and 32px at `md`.
-- Article pages keep a 720px reading measure and, from `xl`, gain a 300px sticky contents rail inside the same container, so the guide rails frame the pair rather than a half-empty column. Posts with fewer than three headings stay single column.
-- Topic hubs under `/blog/tag` reuse the blog ledger; hubs below three posts stay `noindex` and out of the sitemap.
-- Registration crosshair: a 9px `+` in charcoal, centred on the section rule at the container's left edge. Hidden below `md`.
-- Project rows are an asymmetric ledger: title and meta left, detail right at `lg`. No three equal cards.
-- Hero carries three text elements: name, role line, actions. No scroll cue, badge, availability dot, or facts strip.
+- `.wrap` is the public container: 1240px, 20px gutters, 40px from `md`.
+- Group with space first, then a change of ground. Rules only separate rows in a list or table.
+- Put a heading in the left four columns and its content in the right eight, or stack them.
+- Lists of words are sentences, not chips.
+- Admin: a 240px sidebar from `lg`, a menu below it. White panels on `soft` ground in light mode, `panel` on `ground` in dark mode. Panels have no border or shadow.
+- Wide tables scroll inside their own panel and carry a `min-w`. The page never scrolls sideways, down to 320px.
+
+---
+
+## Components
+
+| Class | Notes |
+| --- | --- |
+| `.btn` | 44px. Add `.btn-primary`, `.btn-sm`, `.btn-icon`, `.btn-danger`. Small sizes grow to 44px on touch |
+| `.field` | Input, select, textarea. 16px text so iOS does not zoom |
+| `.panel` `.well` | Panel, and a quiet block inside a panel |
+| `.segmented` | Filters and view switches. Uses `aria-pressed`, `aria-selected`, or `aria-current="true"` |
+| `.link` | Underlined accent link |
+
+Shape: 6px controls, 12px panels, square data bars. Shadow (`shadow-float`) is only for things that float: menus, popovers, toasts.
+
+---
+
+## Data graphics
+
+- `CareerTimeline` reads `src/data/resume.ts` and places every role on one scale. The current role is `brand`, past roles are `ink`, a role before a promotion is `ink-faint`.
+- `ResultBars` draws a result only when it is a share of a real whole (`bar` in the case study data). Counts such as "4 modules" are written as a sentence.
+- `LineChart` gives each measure its own plot on a shared time axis. Two scales never share a plot.
 
 ---
 
 ## Motion
 
-Typed line appears in three places only: the hero role line (mount, with caret), section headings (on view, 28ms per character, no caret), and the Experience total (450ms delay, with caret).
-
-Marker placements: `4+ years`, one outcome per project row, and `mark` in articles. Never highlight a technology name just because it is listed elsewhere.
-
-Reveals use one pattern: opacity plus 8px rise, 500ms, `cubic-bezier(0.23, 1, 0.32, 1)`, once. Only `transform` and `opacity` animate.
-
-Link affordances are drawn, not stacked: `.link-draw` sweeps an underline on hover, and arrow glyphs are hidden until hover so lists stay quiet at rest.
+One entrance on the whole site: career bars draw from their start date on load. Menus and toasts fade in under 220ms, buttons press to 97%. Nothing waits for scroll to appear, and no text types itself. All of it is off under `prefers-reduced-motion`.
 
 ---
 
 ## Copy
 
-Sentence case everywhere except mono labels.
+Say the fact. Buttons start with a verb. Errors say what failed and what to do next.
 
-Banned: elevate, seamless, unleash, next-gen, game-changer, robust, delve, journey, dive, deep dive, passion, craft as filler, cutting-edge, empower, leverage, landscape, supercharge.
+Banned: elevate, seamless, unleash, next-gen, game-changer, robust, delve, journey, dive, passion, cutting-edge, empower, leverage, landscape, supercharge.
 
-No em dash, no en dash separator, no ellipsis in headings or body. Use a spaced hyphen in date ranges: `Oct 2024 - Present`.
-
-No invented numbers, no fake precision, no mock metrics. Every figure on this site must be checkable.
+No em dash and no en dash (`npm run check:dashes`). Use a spaced hyphen in date ranges: `Oct 2024 - Present`. Every figure must be checkable.
 
 ---
 
 ## Accessibility
 
-WCAG 2.2 AA. Focus is a 3px `--focus` outline with 3px offset, visible on every interactive element. Touch targets are at least 44px. Body text holds 4.5:1 and control boundaries hold 3:1 in light, dark, and inverted-band modes.
+WCAG 2.2 AA. Text holds 4.5:1 and control borders 3:1 in both themes. Focus is a visible `brand` outline. Links are never nested: a clickable row stretches its title link with `::after`.
 
 ---
 
 ## Assets
 
-Real images only. No div-built fake screenshots and no hand-drawn decorative SVG. Project rows accept an optional real screenshot; until one exists the rows stand on typography alone.
+Real images only. The icon is the career timeline reduced to three bars. `npm run og` rebuilds `public/og.png`; update the months in the script when a role changes.

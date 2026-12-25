@@ -37,10 +37,11 @@ export default function DeletePostButton({ postId }: { postId: string }) {
     <form action={handleDelete}>
       <button
         type="submit"
-        className="inline-flex h-8 items-center gap-1.5 rounded border border-border px-2.5 text-sm text-ink-muted transition-colors hover:border-destructive/40 hover:text-destructive"
+        aria-label="Delete post"
+        title="Delete post"
+        className="btn btn-icon hover:text-danger"
       >
-        <Trash size={14} aria-hidden="true" />
-        <span>Delete</span>
+        <Trash size={18} aria-hidden="true" />
       </button>
     </form>
   );

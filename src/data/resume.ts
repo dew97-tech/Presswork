@@ -108,7 +108,7 @@ export const resumeData = {
               value: "3",
               label: "production fixes and features shipped",
               detail:
-                "Course upload and course image thumbnail, both fixed after reaching production. UI glitches and a new feature shipped alongside.",
+                "Course upload and course image thumbnail, both fixed after reaching production. Fixed UI glitches and shipped a new feature alongside.",
             },
           ],
           achievements: [

@@ -7,7 +7,6 @@ import {
   type PromptActionResult,
 } from "@/app/lib/prompt-actions";
 import { useToast } from "@/components/ui/toast";
-import { cn } from "@/lib/utils";
 import {
   ArrowCounterClockwise,
   CircleNotch,
@@ -202,12 +201,12 @@ export default function PromptEditor({ prompts }: { prompts: PromptEntry[] }) {
   };
 
   const secondaryButtonClassName =
-    "inline-flex h-11 items-center gap-1.5 rounded border border-border px-3 text-[13px] text-ink-muted transition-colors hover:text-foreground disabled:cursor-not-allowed disabled:opacity-60";
+    "btn";
 
   return (
     <div className="space-y-6">
       <div
-        className="flex items-center gap-5 border-b border-border pb-3"
+        className="segmented max-w-full overflow-x-auto"
         role="tablist"
         aria-label="Prompt templates"
       >
@@ -218,12 +217,6 @@ export default function PromptEditor({ prompts }: { prompts: PromptEntry[] }) {
             role="tab"
             aria-selected={prompt.key === activeKey}
             onClick={() => setActiveKey(prompt.key)}
-            className={cn(
-              "text-sm transition-colors",
-              prompt.key === activeKey
-                ? "text-foreground underline decoration-1 underline-offset-4"
-                : "text-ink-muted hover:text-foreground",
-            )}
           >
             {prompt.label}
           </button>
@@ -233,14 +226,14 @@ export default function PromptEditor({ prompts }: { prompts: PromptEntry[] }) {
       <section
         role="tabpanel"
         aria-label={active.label}
-        className="space-y-5 rounded-lg border border-border bg-card p-6"
+        className="panel space-y-5"
       >
         <header>
-          <h2 className="font-serif text-xl tracking-[-0.01em] text-foreground">
+          <h2 className="title text-2xl text-ink">
             {active.label}
           </h2>
-          <p className="mt-1 text-sm text-ink-muted">{active.description}</p>
-          <p className="mt-1 font-mono text-[11px] uppercase tracking-[0.08em] text-ink-faint">
+          <p className="mt-1 text-[0.9375rem] text-ink-muted">{active.description}</p>
+          <p className="mt-1 text-sm text-ink-faint">
             {activeVersion > 0
               ? `Version ${activeVersion}, saved ${formatTimestamp(active.template.updatedAt)}`
               : "Built-in default"}
@@ -250,7 +243,7 @@ export default function PromptEditor({ prompts }: { prompts: PromptEntry[] }) {
         <div>
           <label
             htmlFor="prompt-system"
-            className="block text-sm font-medium text-foreground"
+            className="label"
           >
             System prompt
           </label>
@@ -261,14 +254,14 @@ export default function PromptEditor({ prompts }: { prompts: PromptEntry[] }) {
             spellCheck={false}
             onFocus={() => setFocusField("system")}
             onChange={(event) => updateDraft("system", event.target.value)}
-            className="mt-2 min-h-[260px] w-full rounded border border-input bg-surface p-3 font-mono text-[12px] leading-relaxed text-foreground"
+            className="field mt-2 min-h-[260px] font-mono text-[0.9375rem]"
           />
         </div>
 
         <div>
           <label
             htmlFor="prompt-user"
-            className="block text-sm font-medium text-foreground"
+            className="label"
           >
             User prompt
           </label>
@@ -279,12 +272,12 @@ export default function PromptEditor({ prompts }: { prompts: PromptEntry[] }) {
             spellCheck={false}
             onFocus={() => setFocusField("user")}
             onChange={(event) => updateDraft("user", event.target.value)}
-            className="mt-2 min-h-[260px] w-full rounded border border-input bg-surface p-3 font-mono text-[12px] leading-relaxed text-foreground"
+            className="field mt-2 min-h-[260px] font-mono text-[0.9375rem]"
           />
         </div>
 
         <div>
-          <p className="font-mono text-[11px] uppercase tracking-[0.08em] text-ink-faint">
+          <p className="text-sm text-ink-faint">
             Variables, click to insert at the cursor
           </p>
           <div className="mt-2 flex flex-wrap gap-2">
@@ -293,7 +286,7 @@ export default function PromptEditor({ prompts }: { prompts: PromptEntry[] }) {
                 key={variable}
                 type="button"
                 onClick={() => insertVariable(variable)}
-                className="blog-tag cursor-pointer"
+                className="btn btn-sm font-mono text-sm"
               >
                 {`{{${variable}}}`}
               </button>
@@ -302,7 +295,7 @@ export default function PromptEditor({ prompts }: { prompts: PromptEntry[] }) {
         </div>
 
         {unknownVariables.length > 0 ? (
-          <p role="alert" className="text-[13px] text-danger">
+          <p role="alert" className="text-[0.9375rem] text-danger">
             Unknown variables: {unknownVariables.join(", ")}. Allowed:{" "}
             {active.variables.join(", ")}.
           </p>
@@ -313,7 +306,7 @@ export default function PromptEditor({ prompts }: { prompts: PromptEntry[] }) {
             type="button"
             onClick={handleSave}
             disabled={isSaving || unknownVariables.length > 0}
-            className="inline-flex h-11 items-center gap-1.5 rounded bg-primary px-4 text-sm font-medium text-primary-foreground transition-[background-color,transform] hover:bg-[var(--clay-deep-hover)] active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60"
+            className="btn btn-primary"
           >
             {isSaving ? (
               <CircleNotch size={14} className="animate-spin" aria-hidden="true" />
@@ -334,14 +327,14 @@ export default function PromptEditor({ prompts }: { prompts: PromptEntry[] }) {
           </button>
         </div>
 
-        <details className="group border-t border-border pt-4">
-          <summary className="inline-flex cursor-pointer list-none items-center gap-1.5 font-mono text-[11px] uppercase tracking-[0.08em] text-ink-muted transition-colors hover:text-foreground [&::-webkit-details-marker]:hidden">
+        <details className="group border-t border-rule pt-4">
+          <summary className="inline-flex min-h-9 list-none items-center gap-1.5 text-[0.9375rem] font-medium text-ink-muted transition-colors hover:text-ink [&::-webkit-details-marker]:hidden">
             <ClockCounterClockwise size={13} aria-hidden="true" />
             <span>History ({active.template.history.length})</span>
           </summary>
 
           {active.template.history.length === 0 ? (
-            <p className="mt-3 text-[13px] text-ink-faint">
+            <p className="mt-3 text-[0.9375rem] text-ink-faint">
               No saved versions yet. The first save keeps the current text here.
             </p>
           ) : (
@@ -349,13 +342,13 @@ export default function PromptEditor({ prompts }: { prompts: PromptEntry[] }) {
               {active.template.history.map((entry) => (
                 <li
                   key={`${entry.version}-${entry.savedAt}`}
-                  className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-2 last:border-b-0 last:pb-0"
+                  className="flex flex-wrap items-center justify-between gap-3 border-b border-rule pb-2 last:border-b-0 last:pb-0"
                 >
-                  <span className="text-[13px] text-ink-muted">
+                  <span className="text-[0.9375rem] text-ink-muted">
                     {entry.version > 0
                       ? `Version ${entry.version}`
                       : "Built-in default"}
-                    <span className="ml-3 font-mono text-[11px] text-ink-faint">
+                    <span className="ml-3 text-sm text-ink-faint">
                       {formatTimestamp(entry.savedAt)}
                     </span>
                   </span>
@@ -363,7 +356,7 @@ export default function PromptEditor({ prompts }: { prompts: PromptEntry[] }) {
                     type="button"
                     onClick={() => handleRestoreVersion(entry.version)}
                     disabled={isRestoring}
-                    className="inline-flex h-8 items-center gap-1.5 rounded border border-border px-2.5 text-[13px] text-ink-muted transition-colors hover:text-foreground disabled:cursor-not-allowed disabled:opacity-60"
+                    className="btn btn-sm"
                   >
                     Restore
                   </button>

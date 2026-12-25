@@ -72,10 +72,10 @@ export default async function SettingsPage({
   return (
     <div className="space-y-8">
       <div>
-        <h1 className="font-serif text-2xl tracking-[-0.01em] text-foreground">
+        <h1 className="title text-[2.25rem] text-ink">
           Settings
         </h1>
-        <p className="mt-1 text-sm text-ink-muted">
+        <p className="mt-1 text-[0.9375rem] text-ink-muted">
           Choose the OpenCode Go models used for generation, review, image
           prompts, and search analysis, and connect the Google account used by
           the Search Console dashboard.
