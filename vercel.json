@@ -1,5 +1,5 @@
 {
-  "buildCommand": "prisma generate && prisma migrate deploy && next build",
+  "buildCommand": "prisma generate && prisma migrate deploy && if [ \"$VERCEL_ENV\" = production ]; then node scripts/import-articles.mjs --publish; fi && next build",
   "installCommand": "npm install",
   "framework": "nextjs",
   "regions": ["sin1"]
