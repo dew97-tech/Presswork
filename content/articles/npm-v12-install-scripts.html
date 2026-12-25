@@ -1,0 +1,106 @@
+<p>After upgrading to npm 12, an install can finish with "found 0 vulnerabilities" and still leave you with a broken native package. The reason is that npm v12 install scripts from dependencies are blocked until you approve them, and by default npm only prints a warning. This guide uses real output from npm 12.2.3 to show how to approve scripts, make CI fail early, and avoid approving too much.</p>
+<div class="highlight-box"><strong>Migration in one line</strong><p>Upgrade locally, approve only the packages that need a build step, commit the <code>allowScripts</code> field, and run <code>npm ci --strict-allow-scripts</code> in CI.</p></div>
+<h2>What changed in npm v12?</h2>
+<p>Dependency lifecycle scripts such as <code>preinstall</code>, <code>install</code>, and <code>postinstall</code> no longer run unless your project allows them. Packages from Git and remote URLs also need an explicit opt-in. Your own project's scripts are a separate matter: the block is aimed at code that arrives with dependencies.</p>
+<p>These are the relevant defaults, read from <code>npm config ls -l</code> on 12.2.3:</p>
+<div class="table-wrapper"><table class="comparison-table">
+<thead>
+<tr>
+<th>Setting</th>
+<th>Default</th>
+<th>Effect</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>strict-allow-scripts</code></td>
+<td><code>false</code></td>
+<td>Unapproved scripts are skipped with a warning</td>
+</tr>
+<tr>
+<td><code>allow-scripts-pin</code></td>
+<td><code>true</code></td>
+<td>Approval is tied to an exact version</td>
+</tr>
+<tr>
+<td><code>allow-git</code></td>
+<td><code>none</code></td>
+<td>Git dependencies are refused</td>
+</tr>
+<tr>
+<td><code>allow-remote</code></td>
+<td><code>none</code></td>
+<td>Remote tarball dependencies are refused</td>
+</tr>
+<tr>
+<td><code>min-release-age</code></td>
+<td><code>null</code></td>
+<td>No release delay</td>
+</tr>
+</tbody></table></div>
+<p>The change exists because install scripts are a favorite entry point for malware. They run with your user's permissions as soon as you type <code>npm install</code>, before you have started or tested anything.</p>
+<h2>What does a blocked script look like?</h2>
+<p>The install succeeds, and a warning names the blocked package. This is the output for a project that depends on <code>esbuild</code> 0.25.0:</p>
+<pre class="code-snippet"><code>added 2 packages, and audited 3 packages in 1s
+
+found 0 vulnerabilities
+npm warn install-scripts 1 package had install scripts
+blocked because they are not covered by allowScripts:
+npm warn install-scripts   esbuild@0.25.0
+(postinstall: node install.js)
+</code></pre>
+<p>The exit code is still zero. In a CI log with thousands of lines, nobody sees that warning. The failure appears later, in a different step, with an unrelated message such as a missing binary. If a build breaks right after an npm upgrade, search the install log for <code>install-scripts</code> before you debug anything else.</p>
+<h2>How do you approve a package?</h2>
+<p>List what is blocked, read the script, and then approve it by name. Approval writes an <code>allowScripts</code> entry to <code>package.json</code>, so the decision is visible in code review and shared with the whole team.</p>
+<pre class="code-snippet"><code>npm install-scripts ls
+npm install-scripts approve esbuild
+</code></pre>
+<p>The result is a version-pinned entry:</p>
+<pre class="code-snippet"><code>{
+  "dependencies": {
+    "esbuild": "0.25.0"
+  },
+  "allowScripts": {
+    "esbuild@0.25.0": true
+  }
+}
+</code></pre>
+<p>The older command name <code>npm approve-scripts</code> also worked in the same test. The warnings from npm 12.2.3 recommend <code>npm install-scripts</code>, so use that form in documentation and scripts.</p>
+<p>Before you approve, look at what the script does. Download the package without running it, and read the file:</p>
+<pre class="code-snippet"><code>npm pack esbuild@0.25.0
+tar -xzf esbuild-0.25.0.tgz
+cat package/install.js
+</code></pre>
+<h2>Should approvals be pinned to a version?</h2>
+<p>Yes, for most projects. A pinned approval covers only the version that you reviewed. When the dependency is updated, the new version is blocked until someone approves it again. That extra step is the point: a stolen maintainer account cannot use your old approval to run a new script.</p>
+<p>The cost is friction with automated updates. A bot can raise the version in the lockfile, but the new version has no approval, so the script is skipped or the strict check fails. Choose based on how many packages need scripts:</p>
+<ul>
+<li><strong>A few packages:</strong> keep pinned approvals and review each update.</li>
+<li><strong>Many trusted internal packages:</strong> consider name-only approvals for those packages with <code>--no-allow-scripts-pin</code>.</li>
+<li><strong>Everything at once:</strong> avoid it. Approving all pending scripts recreates the old behavior with extra configuration.</li>
+</ul>
+<h2>How do you make CI fail early?</h2>
+<p>Add <code>--strict-allow-scripts</code> to the install command. Missing approvals then stop the build with a clear error instead of a hidden warning. In the test project, the unapproved package produced exit code 1:</p>
+<pre class="code-snippet"><code>npm error code ESTRICTALLOWSCRIPTS
+npm error --strict-allow-scripts: 1 package(s) have
+install scripts not covered by allowScripts:
+npm error   esbuild@0.25.0
+</code></pre>
+<p>After approval, the same command finished normally. A minimal CI step looks like this:</p>
+<pre class="code-snippet"><code>npm install -g npm@12
+npm ci --strict-allow-scripts
+npm test
+</code></pre>
+<p>You can put <code>strict-allow-scripts=true</code> in the project's <code>.npmrc</code> instead. That gives developers the same behavior as CI, which avoids the "works on my machine" version of this problem.</p>
+<div class="pro-tip"><p>Pin the npm version in CI. Node.js releases include their own npm version, so changing the Node.js image can also change the script policy without anyone noticing.</p></div>
+<h2>What about Git dependencies?</h2>
+<p>They fail with the error <code>EALLOWGIT</code> by default. In the test, installing a package from a Git URL returned "Fetching packages of type "git" have been disabled". The best fix is to publish the package to a registry, where versions are immutable and easier to audit.</p>
+<p>If you cannot do that yet, npm provides the <code>allow-git</code> setting. Treat it as a temporary exception and pin the dependency to a full commit hash. A branch name can point to different code tomorrow.</p>
+<h2>What does script blocking not protect against?</h2>
+<p>It does not stop malicious code in the package itself. If your application imports a compromised module, that code runs when you start the application or run tests. Script blocking removes the most convenient moment for an attack, not every moment.</p>
+<p>Combine it with a release delay and <code>npm ci</code>. The <a href="/blog/npm-supply-chain-attack-checklist">npm supply chain attack checklist</a> shows how those layers fit together, and what to do if a bad version was already installed.</p>
+<h2>Frequently asked questions</h2>
+<h3>Can I turn off the npm 12 script policy?</h3>
+<p>There is a <code>dangerously-allow-all-scripts</code> option. It can help you confirm that a failure is caused by the policy, but it should not stay in a committed configuration. It restores the behavior that attackers depend on. Approve the specific packages that fail and remove the option.</p>
+<h3>Why did approve-scripts not work for a global package?</h3>
+<p>Approval is stored in a project's <code>package.json</code>, and a global install has no project. For global installs and <code>npx</code>, use the <code>allow-scripts</code> setting instead. Better still, add the tool as a development dependency, so its version and approval are recorded in the repository.</p>
+<p>Reference: the <a href="https://docs.npmjs.com/cli/v12/using-npm/config/">npm v12 configuration documentation</a>.</p>

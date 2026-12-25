@@ -1,0 +1,111 @@
+<p>A customer presses "Pay", the connection drops, and the app tries again. Did the first payment work? The client cannot know. Without protection, the second request can charge the customer twice. Idempotency keys solve this by letting the server recognize a repeated request and return the first result. The idea is simple, but most bugs hide in three details covered here.</p>
+<div class="highlight-box"><strong>The core rule</strong><p>The client creates one unique key for each intended action and reuses it for every retry. The server stores the key and the result under a unique database constraint, so the action runs once.</p></div>
+<h2>What problem do idempotency keys solve?</h2>
+<p>They remove the doubt after a timeout. When a request fails without an answer, there are three possibilities: the server never received it, the server failed in the middle, or it finished and the response was lost. The client sees the same error in all three cases.</p>
+<p>An operation is idempotent if doing it several times has the same effect as doing it once. Reading an order is naturally idempotent, and so is setting a status to "paid". Creating a charge is not, because every call creates another charge. A key gives the server a way to say "I have already done this one."</p>
+<p>API retries also happen without the user, and each one can create duplicate requests. Mobile apps, HTTP libraries, queues, and load balancers may repeat a request on their own. Turning off the button after a click improves the interface, but it does not solve the problem.</p>
+<h2>How should the client create a key?</h2>
+<p>Create a random UUID when the user starts the action, and keep it until you have a final answer. The key belongs to the <em>intention</em>, not to the HTTP request. The most common client mistake is to generate a new key inside the retry loop, which makes every attempt look like a new payment.</p>
+<pre class="code-snippet"><code>async function pay(order) {
+  // Once per intended payment, outside the loop.
+  const key = order.paymentKey ??= crypto.randomUUID();
+
+  for (let attempt = 1; attempt &lt;= 4; attempt += 1) {
+    try {
+      const res = await fetch("/api/payments", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "Idempotency-Key": key,
+        },
+        body: JSON.stringify({ orderId: order.id }),
+        signal: AbortSignal.timeout(10_000),
+      });
+      if (res.status &lt; 500 &amp;&amp; res.status !== 409) return res;
+    } catch {
+      // Network error or timeout: the result is unknown.
+    }
+    const delay = 2 ** attempt * 250 * (0.5 + Math.random() / 2);
+    await new Promise((resolve) =&gt; setTimeout(resolve, delay));
+  }
+  throw new Error("Payment status unknown");
+}
+</code></pre>
+<p>Save the key with the order, so that it survives a page reload. The final error message is also deliberate. After four failed attempts, the status is <em>unknown</em>, and the interface must not tell the customer that the payment failed.</p>
+<h2>What should the server store?</h2>
+<p>Store the key, its owner, a hash of the request, a status, and the final response. The unique constraint does the real work. It lets the database decide which of two simultaneous requests came first, and application code alone cannot do that reliably.</p>
+<pre class="code-snippet"><code>CREATE TABLE idempotency_keys (
+  user_id       bigint      NOT NULL,
+  key           text        NOT NULL,
+  request_hash  text        NOT NULL,
+  status        text        NOT NULL DEFAULT 'started',
+  response_code integer,
+  response_body jsonb,
+  created_at    timestamptz NOT NULL DEFAULT now(),
+  PRIMARY KEY (user_id, key)
+);
+</code></pre>
+<p>The user is part of the primary key for security. If the key alone were unique, one user could send another user's key and receive that person's stored response.</p>
+<p>The hash protects against a client bug. If the same key arrives with a different amount, the two requests are not the same action. Return an error, and do not guess which one was meant.</p>
+<h2>What does the request flow look like?</h2>
+<p>Claim the key first, do the work second, and save the result last. The claim must be one atomic statement. If you run a <code>SELECT</code> to check and then an <code>INSERT</code>, two requests can both pass the check before either one inserts.</p>
+<pre class="code-snippet"><code>INSERT INTO idempotency_keys (user_id, key, request_hash)
+VALUES ($1, $2, $3)
+ON CONFLICT (user_id, key) DO NOTHING
+RETURNING key;
+</code></pre>
+<p>If this returns a row, your request won and should do the work. If it returns nothing, the key already exists, so load the stored row and decide:</p>
+<div class="table-wrapper"><table class="comparison-table">
+<thead>
+<tr>
+<th>Stored state</th>
+<th>Response</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Different request hash</td>
+<td><code>422</code>: the key was used for another request</td>
+</tr>
+<tr>
+<td><code>started</code></td>
+<td><code>409</code>: still in progress, try again later</td>
+</tr>
+<tr>
+<td><code>finished</code></td>
+<td>The saved status code and body</td>
+</tr>
+</tbody></table></div>
+<p>When the work is done, save the result:</p>
+<pre class="code-snippet"><code>UPDATE idempotency_keys
+SET status = 'finished', response_code = $3, response_body = $4
+WHERE user_id = $1 AND key = $2;
+</code></pre>
+<p>If the action only changes your own database, put the claim, the change, and the saved result in one transaction. They then succeed or fail together, and a crash leaves nothing half finished. In that version, a second request waits on the unique key until the first transaction ends.</p>
+<h2>What if the server crashes in the middle?</h2>
+<p>This is the detail that most examples ignore. If you call an external payment provider and crash before you save the answer, the key stays in the <code>started</code> state. You do not know whether the charge exists, so you must not simply run it again.</p>
+<p>Send your own idempotency key to the provider as well, if it supports them. Derive that value from your record, so that it is the same on every attempt. A recovery job can then repeat the provider call safely and receive the original result.</p>
+<pre class="code-snippet"><code>SELECT user_id, key
+FROM idempotency_keys
+WHERE status = 'started'
+  AND created_at &lt; now() - interval '5 minutes';
+</code></pre>
+<p>For each row, ask the provider about the payment, and then store the final result. Never delete old <code>started</code> rows without checking. Deleting one allows a retry to charge the customer again.</p>
+<h2>Which errors should be saved?</h2>
+<p>Save final answers, and do not save temporary problems. A declined card is a final answer for that attempt, so a retry with the same key should get the same reply. An internal error before any work was done is temporary, and the client should be able to try again.</p>
+<ul>
+<li><strong>Save:</strong> success, declined payment, and rejected business rules.</li>
+<li><strong>Do not save:</strong> rate limits, failed authentication, and invalid input that was found before the claim.</li>
+<li><strong>Investigate:</strong> a timeout from an external provider, because its result is unknown.</li>
+</ul>
+<p>Validate the input before you claim the key. A user who fixes a typing error should not be blocked because the first, invalid request used up the key.</p>
+<div class="pro-tip"><p>Test the important case directly: send the same request twenty times in parallel with one key, then count the charges. The answer must be exactly one. A test that sends two requests one after the other will not find a race.</p></div>
+<h2>How long should keys be kept?</h2>
+<p>Keep them longer than the longest possible retry. A period of 24 hours is a common choice for interactive payments. Queued jobs may need several days. After you delete a key, a late retry is treated as a new action, so the limit is part of your API contract and belongs in the documentation.</p>
+<p>Delete old finished rows in small batches with a scheduled job. A single large delete can create load and bloat. Version 19 of PostgreSQL adds tools for both the claim query and table bloat, described in <a href="/blog/postgresql-19-features-upgrade">PostgreSQL 19 features</a>.</p>
+<h2>Frequently asked questions</h2>
+<h3>Can I use the order ID as the idempotency key?</h3>
+<p>Only if an order can have exactly one payment attempt. If a card is declined and the customer tries another card, the same key would return the old refusal. A separate random key for each attempt avoids this. You should still add a database rule that allows only one successful payment for each order.</p>
+<h3>Is Redis enough to store idempotency keys?</h3>
+<p>Redis can work when an occasional duplicate is acceptable, such as for sending a notification. For payments, the key should be as durable as the payment record. If Redis loses recent data after a failure, the protection disappears. A table in the main database can also share a transaction with your business data.</p>
+<p>The same idea applies when you receive events from another service, as shown in <a href="/blog/laravel-webhooks-send-receive">reliable Laravel webhooks</a>.</p>
+<p>Reference: the PostgreSQL documentation for <a href="https://www.postgresql.org/docs/current/sql-insert.html">INSERT and ON CONFLICT</a>.</p>

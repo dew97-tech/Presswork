@@ -1,0 +1,114 @@
+<p>The official estimate for moving from Laravel 12 to 13 is ten minutes, and for many applications that is fair. The risk is in changes that do not throw an error during the upgrade. Users are signed out, cached objects come back in the wrong form, or an old integration starts to fail. This Laravel 13 upgrade guide focuses on those quiet problems.</p>
+<div class="highlight-box"><strong>Check these three first</strong><p>Whether you cache PHP objects, whether you depend on default cache and session names, and whether any other website sends form requests to your application.</p></div>
+<h2>What does Laravel 13 require?</h2>
+<p>Laravel 13 needs PHP 8.3 or later. It was released on March 17, 2026, and security fixes are planned until March 17, 2028. If your server runs PHP 8.2, upgrade PHP first, as a separate release. Changing the language and the framework together makes every error harder to explain.</p>
+<p>Update these packages in <code>composer.json</code>, where you use them:</p>
+<div class="table-wrapper"><table class="comparison-table">
+<thead>
+<tr>
+<th>Package</th>
+<th>Version</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>laravel/framework</code></td>
+<td><code>^13.0</code></td>
+</tr>
+<tr>
+<td><code>phpunit/phpunit</code></td>
+<td><code>^12.0</code></td>
+</tr>
+<tr>
+<td><code>pestphp/pest</code></td>
+<td><code>^4.0</code></td>
+</tr>
+<tr>
+<td><code>laravel/boost</code></td>
+<td><code>^2.0</code></td>
+</tr>
+</tbody></table></div>
+<p>Before you edit anything, ask Composer what stands in the way:</p>
+<pre class="code-snippet"><code>php -v
+composer why-not laravel/framework 13.0
+composer outdated --direct
+</code></pre>
+<p>A package that does not support Laravel 13 yet is the most common reason for a delay. Look for a newer version, a replacement, or a small amount of your own code.</p>
+<h2>Why do cached objects stop working?</h2>
+<p>The new default cache configuration sets <code>serializable_classes</code> to <code>false</code>. Laravel then does not restore arbitrary PHP objects from the cache. This protects you if your <code>APP_KEY</code> leaks, because an attacker can otherwise use crafted serialized objects to run code. The cost is that an application that caches models or custom objects must change.</p>
+<p>This pattern is affected:</p>
+<pre class="code-snippet"><code>// Stores a collection of Eloquent objects
+$posts = Cache::remember('home.posts', 600, fn () =&gt;
+    Post::latest()-&gt;take(10)-&gt;get()
+);
+</code></pre>
+<p>The better solution is to cache plain data:</p>
+<pre class="code-snippet"><code>$posts = Cache::remember('home.posts', 600, fn () =&gt;
+    Post::latest()-&gt;take(10)
+        -&gt;get(['id', 'title', 'slug'])
+        -&gt;toArray()
+);
+</code></pre>
+<p>Arrays are smaller and easier to inspect, and they do not break when you rename a class. Remember to update the Blade files, because <code>$post-&gt;title</code> becomes <code>$post['title']</code>.</p>
+<p>If you really need objects, list the exact classes in <code>config/cache.php</code>:</p>
+<pre class="code-snippet"><code>'serializable_classes' =&gt; [
+    App\Data\ExchangeRate::class,
+],
+</code></pre>
+<p>Do not use the list to restore the old behavior for everything. Each class that you add is one more class an attacker could try to use. Find the places to check with a search:</p>
+<pre class="code-snippet"><code>grep -rnE "Cache::(put|remember|forever|rememberForever|add)|cache\(\)" \
+  app --include='*.php'
+</code></pre>
+<h2>Why were all users signed out?</h2>
+<p>The default names for cache prefixes, Redis prefixes, and the session cookie now use hyphens. If your application relied on the defaults, the new version looks for different keys. Old sessions and cached values still exist, but nobody reads them. Users must sign in again, and a cold cache sends extra work to the database.</p>
+<p>Avoid it by setting the names explicitly <em>before</em> you upgrade. Read the current values from the running application:</p>
+<pre class="code-snippet"><code>php artisan tinker --execute="dump(
+    config('cache.prefix'),
+    config('database.redis.options.prefix'),
+    config('session.cookie'),
+);"
+</code></pre>
+<p>Then put these exact values in the production environment file:</p>
+<pre class="code-snippet"><code>CACHE_PREFIX=myapp_cache_
+REDIS_PREFIX=myapp_database_
+SESSION_COOKIE=myapp_session
+</code></pre>
+<p>The values above are examples. Copy your own. This step also helps when several applications share one Redis server, because the names no longer depend on a framework default.</p>
+<h2>What changed in CSRF protection?</h2>
+<p><code>VerifyCsrfToken</code> is now <code>PreventRequestForgery</code>, and it also checks where a request comes from by using the browser's <code>Sec-Fetch-Site</code> header. Normal forms on your own site should continue to work. Look at places where you extended the old class, listed exceptions, or removed the middleware in tests.</p>
+<pre class="code-snippet"><code>grep -rn "VerifyCsrfToken\|ValidateCsrfToken" \
+  app bootstrap config routes tests --include='*.php'
+</code></pre>
+<p>Test these flows by hand, because automated tests rarely include real browser headers:</p>
+<ul>
+<li>Forms on a subdomain that send data to the main domain.</li>
+<li>Payment pages that return the user with a POST request.</li>
+<li>Single sign-on callbacks.</li>
+<li>An application displayed inside another website.</li>
+</ul>
+<p>Webhooks from payment providers are server-to-server requests without a browser session. Keep them in a route without session-based CSRF protection, and verify the provider's signature instead.</p>
+<h2>Which smaller changes should you know?</h2>
+<p><code>upsert</code> on MySQL now throws an <code>InvalidArgumentException</code> when the <code>uniqueBy</code> argument is empty, instead of producing invalid SQL. A custom cache store must provide a <code>touch</code> method, because <code>Cache::touch()</code> can now extend the lifetime of an item without reading it. If you wrote your own cache driver, your tests should cover it.</p>
+<pre class="code-snippet"><code>// Extends the lifetime without loading the value
+Cache::touch('report:42', now()-&gt;addHour());
+</code></pre>
+<p>Later 13.x versions add changes as well. In 13.49, the Blade directives <code>@class</code>, <code>@style</code>, and <code>@method</code> escape their values. Clear compiled views after you update, or old compiled files may stay in use:</p>
+<pre class="code-snippet"><code>php artisan view:clear
+</code></pre>
+<h2>How do you release it safely?</h2>
+<p>Prepare first, deploy at a quiet time, and watch queues as well as web pages. <a href="/blog/laravel-queue-worker-concurrency">Queue workers</a> are easy to forget. They keep the old code in memory until they restart, and jobs created by the old version may be processed by the new one.</p>
+<ol>
+<li>Set cache, Redis, and session names explicitly, and deploy that alone.</li>
+<li>Replace cached objects with arrays, and deploy that alone.</li>
+<li>Upgrade the framework on a branch and run all tests.</li>
+<li>Test login, payment, uploads, and mail in staging.</li>
+<li>Deploy, then run <code>php artisan queue:restart</code> and <code>php artisan view:clear</code>.</li>
+<li>Watch failed jobs, login errors, and 419 responses for a day.</li>
+</ol>
+<p>Steps 1 and 2 work on Laravel 12, and they remove most of the risk before the real upgrade. A rise in 419 responses after step 5 points to the CSRF change or to a session cookie problem.</p>
+<div class="pro-tip"><p>Avoid clearing the whole cache on a busy site right after the deployment. If many requests rebuild the same data together, the database gets a sudden peak. Delete the affected keys, or prepare them in advance.</p></div>
+<h2>Frequently asked questions</h2>
+<h3>Can I upgrade directly from Laravel 11 to 13?</h3>
+<p>Go through version 12, even if you deploy only once. Follow each upgrade guide in order and run the tests between them. When something fails, you will know which version caused it. An automated service can help with file changes, but it cannot test your payment or login flow.</p>
+<h3>Does Laravel 13 support PHP 8.6?</h3>
+<p>The changelog lists PHP 8.6 support from version 13.44. Use the newest 13.x release, and check your packages and PHP extensions separately, because they follow their own schedules. Keep the PHP upgrade in its own release. The main language changes are covered in <a href="/blog/php-8-6-features-upgrade">PHP 8.6 features</a>.</p>
+<p>Reference: the <a href="https://laravel.com/docs/13.x/upgrade">official Laravel 13 upgrade guide</a>.</p>

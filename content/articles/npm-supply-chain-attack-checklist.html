@@ -1,0 +1,87 @@
+<p>The first hour after an npm supply chain attack is usually spent on the wrong question. Teams ask whether the bad version is in <code>package.json</code>. The question that matters is whether any machine <em>installed</em> it, because the malicious code runs during installation. This checklist shows how to find out, contain the damage, and rotate credentials in an order that does not leak the new ones.</p>
+<div class="highlight-box"><strong>The rule that prevents a second leak</strong><p>Never rotate a token on a machine that may still be infected. Contain first, then rotate from a clean machine, then rebuild.</p></div>
+<h2>How do modern npm worms spread?</h2>
+<p>They steal a publishing token and use it to infect more packages. Microsoft described this pattern in its August 2026 analysis of the ChainDrop campaign, which affected more than 400 npm packages. Malicious releases added a <code>preinstall</code> script, so the code ran before installation finished and before any test could notice.</p>
+<p>According to that analysis, the payload collected credentials from files, environment variables, command-line tools, and CI runner memory. With a working npm token, it downloaded the owner's other packages, added itself, raised the patch version, and published again. One stolen token could infect every package that the maintainer controlled.</p>
+<p>Two details change how you respond:</p>
+<ul>
+<li><strong>Many bad releases had no matching source commit.</strong> Reading the GitHub repository would not reveal the problem, because the attack existed only in the published package.</li>
+<li><strong>It could write into repositories.</strong> The report lists files such as <code>.vscode/tasks.json</code> and <code>.claude/settings.json</code>, which can start code again when a developer opens the project in a tool.</li>
+</ul>
+<h2>Step 1: Did anything install the bad version?</h2>
+<p>Search lockfiles across all branches, then CI logs, then developer machines. A lockfile on the main branch shows only the current state. A feature branch, a Dependabot pull request, or a one-time <code>npx</code> command may have installed the package without leaving a trace on main.</p>
+<p>Check one project, including nested dependencies:</p>
+<pre class="code-snippet"><code>npm ls &lt;package-name&gt; --all
+</code></pre>
+<p>Search the full Git history of a lockfile for an exact version:</p>
+<pre class="code-snippet"><code>git log --all --oneline -S'&lt;package&gt;/-/&lt;package&gt;-1.2.3.tgz' \
+  -- package-lock.json
+</code></pre>
+<p>The <code>-S</code> option finds commits where that text was added or removed, so it also finds a bad version that arrived on Monday and was reverted on Tuesday. That is precisely the case that a simple search misses.</p>
+<p>For CI, search build logs for the package name in the exposure window. For laptops, ask people directly and check the npm cache:</p>
+<pre class="code-snippet"><code>npm cache ls &lt;package-name&gt;
+</code></pre>
+<h2>Step 2: What should you contain?</h2>
+<p>Treat every machine that installed the malicious version as compromised, even if the application was never started. Disconnect it from the network, but do not wipe it yet if you may need evidence. For CI, stop the runners and pause publishing workflows, because a running job can still hold valid credentials.</p>
+<div class="table-wrapper"><table class="comparison-table">
+<thead>
+<tr>
+<th>System</th>
+<th>Contain</th>
+<th>Recover</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Developer laptop</td>
+<td>Disconnect from the network</td>
+<td>Rebuild, then sign in again</td>
+</tr>
+<tr>
+<td>Hosted CI runner</td>
+<td>Stop workflows, disable publishing</td>
+<td>New runner per job, clear caches</td>
+</tr>
+<tr>
+<td>Self-hosted runner</td>
+<td>Take offline</td>
+<td>Rebuild from a clean image</td>
+</tr>
+<tr>
+<td>Shared npm cache or proxy</td>
+<td>Block the version</td>
+<td>Delete the cached package</td>
+</tr>
+</tbody></table></div>
+<p>Shared caches need special attention. If your internal proxy stored the malicious package, it may keep serving it after npm has removed the original.</p>
+<h2>Step 3: Which credentials come first?</h2>
+<p>Revoke credentials that allow further spread first: npm publishing tokens, then GitHub tokens. Next, rotate cloud, database, and deployment credentials. Do this from a clean machine. If you create a new token on the infected laptop, the malware can read it as soon as you save it.</p>
+<pre class="code-snippet"><code>npm token list
+npm token revoke &lt;token-id&gt;
+npm profile get
+</code></pre>
+<p>After revoking tokens, check whether your own packages were changed. Compare the versions on npm with the releases you know about:</p>
+<pre class="code-snippet"><code>npm view &lt;your-package&gt; time --json
+</code></pre>
+<p>An unknown patch version is a serious finding. Deprecate or remove it, publish a clean version with a higher number, and warn your users. If you use GitHub, review recent commits, new workflow files, new deploy keys, and new repositories in the organization.</p>
+<h2>Step 4: How do you block the next attack?</h2>
+<p>Use three layers: delay new releases, block install scripts, and stop using long-lived publishing tokens. Each one covers a gap in the others. A delay gives researchers time to find malware. Script blocking removes the easiest way to run it. Short-lived publishing credentials limit what a thief can reuse.</p>
+<p>A release delay is one line in <code>.npmrc</code>:</p>
+<pre class="code-snippet"><code>min-release-age=7
+</code></pre>
+<p>The value is a number of days, and the setting arrived in npm 11.10. In a test with npm 12.2.3 and a 30-day value, <code>npm install typescript</code> selected 7.0.2 instead of the eight-day-old 7.1.2. Asking for the new version directly failed:</p>
+<pre class="code-snippet"><code>npm error code ETARGET
+npm error notarget No matching version found for
+typescript@7.1.2 with a date before 11/25/2026
+</code></pre>
+<p>The trade-off is that a delay also holds back urgent security fixes. Use <code>min-release-age-exclude</code> to allow a specific package when you need a patch released today, and remove the exception afterward.</p>
+<div class="pro-tip"><p>Use <code>npm ci</code> in every automated build. It installs exactly what the lockfile says and fails when the lockfile and <code>package.json</code> disagree. A plain <code>npm install</code> may choose a newer version.</p></div>
+<p>npm 12 also blocks unapproved dependency scripts by default. See <a href="/blog/npm-v12-install-scripts">how to migrate to npm v12 install scripts</a>, and replace publishing tokens with <a href="/blog/npm-trusted-publishing-github-actions">npm trusted publishing</a>.</p>
+<h2>What does this checklist not catch?</h2>
+<p>Script blocking does not stop malicious code inside the package itself. If your application imports an infected module, the code runs when the application starts or when tests execute. A release delay does not help when malware stays hidden longer than the delay. Keep CI secrets out of jobs that only install and test.</p>
+<p>That last point is the cheapest improvement for many teams. A test job rarely needs a production cloud key. If the secret is not in the job, malware in the job cannot steal it.</p>
+<h2>Frequently asked questions</h2>
+<h3>Does npm audit detect malicious packages?</h3>
+<p>Only after an advisory exists for that version. During the first hours of an attack, <code>npm audit</code> can report zero vulnerabilities while malware is being installed. Use it as a check for known problems, and use a release delay plus script blocking to protect against problems nobody has reported yet.</p>
+<h3>Is deleting node_modules enough?</h3>
+<p>No. The install script has already run by the time you delete the folder. It may have copied credentials, started a background process, or changed files elsewhere. Treat the machine as compromised, rotate credentials from a clean system, and rebuild the affected machine.</p>
+<p>Source: <a href="https://www.microsoft.com/en-us/security/blog/2026/08/04/chaindrop-supply-chain-compromise-anatomy-self-propagating-worm/">Microsoft's analysis of the ChainDrop worm</a>.</p>

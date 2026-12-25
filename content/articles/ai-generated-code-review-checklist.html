@@ -1,0 +1,91 @@
+<p>Generated code rarely looks wrong. It has clear names, tidy comments, and tests that pass. That is why AI-generated code review needs a different approach: the usual signs of careless work are missing, even when the logic is not right. This checklist puts the most valuable checks first, so that you find the expensive mistakes before your attention runs out.</p>
+<div class="highlight-box"><strong>Review order</strong><p>Intent, then size, then boundaries, then dependencies, then tests, then style. Most reviews go in the opposite direction and spend their best energy on naming.</p></div>
+<h2>Why is this kind of review different?</h2>
+<p>An AI coding assistant produces code quickly, so the amount of code has grown faster than the time available to read it. In Stack Overflow's 2026 survey, about 83% of respondents used at least one AI tool, while 48% said that they trust AI when they can easily verify the output. The lesson is in the condition: verification is now the main skill.</p>
+<p>With human code, you can ask why a choice was made. With generated code, the author of the pull request may not know. A confident explanation can also be generated after the fact. So the review must depend on evidence such as behavior, tests, and documentation, and not on how reasonable the code sounds.</p>
+<h2>1. Does it solve the right problem?</h2>
+<p>Read the ticket before the diff, and write one sentence about what should change. Then check whether the diff does that and only that. Generated changes often include extra work, such as a renamed function or a "small improvement" in another file. Each addition needs review and can break something.</p>
+<p>Ask the author to explain the change in their own words. If they cannot, the pull request is not ready, no matter how clean it looks. This is a fair rule for every pull request, not a punishment for using a tool.</p>
+<h2>2. Is it small enough to review?</h2>
+<p>Split large changes before you review them. An assistant can produce a thousand lines in a few minutes, but a reader's attention has not become faster. DORA's research on AI-assisted development links higher AI adoption with lower delivery stability, and points to larger batches of work as part of the reason.</p>
+<p>A useful limit is one purpose for each pull request. Separate generated files, formatting, and refactoring from changes in behavior. When a big change cannot be split, ask for a short guide that names the three files where a mistake would hurt the most.</p>
+<h2>3. What happens at the boundaries?</h2>
+<p>Check empty input, missing values, concurrent requests, failures, and permissions. Generated code usually handles the example in the prompt very well. The bugs live next to that example. This function looks finished:</p>
+<pre class="code-snippet"><code>async function useCoupon(code, userId) {
+  const coupon = await db.coupon.findUnique({ where: { code } });
+  if (!coupon || coupon.used) throw new Error("Invalid coupon");
+
+  await db.coupon.update({
+    where: { code },
+    data: { used: true, userId },
+  });
+  return coupon.discount;
+}
+</code></pre>
+<p>It passes a simple test. But if two requests arrive together, both read <code>used: false</code>, and both get the discount. The check and the update must be one operation:</p>
+<pre class="code-snippet"><code>async function useCoupon(code, userId) {
+  const result = await db.coupon.updateMany({
+    where: { code, used: false },
+    data: { used: true, userId },
+  });
+  if (result.count !== 1) throw new Error("Invalid coupon");
+
+  const coupon = await db.coupon.findUnique({ where: { code } });
+  return coupon.discount;
+}
+</code></pre>
+<p>Now the database decides who wins, because only one update can match <code>used: false</code>. Whenever you see "read, check, write", ask what happens if two of them run at the same time.</p>
+<h2>4. Who is allowed to do this?</h2>
+<p>For every new route or function that touches data, find the line that checks permission. Generated code often checks that a user is signed in and forgets to check that the record belongs to that user. The page works in every demo, because the developer only opens their own records.</p>
+<pre class="code-snippet"><code>// Signed in, but any user can read any invoice:
+const invoice = await db.invoice.findUnique({ where: { id } });
+
+// Limited to the owner:
+const invoice = await db.invoice.findFirst({
+  where: { id, ownerId: session.user.id },
+});
+</code></pre>
+<p>If you cannot find such a line, stop and ask. A missing check is harder to notice than a wrong one, because there is nothing on the screen to look at.</p>
+<h2>5. Are the dependencies real and necessary?</h2>
+<p>Confirm every new package before you install it. Assistants can suggest a package name that does not exist, and an attacker can register that name. Look at the package's age, its repository, and whether you need it at all. Many small tasks need only a few lines of standard code.</p>
+<pre class="code-snippet"><code>git diff origin/main -- package.json
+npm view &lt;package&gt; time.created repository.url maintainers
+</code></pre>
+<p>Check APIs as well as packages. A method may come from an older version or from a similar library. Type checking catches many of these errors in typed code. In other code, open the official documentation for the version in your lockfile.</p>
+<h2>6. Do the tests prove anything?</h2>
+<p>Break the code and see whether a test fails. When the same assistant writes the code and the tests, both can contain the same misunderstanding. A test that copies the implementation passes by design. It protects nothing.</p>
+<p>Try this on the most important condition: change <code>&gt;=</code> to <code>&gt;</code>, remove the permission check, or return early. If the test suite is still green, it does not cover that behavior. This takes one minute and tells you more than a coverage number.</p>
+<div class="table-wrapper"><table class="comparison-table">
+<thead>
+<tr>
+<th>Weak test</th>
+<th>Stronger test</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Checks that a mock was called</td>
+<td>Checks the stored result</td>
+</tr>
+<tr>
+<td>Uses only the example from the ticket</td>
+<td>Uses empty, maximum, and duplicate input</td>
+</tr>
+<tr>
+<td>Expects any error</td>
+<td>Expects the specific error</td>
+</tr>
+<tr>
+<td>Tests one request</td>
+<td>Sends two requests together</td>
+</tr>
+</tbody></table></div>
+<div class="pro-tip"><p>Write the main test cases yourself, before the code is generated. A list of expected inputs and results is a better specification than a long prompt.</p></div>
+<h2>What should you automate?</h2>
+<p>Let machines check everything that has a fixed answer: formatting, types, known vulnerabilities, secrets in the diff, and tests. People should spend their time on intent, permissions, and failure behavior. An AI reviewer can add another opinion, but it should not be the only approval, because it can share the blind spots of the tool that wrote the code.</p>
+<p>If agents also run commands in your repository, review their access and not only their output. <a href="/blog/prompt-injection-coding-agents">Prompt injection in coding agents</a> explains why.</p>
+<h2>Frequently asked questions</h2>
+<h3>Should developers label AI-generated code?</h3>
+<p>A label can help a team learn, but it should not change the standard. All code needs an owner who understands it and will fix it. A note about <em>how the change was verified</em> is more useful than a note about which tool wrote it. Ask for that in the pull request template.</p>
+<h3>Is AI-generated code less secure?</h3>
+<p>It depends on the task, the tool, and the review. The practical risk is that insecure code can look polished and arrive in large amounts. Check permissions, input handling, and dependencies every time, and use automated scanners for known problems. Do not assume that the code is safe or unsafe because of its source.</p>
+<p>Reference: the <a href="https://survey.stackoverflow.co/2026/ai/data/ai-trust">Stack Overflow 2026 Developer Survey</a> and <a href="https://dora.dev/ai/gen-ai-report/report/">DORA's research on AI in software development</a>.</p>

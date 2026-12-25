@@ -1,0 +1,112 @@
+<p>The PHP 8.6 features that get attention are the new syntax ones. The change most likely to break your site is quieter: session cookies now have stricter defaults. PHP 8.6 was released on November 19, 2026, and this guide covers both sides, with the additions that make everyday code shorter and the behavior changes to test before you upgrade.</p>
+<div class="highlight-box"><strong>Before you upgrade</strong><p>Test logins that return from another website, such as payment and single sign-on pages. The default for <code>session.cookie_samesite</code> is now <code>Lax</code>, and that can affect flows that send a POST request back to you.</p></div>
+<h2>What is new in PHP 8.6?</h2>
+<p>The main additions are partial function application, a <code>clamp()</code> function, a <code>\Time\Duration</code> class, a <code>SortDirection</code> enum, a polling API, and default values for readonly properties. For most web applications, the first two will appear in daily code. The others matter more to library authors and to people who write network tools.</p>
+<div class="table-wrapper"><table class="comparison-table">
+<thead>
+<tr>
+<th>Feature</th>
+<th>Useful for</th>
+<th>Try it first?</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Partial function application</td>
+<td>Callbacks and pipelines</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td><code>clamp()</code></td>
+<td>Limits for numbers and dates</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>Readonly property defaults</td>
+<td>Small value objects</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td><code>\Time\Duration</code></td>
+<td>Timeouts and intervals</td>
+<td>When libraries support it</td>
+</tr>
+<tr>
+<td>Polling API</td>
+<td>Event loops</td>
+<td>Mostly library authors</td>
+</tr>
+</tbody></table></div>
+<h2>How does partial function application work?</h2>
+<p>You call a function with some arguments missing and get back a closure that waits for the rest. The <code>?</code> placeholder stands for exactly one argument. The <code>...</code> placeholder stands for zero or more remaining arguments. Nothing is executed until you call the closure.</p>
+<pre class="code-snippet"><code>&lt;?php
+
+// Before PHP 8.6
+$slugs = array_map(
+    fn (string $title) =&gt; str_replace(' ', '-', $title),
+    $titles,
+);
+
+// PHP 8.6
+$slugs = array_map(str_replace(' ', '-', ?), $titles);
+</code></pre>
+<p>The second version has less noise, and there is no invented parameter name. It works especially well with the pipe operator, which arrived in PHP 8.5 and passes a value from one step to the next:</p>
+<pre class="code-snippet"><code>$slug = $title
+    |&gt; trim(...)
+    |&gt; strtolower(...)
+    |&gt; str_replace(' ', '-', ?)
+    |&gt; rawurlencode(...);
+</code></pre>
+<p>There are rules to remember. The variadic placeholder must come last, and a positional argument cannot follow a named one. You cannot combine placeholders with argument unpacking or with the nullsafe operator.</p>
+<p>One detail can surprise you. Fixed arguments are evaluated when the closure is <em>created</em>, not each time it is called. An arrow function evaluates its body on every call:</p>
+<pre class="code-snippet"><code>$stamp = log_line(time(), ?);        // time() runs once, now
+$stamp = fn ($m) =&gt; log_line(time(), $m); // time() runs per call
+</code></pre>
+<p>If a fixed argument has a changing value, such as a time or a random number, keep the arrow function.</p>
+<h2>When should you use clamp()?</h2>
+<p>Use <code>clamp()</code> when a value must stay between a minimum and a maximum. It replaces the nested <code>min()</code> and <code>max()</code> calls that are easy to write in the wrong order. It also works with values that are not numbers, as long as they can be compared.</p>
+<pre class="code-snippet"><code>// Before: which one is the limit?
+$perPage = max(1, min(100, $requested));
+
+// PHP 8.6
+$perPage = clamp($requested, 1, 100);
+</code></pre>
+<p>Validate the input first. <code>clamp()</code> limits a value but does not check that it makes sense. A page size of 5,000 quietly becomes 100, which is friendly for pagination and wrong for a payment amount. For money, reject the invalid value and tell the user.</p>
+<h2>What can break when you upgrade?</h2>
+<p>Session defaults, <code>trim()</code>, file functions, and stricter argument checks are the main areas to test. None of them is difficult, but each can fail without a clear message. Search for them before you deploy instead of waiting for reports from users.</p>
+<p><strong>Session cookies.</strong> <code>session.use_strict_mode</code> and <code>session.cookie_httponly</code> are now enabled, and <code>session.cookie_samesite</code> is set to <code>Lax</code>. With <code>HttpOnly</code>, JavaScript cannot read the session cookie. With <code>Lax</code>, browsers do not send it on a cross-site POST request. If a payment provider returns users with a POST, your code may see a visitor who is not signed in.</p>
+<p><strong>Trimming.</strong> <code>trim()</code>, <code>ltrim()</code>, and <code>rtrim()</code> now also remove the form feed character. This matters mainly for fixed-width files, printer data, and hashes calculated from trimmed text.</p>
+<p><strong>File functions.</strong> <code>fclose()</code>, <code>file_put_contents()</code>, and <code>copy()</code> now return <code>false</code> when the final write or close fails. That is an improvement, because a full disk could be ignored before. It helps only if you check the result:</p>
+<pre class="code-snippet"><code>if (file_put_contents($path, $data) === false) {
+    throw new RuntimeException("Could not write {$path}");
+}
+</code></pre>
+<p><strong>Argument checks.</strong> If your code still depends on loose comparisons, fix <a href="/blog/php-type-juggling-pitfalls">PHP type juggling problems</a> at the same time. Many functions now throw a <code>ValueError</code> for values out of range, invalid flags, or strings that contain NUL bytes. Code that used to continue with a strange value will now stop.</p>
+<p>Some functions are deprecated, including <code>metaphone()</code>, <code>mysqli_get_charset()</code>, and <code>mysqli_stmt_init()</code>. They still work, but plan to replace them.</p>
+<h2>How do you upgrade safely?</h2>
+<p>Check your dependencies first, run your tests on both versions, and then move one environment at a time. Composer can tell you whether your packages accept the new version without installing PHP 8.6 locally:</p>
+<pre class="code-snippet"><code>composer why-not php 8.6
+
+grep -rnE "metaphone\(|mysqli_get_charset\(|mysqli_stmt_init\(" \
+  app src --include='*.php'
+
+grep -rn "session_set_cookie_params\|session.cookie" \
+  app src config --include='*.php'
+</code></pre>
+<p>Then follow this order:</p>
+<ol>
+<li>Add PHP 8.6 to your CI matrix and keep the current version as well.</li>
+<li>Turn deprecations into visible log entries in staging.</li>
+<li>Test login, logout, single sign-on, and payment return pages by hand.</li>
+<li>Deploy to one server or a small share of traffic, and compare error rates.</li>
+<li>Use the new syntax only after you no longer need to roll back.</li>
+</ol>
+<p>Step 5 is important. As soon as one file contains a <code>?</code> placeholder, older PHP versions cannot parse it. Wait for a week of stable operation before you merge the first one.</p>
+<div class="pro-tip"><p>Set the session options explicitly in your configuration, even if they match the new defaults. Your application then behaves the same on every server and does not depend on which PHP version is installed.</p></div>
+<h2>Should you upgrade now?</h2>
+<p>Upgrade development and CI now, and production when your framework and extensions support it. Extensions are the usual reason for delay, because they must be built for each PHP version. Laravel added PHP 8.6 support in version 13.44, so check your exact framework version and not only the major number. The <a href="/blog/laravel-13-upgrade-guide">Laravel 13 upgrade guide</a> covers that part.</p>
+<h2>Frequently asked questions</h2>
+<h3>Is PHP 8.6 faster than PHP 8.5?</h3>
+<p>Do not expect a large difference in a typical web application, where most time is spent waiting for the database and other services. The release notes mention specific optimizations, such as compiling some <code>array_map()</code> calls into loops. Measure your own pages before and after, with the same data and settings.</p>
+<h3>Can I use PHP 8.6 syntax in a shared package?</h3>
+<p>Only if the package requires PHP 8.6 or later. The new placeholder syntax cannot be hidden behind a version check in the same file, because the file must be parsed first. For a public package, wait until most of your users have moved, and state the requirement in <code>composer.json</code>.</p>
+<p>Reference: the <a href="https://www.php.net/releases/8.6/en.php">official PHP 8.6 release page</a>.</p>
