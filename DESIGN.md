@@ -60,6 +60,7 @@ Anek Latin for everything, Geist Mono for code and machine identifiers only. Hie
 ## Layout
 
 - `.wrap` is the public container: 1240px, 20px gutters, 40px from `md`.
+- Article pages use `.reading`: type runs from 19px to 22px and the column is 36 times that size, about 70 characters. The column is centred until `xl`, where the contents list sits beside it. Below `xl` the list is a disclosure above the text.
 - Group with space first, then a change of ground. Rules only separate rows in a list or table.
 - Put a heading in the left four columns and its content in the right eight, or stack them.
 - Lists of words are sentences, not chips.

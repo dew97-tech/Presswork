@@ -11,6 +11,7 @@ import ShareActions from "@/app/ui/share-actions";
 import { formatPostDate, TagLink } from "@/app/ui/post-list";
 import { resumeData } from "@/data/resume";
 import { Metadata } from "next";
+import { CaretDown } from "@phosphor-icons/react/dist/ssr";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -140,6 +141,7 @@ export default async function BlogPostPage({
     cleanArticleContent(post.content),
   );
   const faqs = extractFaq(articleHtml);
+  const showToc = headings.length >= 3;
   // Code and tables can scroll sideways, so keyboards need to reach them.
   const readableHtml = articleHtml
     .replace(/<pre(?=[\s>])/g, '<pre tabindex="0"')
@@ -216,7 +218,7 @@ export default async function BlogPostPage({
   };
 
   return (
-    <article className="pb-24 pt-6 md:pt-10">
+    <article className="reading pb-24 pt-6 md:pt-10">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{
@@ -225,13 +227,29 @@ export default async function BlogPostPage({
       />
 
       <div className="wrap">
-        <Link href="/blog" className="link inline-flex min-h-11 items-center text-base">
-          All posts
-        </Link>
-
-        <header className="mt-6 max-w-[900px]">
-          <h1 className="title text-[clamp(2.25rem,5.2vw,3.75rem)] leading-[1.04]">
-            {post.title}
+        {/* One centred column until the contents list fits beside the text. */}
+        <header
+          className={`reading-column ${
+            showToc ? "xl:mx-0 xl:max-w-[900px]" : ""
+          }`}
+        >
+          <Link
+            href="/blog"
+            className="link inline-flex min-h-11 items-center text-base"
+          >
+            All posts
+          </Link>
+          <h1 className="title mt-6 text-[clamp(2.25rem,5.2vw,3.75rem)] leading-[1.04]">
+            {/* A CVE number split over two lines is hard to read. */}
+            {post.title.split(/(CVE-\d+-\d+:?)/).map((part, index) =>
+              index % 2 === 1 ? (
+                <span key={index} className="whitespace-nowrap">
+                  {part}
+                </span>
+              ) : (
+                part
+              ),
+            )}
           </h1>
           {post.description && (
             <p className="mt-5 max-w-[56ch] text-[1.375rem] leading-snug text-ink-muted">
@@ -279,8 +297,43 @@ export default async function BlogPostPage({
           </div>
         )}
 
-        <div className="mt-12 gap-20 lg:grid lg:grid-cols-[minmax(0,43rem)_minmax(0,1fr)]">
-          <div className="min-w-0 max-w-[43rem]">
+        <div
+          className={`mt-10 md:mt-12 ${
+            showToc
+              ? "xl:grid xl:grid-cols-[var(--reading-measure)_minmax(0,1fr)] xl:gap-20"
+              : ""
+          }`}
+        >
+          <div className={`reading-column min-w-0 ${showToc ? "xl:mx-0" : ""}`}>
+            {showToc && (
+              <details className="no-print group mb-8 rounded-lg bg-soft px-5 xl:hidden">
+                <summary className="flex min-h-12 list-none items-center justify-between text-base font-semibold [&::-webkit-details-marker]:hidden">
+                  On this page
+                  <CaretDown
+                    size={18}
+                    aria-hidden="true"
+                    className="transition-transform group-open:rotate-180"
+                  />
+                </summary>
+                <nav aria-label="On this page" className="pb-4">
+                  <ul>
+                    {headings.map((heading) => (
+                      <li
+                        key={heading.id}
+                        className={heading.level === 3 ? "pl-4" : undefined}
+                      >
+                        <a
+                          href={`#${heading.id}`}
+                          className="flex min-h-11 items-center py-1.5 text-base leading-snug text-ink-muted transition-colors hover:text-ink"
+                        >
+                          {heading.text}
+                        </a>
+                      </li>
+                    ))}
+                  </ul>
+                </nav>
+              </details>
+            )}
             <div
               className="prose"
               dangerouslySetInnerHTML={{ __html: readableHtml }}
@@ -319,8 +372,8 @@ export default async function BlogPostPage({
             </div>
           </div>
 
-          {headings.length >= 3 && (
-            <aside className="hidden lg:block">
+          {showToc && (
+            <aside className="hidden xl:block">
               <div className="sticky top-24 max-h-[calc(100dvh-8rem)] max-w-xs overflow-y-auto overscroll-contain">
                 <ArticleToc headings={headings} />
               </div>

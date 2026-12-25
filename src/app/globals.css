@@ -189,6 +189,19 @@
     }
   }
 
+  /* Article page. Type grows with the screen, and the column is a multiple of
+     that size, so a line stays near 70 characters on every device. */
+  .reading {
+    --reading-size: clamp(1.1875rem, 1.07rem + 0.45vw, 1.375rem);
+    --reading-measure: calc(var(--reading-size) * 36);
+  }
+
+  .reading-column {
+    width: 100%;
+    max-width: var(--reading-measure);
+    margin-inline: auto;
+  }
+
   .link {
     color: var(--brand-text);
     text-decoration: underline;
@@ -803,6 +816,31 @@
 .prose .highlight-box > p,
 .prose .pro-tip > p {
   margin: 0.5rem 0 0;
+}
+
+.reading .prose {
+  font-size: var(--reading-size);
+  line-height: 1.65;
+}
+
+.reading .prose h2 {
+  font-size: 1.6em;
+}
+
+.reading .prose h3 {
+  font-size: 1.22em;
+}
+
+.reading .prose h4 {
+  font-size: 1em;
+}
+
+.reading .prose table {
+  font-size: max(1rem, 0.84em);
+}
+
+.reading .prose pre {
+  font-size: max(0.875rem, 0.73em);
 }
 
 .ProseMirror {
