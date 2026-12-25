@@ -111,10 +111,10 @@ No em dash and no en dash (`npm run check:dashes`). Use a spaced hyphen in date 
 
 ## Accessibility
 
-WCAG 2.2 AA. Text holds 4.5:1 and control borders 3:1 in both themes. Focus is a visible `brand` outline. Every public page must read without JavaScript, so there is no root `loading.tsx`; skeletons belong to the admin. Data bars carry `data-track` and `data-bar` so they survive high contrast mode. Scrollable code and tables take keyboard focus. Links are never nested: a clickable row stretches its title link with `::after`.
+WCAG 2.2 AA. Text holds 4.5:1 and control borders 3:1 in both themes. Focus is a visible `brand` outline. Every public page must read without JavaScript, so there is no root `loading.tsx`; skeletons belong to the admin. Data bars carry `data-track` and `data-bar` so they survive high contrast mode. Scrollable code and tables take keyboard focus. Any class the article format allows needs a node in `editor-extensions.ts`, or the editor strips it. Links are never nested: a clickable row stretches its title link with `::after`.
 
 ---
 
 ## Assets
 
-Real images only. The icon is the career timeline reduced to three bars. `npm run og` rebuilds `public/og.png`; update the months in the script when a role changes.
+Real images only: project screenshots are captures of the running app, with sample data and a caption that says so. The icon is the career timeline reduced to three bars. `npm run og` rebuilds `public/og.png`; update the months in the script when a role changes.

@@ -2,6 +2,7 @@ import { ResultBars } from "@/components/result-bars";
 import { slugify } from "@/app/lib/slug";
 import { bridgeBooksCaseStudy } from "@/data/bridgebooks-case-study";
 import { jobs } from "@/data/resume";
+import Image from "next/image";
 import Link from "next/link";
 
 const projects = jobs.flatMap((job) =>
@@ -16,9 +17,10 @@ const featured = projects.find(
   (project) => project.name === bridgeBooksCaseStudy.title,
 );
 
-const otherProjects = projects.filter(
-  (project) => project.name !== bridgeBooksCaseStudy.title,
-);
+// Projects with a screenshot come first, so each row of the grid matches.
+const otherProjects = projects
+  .filter((project) => project.name !== bridgeBooksCaseStudy.title)
+  .sort((a, b) => Number(!!b.screenshot) - Number(!!a.screenshot));
 
 export function Projects() {
   return (
@@ -58,6 +60,21 @@ export function Projects() {
       <div className="wrap grid gap-x-16 gap-y-14 py-16 md:grid-cols-2 md:py-24">
         {otherProjects.map((project) => (
           <article key={project.name} id={slugify(project.name)}>
+            {project.screenshot ? (
+              <figure className="mb-6">
+                <Image
+                  src={project.screenshot.src}
+                  alt={project.screenshot.alt}
+                  width={1600}
+                  height={1000}
+                  sizes="(max-width: 768px) 100vw, 560px"
+                  className="image-edge w-full rounded-lg"
+                />
+                <figcaption className="meta mt-2">
+                  {project.screenshot.caption}
+                </figcaption>
+              </figure>
+            ) : null}
             <h3 className="title text-[2rem]">{project.name}</h3>
             <p className="mt-3 max-w-[52ch] text-xl leading-snug">
               {project.description}

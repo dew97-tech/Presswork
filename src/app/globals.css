@@ -788,7 +788,8 @@
   background-color: var(--soft);
 }
 
-.prose .highlight-box strong:first-child,
+.prose .highlight-box > strong:first-child,
+.prose .highlight-box > p:first-child > strong:only-child,
 .prose .pro-tip::before {
   display: block;
   margin-bottom: 0.35rem;

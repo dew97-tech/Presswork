@@ -3,8 +3,7 @@
 import { useEditor, EditorContent } from "@tiptap/react";
 import { StarterKit } from "@tiptap/starter-kit";
 import { Link as TipTapLink } from "@tiptap/extension-link";
-import { CodeBlockLowlight } from "@tiptap/extension-code-block-lowlight";
-import { Table, TableRow, TableCell, TableHeader } from "@tiptap/extension-table";
+import { TableRow, TableCell } from "@tiptap/extension-table";
 import { Highlight } from "@tiptap/extension-highlight";
 import { Placeholder } from "@tiptap/extension-placeholder";
 import { Typography } from "@tiptap/extension-typography";
@@ -17,6 +16,7 @@ import {
   Code,
   Columns,
   HighlighterCircle,
+  Lightbulb,
   LinkSimple,
   ListBullets,
   ListChecks,
@@ -26,6 +26,7 @@ import {
   Plus,
   Quotes,
   Rows,
+  Star,
   Table as TableIcon,
   TextB,
   TextHOne,
@@ -35,6 +36,12 @@ import {
   TextStrikethrough,
   Trash,
 } from "@phosphor-icons/react";
+import {
+  ArticleCodeBlock,
+  ArticleTable,
+  ArticleTableHeader,
+  Callout,
+} from "@/app/ui/editor-extensions";
 import { Dialog } from "@/components/ui/dialog";
 import { useState } from "react";
 
@@ -96,11 +103,12 @@ export default function TiptapEditor({ content, onChange }: TiptapEditorProps) {
       Highlight.configure({
         multicolor: false,
       }),
-      Table.configure({
+      Callout,
+      ArticleTable.configure({
         resizable: true,
       }),
       TableRow,
-      TableHeader,
+      ArticleTableHeader,
       TableCell,
       TaskList,
       TaskItem.configure({
@@ -112,7 +120,7 @@ export default function TiptapEditor({ content, onChange }: TiptapEditorProps) {
           class: "underline underline-offset-4",
         },
       }),
-      CodeBlockLowlight.configure({
+      ArticleCodeBlock.configure({
         lowlight,
       }),
     ],
@@ -324,6 +332,20 @@ export default function TiptapEditor({ content, onChange }: TiptapEditorProps) {
                 title="Quote"
               >
                 <Quotes size={16} aria-hidden="true" />
+              </ToolbarButton>
+              <ToolbarButton
+                onClick={() => editor.chain().focus().toggleCallout("highlight-box").run()}
+                isActive={editor.isActive("callout", { kind: "highlight-box" })}
+                title="Key takeaway box"
+              >
+                <Star size={16} aria-hidden="true" />
+              </ToolbarButton>
+              <ToolbarButton
+                onClick={() => editor.chain().focus().toggleCallout("pro-tip").run()}
+                isActive={editor.isActive("callout", { kind: "pro-tip" })}
+                title="Tip box"
+              >
+                <Lightbulb size={16} aria-hidden="true" />
               </ToolbarButton>
               <ToolbarButton
                 onClick={() => editor.chain().focus().toggleCodeBlock().run()}
