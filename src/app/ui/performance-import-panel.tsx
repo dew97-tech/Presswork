@@ -93,7 +93,7 @@ export default function PerformanceImportPanel({
           </p>
           <p className="mt-2 text-sm text-ink-faint">
             {importedAt
-              ? `Imported ${importedAt.slice(0, 16).replace("T", " ")} UTC · ${pageCount} pages · ${queryCount} queries`
+              ? `Imported ${importedAt.slice(0, 16).replace("T", " ")} UTC, ${pageCount} pages and ${queryCount} queries`
               : "No export imported"}
           </p>
         </div>

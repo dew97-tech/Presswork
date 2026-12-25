@@ -75,13 +75,6 @@ export default function KeywordPlannerSettingsCard({
 
         <div className="flex items-center gap-2.5">
           <span
-            aria-hidden="true"
-            className={cn(
-              "h-2 w-2 rounded-full",
-              developerTokenConfigured ? "bg-ok" : "bg-danger",
-            )}
-          />
-          <span
             className={cn(
               "text-sm",
               developerTokenConfigured ? "text-ok" : "text-danger",

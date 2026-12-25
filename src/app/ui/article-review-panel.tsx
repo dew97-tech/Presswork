@@ -13,6 +13,7 @@ import type {
 import type { ReviewFocus } from "@/app/lib/google/feedback";
 import { toPlainText } from "@/app/lib/toc";
 import { useToast } from "@/components/ui/toast";
+import MetricLine from "@/app/ui/metric-line";
 import { cn } from "@/lib/utils";
 import {
   CheckCircle,
@@ -352,15 +353,10 @@ export default function ArticleReviewPanel({
               {activeFocus.range.startDate} to {activeFocus.range.endDate}
             </span>
             {activeFocus.section ? (
-              <span>section: {activeFocus.section}</span>
+              <span>Section: {activeFocus.section}</span>
             ) : null}
             {activeFocus.metrics ? (
-              <span>
-                {activeFocus.metrics.clicks} clicks ·{" "}
-                {activeFocus.metrics.impressions} impressions ·{" "}
-                {(activeFocus.metrics.ctr * 100).toFixed(2)}% CTR · position{" "}
-                {activeFocus.metrics.position.toFixed(1)}
-              </span>
+              <MetricLine metrics={activeFocus.metrics} />
             ) : null}
           </div>
           {activeFocus.queries.length > 0 ? (

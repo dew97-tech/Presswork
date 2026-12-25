@@ -344,13 +344,6 @@ export default function AiModelSettings({
       <section className="panel">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2.5">
-            <span
-              aria-hidden="true"
-              className={cn(
-                "h-2 w-2 rounded-full",
-                apiKeyConfigured ? "bg-ok" : "bg-danger",
-              )}
-            />
             <span className="text-[0.9375rem] font-medium text-ink">
               OpenCode Go connection
             </span>

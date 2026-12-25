@@ -1,26 +1,29 @@
 "use client";
 
 import { deletePost } from "@/app/lib/admin-actions";
+import { AlertDialog } from "@/components/ui/dialog";
 import { useToast } from "@/components/ui/toast";
 import { Trash } from "@phosphor-icons/react";
 import { useRouter } from "next/navigation";
 
-export default function DeletePostButton({ postId }: { postId: string }) {
+export default function DeletePostButton({
+  postId,
+  postTitle,
+}: {
+  postId: string;
+  postTitle: string;
+}) {
   const { toast } = useToast();
   const router = useRouter();
 
   const handleDelete = async () => {
-    if (!confirm("Delete this post? This cannot be undone.")) {
-      return;
-    }
-
     const result = await deletePost(postId);
 
     if (result.ok) {
       toast({
         variant: "success",
         label: "Post deleted",
-        title: "The article was removed.",
+        title: postTitle,
       });
       router.refresh();
       return;
@@ -34,15 +37,23 @@ export default function DeletePostButton({ postId }: { postId: string }) {
   };
 
   return (
-    <form action={handleDelete}>
-      <button
-        type="submit"
-        aria-label="Delete post"
-        title="Delete post"
-        className="btn btn-icon hover:text-danger"
-      >
-        <Trash size={18} aria-hidden="true" />
-      </button>
-    </form>
+    <AlertDialog
+      danger
+      title="Delete this post?"
+      description={`"${postTitle}" is removed from the blog and the admin. This cannot be undone.`}
+      confirmLabel="Delete post"
+      cancelLabel="Keep post"
+      onConfirm={handleDelete}
+      trigger={
+        <button
+          type="button"
+          aria-label={`Delete ${postTitle}`}
+          title="Delete post"
+          className="btn btn-icon hover:text-danger"
+        >
+          <Trash size={18} aria-hidden="true" />
+        </button>
+      }
+    />
   );
 }

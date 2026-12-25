@@ -124,7 +124,9 @@
     text-wrap: balance;
   }
 
-  p {
+  p,
+  li,
+  dd {
     text-wrap: pretty;
   }
 
@@ -267,6 +269,13 @@
     color: var(--danger);
   }
 
+  .btn-danger-solid {
+    border-color: transparent;
+    background-color: var(--danger);
+    color: var(--on-brand);
+    font-weight: 600;
+  }
+
   @media (hover: hover) {
     .btn:not(:disabled):hover {
       border-color: var(--control);
@@ -307,7 +316,8 @@
     opacity: 1;
   }
 
-  .field:focus-visible {
+  .field:focus-visible,
+  .field:focus-within {
     border-color: var(--brand);
     outline-width: 2px;
     outline-offset: 0;
@@ -705,7 +715,12 @@
 
 .ProseMirror {
   min-height: 320px;
-  outline: none;
+}
+
+.ProseMirror:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: -2px;
+  border-radius: 0 0 12px 12px;
 }
 
 .ProseMirror p.is-editor-empty:first-child::before {

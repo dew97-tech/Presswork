@@ -6,6 +6,7 @@ import {
   savePrompt,
   type PromptActionResult,
 } from "@/app/lib/prompt-actions";
+import { AlertDialog } from "@/components/ui/dialog";
 import { useToast } from "@/components/ui/toast";
 import {
   ArrowCounterClockwise,
@@ -179,14 +180,6 @@ export default function PromptEditor({ prompts }: { prompts: PromptEntry[] }) {
   };
 
   const handleRestoreDefault = () => {
-    if (
-      !window.confirm(
-        "Restore the built-in default for this prompt? The current text is kept in history.",
-      )
-    ) {
-      return;
-    }
-
     startRestore(async () => {
       const result = await restorePromptDefault(activeKey);
       applyResult(result, "Built-in default restored");
@@ -316,15 +309,23 @@ export default function PromptEditor({ prompts }: { prompts: PromptEntry[] }) {
             <span>Save prompt</span>
           </button>
 
-          <button
-            type="button"
-            onClick={handleRestoreDefault}
-            disabled={isRestoring}
-            className={secondaryButtonClassName}
-          >
-            <ArrowCounterClockwise size={14} aria-hidden="true" />
-            <span>Restore default</span>
-          </button>
+          <AlertDialog
+            title={`Restore the default ${active.label.toLowerCase()} prompt?`}
+            description="The built-in text replaces the current one. The current text stays in history."
+            confirmLabel="Restore default"
+            cancelLabel="Keep current"
+            onConfirm={handleRestoreDefault}
+            trigger={
+              <button
+                type="button"
+                disabled={isRestoring}
+                className={secondaryButtonClassName}
+              >
+                <ArrowCounterClockwise size={14} aria-hidden="true" />
+                <span>Restore default</span>
+              </button>
+            }
+          />
         </div>
 
         <details className="group border-t border-rule pt-4">

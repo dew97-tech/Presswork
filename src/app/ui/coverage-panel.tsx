@@ -13,6 +13,7 @@ import {
   type CoverageUrlCheck,
 } from "@/app/lib/google/coverage";
 import { extractBlogSlug } from "@/app/lib/google/feedback";
+import { cn } from "@/lib/utils";
 import { useToast } from "@/components/ui/toast";
 import {
   ArrowSquareOut,
@@ -280,38 +281,27 @@ export default function CoveragePanel({
               ? `Imported ${formatTimestamp(snapshot.importedAt)}`
               : "no coverage export imported"}
             {snapshot?.lastInspectedAt
-              ? ` · last inspected ${formatTimestamp(snapshot.lastInspectedAt)}`
+              ? `, last inspected ${formatTimestamp(snapshot.lastInspectedAt)}`
               : ""}
           </p>
         </div>
       </header>
 
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <div className="well">
-          <p className="meta">Affected pages</p>
-          <p className="title mt-1 text-2xl tabular-nums text-ink">
-            {summary.pages}
-          </p>
-        </div>
-        <div className="well">
-          <p className="meta">Open / fixing</p>
-          <p className="title mt-1 text-2xl tabular-nums text-warn">
-            {summary.open}
-          </p>
-        </div>
-        <div className="well">
-          <p className="meta">Intentional</p>
-          <p className="title mt-1 text-2xl tabular-nums text-ink-muted">
-            {summary.intentional}
-          </p>
-        </div>
-        <div className="well">
-          <p className="meta">Resolved</p>
-          <p className="title mt-1 text-2xl tabular-nums text-ok">
-            {summary.resolved}
-          </p>
-        </div>
-      </div>
+      <dl className="grid grid-cols-2 gap-x-6 gap-y-4 lg:grid-cols-4">
+        {[
+          { label: "Affected pages", value: summary.pages, tone: "text-ink" },
+          { label: "Open or fixing", value: summary.open, tone: "text-warn" },
+          { label: "Intentional", value: summary.intentional, tone: "text-ink-muted" },
+          { label: "Resolved", value: summary.resolved, tone: "text-ok" },
+        ].map((item) => (
+          <div key={item.label}>
+            <dt className="meta">{item.label}</dt>
+            <dd className={cn("title text-2xl tabular-nums", item.tone)}>
+              {item.value}
+            </dd>
+          </div>
+        ))}
+      </dl>
 
       <div className="space-y-3 border-t border-rule pt-5">
         <div>
@@ -394,7 +384,7 @@ export default function CoveragePanel({
         </div>
 
         {issues.length === 0 ? (
-          <p className="rounded border border-dashed border-rule px-4 py-6 text-center text-[0.9375rem] text-ink-muted">
+          <p className="well px-4 py-6 text-center text-[0.9375rem] text-ink-muted">
             Import the coverage export to see the issues reported by Google.
           </p>
         ) : (
@@ -607,7 +597,7 @@ export default function CoveragePanel({
             })}
           </ul>
         ) : (
-          <p className="rounded border border-dashed border-rule px-4 py-5 text-center text-[0.9375rem] text-ink-muted">
+          <p className="well px-4 py-5 text-center text-[0.9375rem] text-ink-muted">
             No URLs inspected yet. Paste the affected URLs from GSC above.
           </p>
         )}

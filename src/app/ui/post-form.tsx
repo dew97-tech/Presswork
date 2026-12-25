@@ -273,7 +273,7 @@ export default function PostForm({ post }: { post?: EditablePost }) {
                 onChange={handleTitleChange}
                 required
                 placeholder="What the post is about"
-                className="w-full border-b border-control bg-transparent pb-2 title text-2xl text-ink outline-none placeholder:text-ink-faint md:text-3xl"
+                className="w-full border-b border-control bg-transparent pb-2 title text-2xl text-ink outline-none placeholder:text-ink-faint focus-visible:border-brand focus-visible:shadow-[0_1px_0_var(--brand)] md:text-3xl"
               />
             </div>
 
@@ -282,7 +282,7 @@ export default function PostForm({ post }: { post?: EditablePost }) {
                 <label htmlFor="slug" className={fieldLabel}>
                   URL
                 </label>
-                <div className="field flex items-center gap-1">
+                <div className="field flex items-center gap-1 focus-within:outline-2 focus-within:outline-brand">
                   <span className="text-[0.9375rem] text-ink-faint">
                     /blog/
                   </span>

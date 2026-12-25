@@ -8,6 +8,7 @@ import {
 import { switchGoogleAccount, storeCurrentConnection, flagAdsGoogleAccount } from "@/app/lib/google/accounts-actions";
 import type { GoogleAccountSummary } from "@/app/lib/google/accounts";
 import PropertyPicker from "@/app/ui/property-picker";
+import { AlertDialog } from "@/components/ui/dialog";
 import { useToast } from "@/components/ui/toast";
 import { cn } from "@/lib/utils";
 import {
@@ -127,14 +128,6 @@ export default function GoogleConnectionCard({
   };
 
   const handleDisconnect = () => {
-    if (
-      !window.confirm(
-        "Disconnect the Google account? Stored tokens are revoked and deleted; the dashboard and keyword sync will need a new connection.",
-      )
-    ) {
-      return;
-    }
-
     startDisconnect(async () => {
       const result = await disconnectGoogleAccount();
       if (result.ok) {
@@ -243,13 +236,6 @@ export default function GoogleConnectionCard({
 
         <div className="flex items-center gap-2.5">
           <span
-            aria-hidden="true"
-            className={cn(
-              "h-2 w-2 rounded-full",
-              connected ? "bg-ok" : "bg-ink-faint",
-            )}
-          />
-          <span
             className={cn(
               "text-sm",
               connected ? "text-ok" : "text-ink-faint",
@@ -299,17 +285,30 @@ export default function GoogleConnectionCard({
               </button>
             )}
 
-            <button
-              type="button"
-              onClick={handleDisconnect}
-              disabled={isDisconnecting}
-              className={secondaryButtonClassName}
-            >
-              {isDisconnecting ? (
-                <CircleNotch size={14} className="animate-spin" aria-hidden="true" />
-              ) : null}
-              <span>Disconnect</span>
-            </button>
+            <AlertDialog
+              danger
+              title="Disconnect the Google account?"
+              description="The stored tokens are revoked and deleted. Search Console and keyword sync stop until you connect again."
+              confirmLabel="Disconnect account"
+              cancelLabel="Stay connected"
+              onConfirm={handleDisconnect}
+              trigger={
+                <button
+                  type="button"
+                  disabled={isDisconnecting}
+                  className={secondaryButtonClassName}
+                >
+                  {isDisconnecting ? (
+                    <CircleNotch
+                      size={14}
+                      className="animate-spin"
+                      aria-hidden="true"
+                    />
+                  ) : null}
+                  <span>Disconnect</span>
+                </button>
+              }
+            />
           </div>
 
           <p className="mt-2 text-[0.9375rem] text-ink-muted">

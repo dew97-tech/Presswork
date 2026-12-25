@@ -236,7 +236,7 @@ function KpiCard({
   deltaLabel: string | null;
 }) {
   return (
-    <div className="panel">
+    <div>
       <p className="meta">{label}</p>
       <p className="title mt-1 text-[2rem] tabular-nums">
         {value}
@@ -763,7 +763,7 @@ export default async function SearchConsolePage({
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+          <div className="panel grid grid-cols-2 gap-x-6 gap-y-5 lg:grid-cols-4">
             <KpiCard
               label="Clicks"
               value={numberFormat.format(totals?.clicks ?? 0)}

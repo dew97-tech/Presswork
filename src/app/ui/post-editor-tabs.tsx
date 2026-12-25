@@ -70,7 +70,7 @@ export default function PostEditorTabs({
                 </span>
               ) : null}
               {latest.errorCount > 0 && latest.warningCount > 0 ? (
-                <span className="text-ink-faint"> · </span>
+                <span className="text-ink-faint">, </span>
               ) : null}
               {latest.warningCount > 0 ? (
                 <span className="text-warn">

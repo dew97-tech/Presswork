@@ -10,6 +10,7 @@ import {
 } from "@/app/lib/google/feedback";
 import type { LastAnalysis } from "@/app/lib/settings";
 import { useToast } from "@/components/ui/toast";
+import MetricLine from "@/app/ui/metric-line";
 import { cn } from "@/lib/utils";
 import { CircleNotch, Sparkle } from "@phosphor-icons/react";
 import Link from "next/link";
@@ -39,7 +40,7 @@ function ReviewStatusBadge({ review }: { review: FeedbackReviewState }) {
     >
       {REVIEW_STATUS_LABELS[review.status] ?? review.status}
       {review.status === "completed" && review.errorCount > 0
-        ? ` · ${review.errorCount} errors`
+        ? `, ${review.errorCount} ${review.errorCount === 1 ? "error" : "errors"}`
         : ""}
     </span>
   );
@@ -293,16 +294,11 @@ export default function SearchAnalysisPanel({
                         ) : null}
                         {priority.queries.length > 0 ? (
                           <span className="text-sm text-ink-faint">
-                            queries: {priority.queries.join(", ")}
+                            Queries: {priority.queries.join(", ")}
                           </span>
                         ) : null}
                         {priority.metrics ? (
-                          <span className="text-sm text-ink-faint">
-                            {priority.metrics.clicks} clicks ·{" "}
-                            {priority.metrics.impressions} impressions ·{" "}
-                            {(priority.metrics.ctr * 100).toFixed(2)}% CTR ·
-                            position {priority.metrics.position.toFixed(1)}
-                          </span>
+                          <MetricLine metrics={priority.metrics} />
                         ) : null}
                       </div>
                     ) : null}
@@ -334,15 +330,13 @@ export default function SearchAnalysisPanel({
                     </p>
                     {win.queries.length > 0 ? (
                       <p className="mt-1 text-sm text-ink-faint">
-                        queries: {win.queries.join(", ")}
+                        Queries: {win.queries.join(", ")}
                       </p>
                     ) : null}
                     {win.metrics ? (
-                      <p className="mt-1 text-sm text-ink-faint">
-                        {win.metrics.clicks} clicks · {win.metrics.impressions}{" "}
-                        impressions · {(win.metrics.ctr * 100).toFixed(2)}% CTR ·
-                        position {win.metrics.position.toFixed(1)}
-                      </p>
+                      <div className="mt-1">
+                        <MetricLine metrics={win.metrics} />
+                      </div>
                     ) : null}
                     {renderReviewActions("quickWin", index, win)}
                   </li>
@@ -352,7 +346,7 @@ export default function SearchAnalysisPanel({
           ) : null}
         </div>
       ) : (
-        <p className="mt-5 rounded border border-dashed border-rule px-4 py-6 text-center text-[0.9375rem] text-ink-muted">
+        <p className="mt-5 well px-4 py-6 text-center text-[0.9375rem] text-ink-muted">
           No analysis yet for this dashboard. Run one to get priorities for the
           current range.
         </p>

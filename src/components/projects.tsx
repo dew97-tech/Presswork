@@ -65,7 +65,7 @@ export function Projects() {
             {project.outcomes?.map((outcome) => (
               <p
                 key={outcome.label}
-                className="mt-3 max-w-[58ch] text-ink-muted"
+                className="mt-3 max-w-[50ch] text-ink-muted"
               >
                 {outcome.detail}
               </p>

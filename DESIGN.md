@@ -52,7 +52,8 @@ Anek Latin for everything, Geist Mono for code and machine identifiers only. Hie
 
 - Public body text is 18px, admin body text is 15 to 16px, nothing is below 14px.
 - Sentence case everywhere. No uppercase labels, no monospace labels, no eyebrow line above a heading.
-- Text columns stop at about 65 characters.
+- Text columns stop at about 65 characters. In Anek that is `52ch` to `54ch`, because `ch` measures its wide zero.
+- No middle dots between facts. Space them apart, or use a comma.
 
 ---
 
@@ -76,6 +77,9 @@ Anek Latin for everything, Geist Mono for code and machine identifiers only. Hie
 | `.panel` `.well` | Panel, and a quiet block inside a panel |
 | `.segmented` | Filters and view switches. Uses `aria-pressed`, `aria-selected`, or `aria-current="true"` |
 | `.link` | Underlined accent link |
+| `Dialog` `AlertDialog` | From affectUI (MIT, `licenses/affectui.txt`), restyled with these tokens. Never use the browser's `confirm` or `prompt`. A confirmation names the object, and focus starts on the safe button |
+
+A row of figures is one panel, not a row of cards. Status is a colored word, without a dot.
 
 Shape: 6px controls, 12px panels, square data bars. Shadow (`shadow-float`) is only for things that float: menus, popovers, toasts.
 
@@ -85,7 +89,7 @@ Shape: 6px controls, 12px panels, square data bars. Shadow (`shadow-float`) is o
 
 - `CareerTimeline` reads `src/data/resume.ts` and places every role on one scale. The current role is `brand`, past roles are `ink`, a role before a promotion is `ink-faint`.
 - `ResultBars` draws a result only when it is a share of a real whole (`bar` in the case study data). Counts such as "4 modules" are written as a sentence.
-- `LineChart` gives each measure its own plot on a shared time axis. Two scales never share a plot.
+- `LineChart` gives each measure its own plot on a shared time axis. Two scales never share a plot. Pointing at it reads out the value.
 
 ---
 

@@ -1,3 +1,7 @@
+"use client";
+
+import { useState, type PointerEvent } from "react";
+
 export interface LineChartSeries {
   label: string;
   values: number[];
@@ -57,6 +61,14 @@ export default function LineChart({
   series: LineChartSeries[];
   className?: string;
 }) {
+  const [activeIndex, setActiveIndex] = useState<number | null>(null);
+
+  const handlePointerMove = (event: PointerEvent<HTMLDivElement>) => {
+    const box = event.currentTarget.getBoundingClientRect();
+    const share = Math.min(1, Math.max(0, (event.clientX - box.left) / box.width));
+    setActiveIndex(Math.round(share * (dates.length - 1)));
+  };
+
   if (dates.length === 0) {
     return (
       <p className="flex h-40 items-center justify-center rounded bg-soft text-ink-muted">
@@ -72,14 +84,23 @@ export default function LineChart({
 
   return (
     <figure className={className}>
-      <div className="space-y-5">
+      <div
+        className="touch-pan-y space-y-5"
+        onPointerMove={handlePointerMove}
+        onPointerDown={handlePointerMove}
+        onPointerLeave={() => setActiveIndex(null)}
+      >
         {series.map((entry, index) => {
           const max = Math.max(...entry.values, 1);
           return (
             <div key={entry.label}>
               <p className="flex items-baseline justify-between gap-4 text-[0.9375rem]">
                 <span className="font-medium">{entry.label}</span>
-                <span className="meta">Peak {formatNumber(max)}</span>
+                <span className="meta">
+                  {activeIndex === null
+                    ? `Peak ${formatNumber(max)}`
+                    : `${shortDate(dates[activeIndex])}: ${formatNumber(entry.values[activeIndex] ?? 0)}`}
+                </span>
               </p>
               <svg
                 viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
@@ -100,6 +121,17 @@ export default function LineChart({
                     vectorEffect="non-scaling-stroke"
                   />
                 ))}
+                {activeIndex !== null && dates.length > 1 ? (
+                  <line
+                    x1={(activeIndex / (dates.length - 1)) * WIDTH}
+                    x2={(activeIndex / (dates.length - 1)) * WIDTH}
+                    y1={PAD}
+                    y2={HEIGHT - PAD}
+                    stroke="var(--control)"
+                    strokeWidth={1}
+                    vectorEffect="non-scaling-stroke"
+                  />
+                ) : null}
                 <path
                   d={linePath(entry.values, max)}
                   fill="none"

@@ -134,7 +134,7 @@ export function CaseStudyPage({ data }: { data: CaseStudy }) {
               </h2>
               <div className="space-y-10 md:col-span-8">
                 {paragraphs.length > 0 ? (
-                  <div className="max-w-[62ch] space-y-4 text-xl leading-normal">
+                  <div className="max-w-[52ch] space-y-4 text-xl leading-normal">
                     {paragraphs.map((paragraph) => (
                       <p key={paragraph}>{paragraph}</p>
                     ))}
@@ -144,7 +144,7 @@ export function CaseStudyPage({ data }: { data: CaseStudy }) {
                 {section.workstreams?.map((workstream) => (
                   <div key={workstream.title}>
                     <h3 className="text-xl font-semibold">{workstream.title}</h3>
-                    <ul className="mt-3 max-w-[66ch] list-disc space-y-3 pl-5 text-ink-muted marker:text-ink-faint">
+                    <ul className="mt-3 max-w-[54ch] list-disc space-y-3 pl-5 text-ink-muted marker:text-ink-faint">
                       {workstream.items.map((item) => (
                         <li key={item}>{item}</li>
                       ))}

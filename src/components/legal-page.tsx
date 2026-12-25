@@ -32,7 +32,7 @@ export function LegalPage({
             className="grid gap-x-10 gap-y-3 md:grid-cols-12"
           >
             <h2 className="title text-2xl md:col-span-4">{section.heading}</h2>
-            <div className="max-w-[66ch] space-y-4 md:col-span-8">
+            <div className="max-w-[54ch] space-y-4 md:col-span-8">
               {section.paragraphs.map((paragraph) => (
                 <p key={paragraph}>{paragraph}</p>
               ))}

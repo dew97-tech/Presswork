@@ -63,7 +63,7 @@ export default function PostList({
                 </Link>
               </h2>
               {post.description ? (
-                <p className="mt-2 line-clamp-2 max-w-[62ch] text-ink-muted">
+                <p className="mt-2 line-clamp-2 max-w-[52ch] text-ink-muted">
                   {post.description}
                 </p>
               ) : null}

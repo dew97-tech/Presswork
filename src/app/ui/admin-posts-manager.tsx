@@ -235,7 +235,7 @@ export default function AdminPostsManager({
                   >
                     Edit
                   </Link>
-                  <DeletePostButton postId={post.id} />
+                  <DeletePostButton postId={post.id} postTitle={post.title} />
                 </div>
               </li>
             ))}

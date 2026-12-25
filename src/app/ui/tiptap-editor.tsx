@@ -35,6 +35,7 @@ import {
   TextStrikethrough,
   Trash,
 } from "@phosphor-icons/react";
+import { Dialog } from "@/components/ui/dialog";
 import { useState } from "react";
 
 const lowlight = createLowlight(common);
@@ -78,6 +79,8 @@ interface TiptapEditorProps {
 
 export default function TiptapEditor({ content, onChange }: TiptapEditorProps) {
   const [activeTab, setActiveTab] = useState<"write" | "preview">("write");
+  const [linkOpen, setLinkOpen] = useState(false);
+  const [linkUrl, setLinkUrl] = useState("");
   const [showTableMenu, setShowTableMenu] = useState(false);
 
   const editor = useEditor({
@@ -119,7 +122,7 @@ export default function TiptapEditor({ content, onChange }: TiptapEditorProps) {
     },
     editorProps: {
       attributes: {
-        class: "prose min-h-[450px] p-4 focus:outline-none md:p-6",
+        class: "prose min-h-[450px] p-4 md:p-6",
       },
     },
   });
@@ -128,19 +131,23 @@ export default function TiptapEditor({ content, onChange }: TiptapEditorProps) {
     return null;
   }
 
-  const addLink = () => {
-    const previousUrl = editor.getAttributes("link").href;
-    const url = window.prompt("Link URL", previousUrl || "");
+  const openLinkDialog = () => {
+    setLinkUrl(editor.getAttributes("link").href ?? "");
+    setLinkOpen(true);
+  };
 
-    if (url === null) {
+  const removeLink = () => {
+    setLinkOpen(false);
+    editor.chain().focus().extendMarkRange("link").unsetLink().run();
+  };
+
+  const saveLink = () => {
+    const url = linkUrl.trim();
+    if (!url) {
+      removeLink();
       return;
     }
-
-    if (url === "") {
-      editor.chain().focus().extendMarkRange("link").unsetLink().run();
-      return;
-    }
-
+    setLinkOpen(false);
     editor.chain().focus().extendMarkRange("link").setLink({ href: url }).run();
   };
 
@@ -154,6 +161,43 @@ export default function TiptapEditor({ content, onChange }: TiptapEditorProps) {
 
   return (
     <div className="rounded-lg bg-panel">
+      <Dialog
+        open={linkOpen}
+        onOpenChange={setLinkOpen}
+        size="sm"
+        title={editor.isActive("link") ? "Edit link" : "Add link"}
+        footer={
+          <>
+            {editor.isActive("link") ? (
+              <button type="button" className="btn btn-danger" onClick={removeLink}>
+                Remove link
+              </button>
+            ) : null}
+            <button type="button" className="btn btn-primary" onClick={saveLink}>
+              Save link
+            </button>
+          </>
+        }
+      >
+        <label htmlFor="editor-link-url" className="label">
+          Link URL
+        </label>
+        <input
+          id="editor-link-url"
+          type="url"
+          value={linkUrl}
+          onChange={(event) => setLinkUrl(event.target.value)}
+          onKeyDown={(event) => {
+            if (event.key !== "Enter") return;
+            // The editor sits inside the post form, so Enter must not submit it.
+            event.preventDefault();
+            saveLink();
+          }}
+          placeholder="https://example.com/page"
+          spellCheck={false}
+          className="field mt-1.5"
+        />
+      </Dialog>
       <div className="flex items-center justify-between border-b border-rule px-3 py-2">
         <div className="segmented">
           <button
@@ -402,7 +446,7 @@ export default function TiptapEditor({ content, onChange }: TiptapEditorProps) {
             </div>
 
             <div className="flex items-center gap-0.5 border-r border-rule px-1">
-              <ToolbarButton onClick={addLink} isActive={editor.isActive("link")} title="Link">
+              <ToolbarButton onClick={openLinkDialog} isActive={editor.isActive("link")} title="Link">
                 <LinkSimple size={16} aria-hidden="true" />
               </ToolbarButton>
             </div>
