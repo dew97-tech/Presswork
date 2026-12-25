@@ -1,0 +1,135 @@
+<p>In December 2026, a single Patch Tuesday contained more than 1,500 fixes. No team can treat them all as urgent. The CISA KEV catalog answers a better question than "how severe is this?": is someone using it in real attacks right now? This guide shows how to combine that signal with your own inventory, with a script small enough to read in two minutes.</p>
+<div class="highlight-box"><strong>The simple rule</strong><p>A vulnerability that is exploited, present in your systems, and reachable by an attacker goes first. A high CVSS score alone does not.</p></div>
+<h2>What is the CISA KEV catalog?</h2>
+<p>The Known Exploited Vulnerabilities catalog is a public list maintained by CISA, the US cybersecurity agency. A vulnerability is added when there is evidence of active exploitation. Each entry includes the CVE number, vendor, product, date added, required action, and a due date for US federal agencies.</p>
+<p>The due date is useful even if you are not a federal agency. It shows how urgent the entry was judged to be. The Fortinet flaw CVE-2026-147577 was added on December 10, 2026 and was due on December 13. A three-day limit is a very different message from a three-week limit.</p>
+<p>CISA publishes the same data as a web page, a CSV file, and a JSON feed, so you do not need to copy anything by hand.</p>
+<h2>Why is a CVSS score not enough?</h2>
+<p>CVSS describes how bad a vulnerability could be in general. It does not know whether attackers use it, whether you run the product, or whether anyone can reach it. Many vulnerabilities have critical scores, so sorting by score alone gives you a long list with no clear start.</p>
+<div class="table-wrapper"><table class="comparison-table">
+<thead>
+<tr>
+<th>Signal</th>
+<th>Question it answers</th>
+<th>What it misses</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>CVSS base score</td>
+<td>How severe could it be?</td>
+<td>Real attacks, your environment</td>
+</tr>
+<tr>
+<td>KEV entry</td>
+<td>Is it being exploited?</td>
+<td>New attacks not confirmed yet</td>
+</tr>
+<tr>
+<td>Asset inventory</td>
+<td>Do we run it?</td>
+<td>Severity</td>
+</tr>
+<tr>
+<td>Exposure</td>
+<td>Can an attacker reach it?</td>
+<td>Insider and chained attacks</td>
+</tr>
+</tbody></table></div>
+<p>No single row is sufficient. A KEV entry for a product you do not own is not work. A medium-severity flaw on an exposed login page, with confirmed attacks, may be today's most important task.</p>
+<h2>How do you match KEV to your inventory?</h2>
+<p>Download the JSON feed, compare vendor and product names with a list of what you run, and sort by due date. The script below needs no packages and works with Node.js 22 or later. Start with a small inventory of internet-facing products, because a short correct list is better than a complete one that nobody maintains.</p>
+<p>Create <code>inventory.json</code>:</p>
+<pre class="code-snippet"><code>[
+  { "vendor": "fortinet", "product": "fortimanager",
+    "owner": "network", "exposed": true },
+  { "vendor": "microsoft", "product": "windows",
+    "owner": "platform", "exposed": false }
+]
+</code></pre>
+<p>Then create <code>kev-check.mjs</code>:</p>
+<pre class="code-snippet"><code>import { readFile } from "node:fs/promises";
+
+const FEED = "https://www.cisa.gov/sites/default/files/feeds/" +
+  "known_exploited_vulnerabilities.json";
+const source = process.argv[2] ?? FEED;
+const days = Number(process.argv[3] ?? 30);
+
+const load = async (from) =&gt; {
+  if (!from.startsWith("https://")) {
+    return JSON.parse(await readFile(from, "utf8"));
+  }
+  const res = await fetch(from, { signal: AbortSignal.timeout(20000) });
+  if (!res.ok) throw new Error(`Feed returned ${res.status}`);
+  return res.json();
+};
+
+const inventory = JSON.parse(await readFile("inventory.json", "utf8"));
+const { vulnerabilities } = await load(source);
+if (!Array.isArray(vulnerabilities) || vulnerabilities.length === 0) {
+  throw new Error("Feed is empty or has an unexpected format");
+}
+
+const since = Date.now() - days * 86400000;
+const has = (text, part) =&gt; text.toLowerCase().includes(part);
+
+const hits = vulnerabilities
+  .filter((v) =&gt; Date.parse(v.dateAdded) &gt;= since)
+  .flatMap((v) =&gt;
+    inventory
+      .filter((a) =&gt; has(v.vendorProject, a.vendor) &amp;&amp;
+                     has(v.product, a.product))
+      .map((a) =&gt; ({
+        cve: v.cveID,
+        product: v.product,
+        due: v.dueDate,
+        owner: a.owner,
+        exposed: a.exposed,
+        ransomware: v.knownRansomwareCampaignUse === "Known",
+      })))
+  .sort((a, b) =&gt; b.exposed - a.exposed || a.due.localeCompare(b.due));
+
+console.table(hits);
+process.exitCode = hits.length &gt; 0 ? 2 : 0;
+</code></pre>
+<p>Run it with <code>node kev-check.mjs</code>. You can also pass a downloaded file and a number of days, such as <code>node kev-check.mjs feed.json 14</code>. Exit code 2 means that matches were found, so a scheduled job can open a ticket or send a message. Exit code 1 means that the script itself failed.</p>
+<h2>Why does the script stop on an empty feed?</h2>
+<p>Because silence must never look like safety. If the feed changes format, returns an error page, or is blocked by a proxy, a careless script finds zero matches and reports success. That is the worst possible result: the check is broken and everybody believes that it passed.</p>
+<p>Apply the same idea to the scheduled job. Send a short message when the check runs with no matches, or monitor the time of the last successful run. A job that stopped three months ago is also silent.</p>
+<p>The other weak point is naming. The match is a simple text search, so "Windows" may match several entries that do not apply to your version. The script reduces hundreds of entries to a few candidates. A person still confirms the affected version in the vendor advisory.</p>
+<h2>How do you turn matches into deadlines?</h2>
+<p>Agree on the rules before an emergency, and write them down. The table below is a starting point, not an official standard. Adjust the times to what your team can really do, because a deadline that is always missed stops meaning anything.</p>
+<div class="table-wrapper"><table class="comparison-table">
+<thead>
+<tr>
+<th>Situation</th>
+<th>Suggested response</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>In KEV, exposed to the internet</td>
+<td>Restrict access today, patch within 24 to 72 hours</td>
+</tr>
+<tr>
+<td>In KEV, internal only</td>
+<td>Patch within one week</td>
+</tr>
+<tr>
+<td>Not in KEV, critical, exposed</td>
+<td>Next available change window</td>
+</tr>
+<tr>
+<td>Not in KEV, not exposed</td>
+<td>Normal monthly cycle</td>
+</tr>
+</tbody></table></div>
+<p>Separate two clocks: the time to reduce exposure and the time to patch. Closing a management port may take ten minutes, while an upgrade needs testing. Recording both encourages people to do the fast step first.</p>
+<div class="pro-tip"><p>For every KEV match that was exposed before the patch, add a second task: check for compromise. A patch stops new attacks, but it does not remove an attacker who is already inside.</p></div>
+<h2>What does KEV not cover?</h2>
+<p>KEV is a list of confirmed exploitation, so it is always a little late. A vulnerability can be used in attacks before it is added, and some attacks are never reported publicly. Absence from the catalog does not mean that a flaw is safe. Vendor advisories and your own logs are still necessary.</p>
+<p>It also works better for products than for application libraries. For npm, Composer, or Python dependencies, use a dependency scanner alongside it. React and Next.js projects, for example, had a <a href="/blog/react-server-components-rce-check">critical server-side flaw</a> in November. Malicious packages are a separate problem again, covered in the <a href="/blog/npm-supply-chain-attack-checklist">npm supply chain attack checklist</a>.</p>
+<h2>Frequently asked questions</h2>
+<h3>How often should the check run?</h3>
+<p>Once a day is a sensible default, because entries can have due dates only a few days away. A weekly check could find an item after its deadline has passed. The feed is a single small file, so a daily request is cheap for you and for the publisher.</p>
+<h3>Do private companies have to follow KEV due dates?</h3>
+<p>The due dates are binding for US federal civilian agencies. Other organizations can use them as guidance, although a contract, regulator, or insurance policy may refer to them. Check your own obligations. As a practical signal of urgency, the dates are useful to everyone.</p>
+<p>Reference: the <a href="https://www.cisa.gov/known-exploited-vulnerabilities-catalog">CISA Known Exploited Vulnerabilities catalog</a>.</p>

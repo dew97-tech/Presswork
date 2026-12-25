@@ -1,0 +1,141 @@
+<p>A feature that costs one cent per request feels free in a demo. At 200,000 requests a month, it is $2,000. The good news is that LLM API cost is easy to predict if you know four numbers, and the biggest saving often comes from changing the order of your prompt. This guide gives the formula, a small calculator, and a complete worked example.</p>
+<div class="highlight-box"><strong>Result of the example</strong><p>The same workload costs $3,520 per month without caching and $1,384 with a 95% cache hit rate. No change in model and no change in output.</p></div>
+<h2>How is the cost calculated?</h2>
+<p>You pay for input tokens and output tokens at different prices, usually quoted per million tokens. Input is everything you send: instructions, documents, conversation history, and tool definitions. Output is everything the model generates. Output tokens normally cost several times more than input tokens.</p>
+<pre class="code-snippet"><code>cost = requests × (input_tokens  × input_price
+                 + output_tokens × output_price) / 1,000,000
+</code></pre>
+<p>A token is a piece of text, often shorter than a word. Do not estimate tokens from word counts for a real budget. Every provider's response includes a usage section with exact numbers, so send fifty realistic requests and take the average.</p>
+<h2>What does a real workload cost?</h2>
+<p>Take a support assistant with 200,000 requests a month. Each request has a fixed 6,000-token prefix with instructions and product documentation, 800 tokens that change, and 400 tokens of output. The prices below are Anthropic's published prices in December 2026, used here as an example because the cache prices are listed clearly.</p>
+<div class="table-wrapper"><table class="comparison-table">
+<thead>
+<tr>
+<th>Model</th>
+<th>Input / output per million</th>
+<th>Monthly cost</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Claude Haiku 5.5 (prompts up to 100K)</td>
+<td>$0.10 / $0.50</td>
+<td>$176</td>
+</tr>
+<tr>
+<td>Claude Sonnet 5.6</td>
+<td>$2 / $10</td>
+<td>$3,520</td>
+</tr>
+<tr>
+<td>Claude Opus 5.6</td>
+<td>$4 / $20</td>
+<td>$7,040</td>
+</tr>
+</tbody></table></div>
+<p>The spread between the cheapest and the most expensive row is 40 times. That does not make the cheapest model the right one. It does show why you should test the small model first, and move up only for the requests where it fails.</p>
+<p>Look at where the money goes in the middle row: $2,720 is input and $800 is output. Most of that input is the same 6,000 tokens, sent 200,000 times.</p>
+<h2>How much does prompt caching save?</h2>
+<p>Prompt caching stores the unchanged beginning of a prompt, so later requests pay a much lower price for it. With the Sonnet 5.6 prices, a five-minute cache write costs $2.50 per million tokens and a cache read costs $0.10, compared with $2 for normal input. Reads are 20 times cheaper than normal input.</p>
+<p>With a hit rate of 95%, the month looks like this:</p>
+<div class="table-wrapper"><table class="comparison-table">
+<thead>
+<tr>
+<th>Part</th>
+<th>Tokens</th>
+<th>Cost</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Cache reads</td>
+<td>1,140 million</td>
+<td>$114</td>
+</tr>
+<tr>
+<td>Cache writes</td>
+<td>60 million</td>
+<td>$150</td>
+</tr>
+<tr>
+<td>Changing input</td>
+<td>160 million</td>
+<td>$320</td>
+</tr>
+<tr>
+<td>Output</td>
+<td>80 million</td>
+<td>$800</td>
+</tr>
+<tr>
+<td><strong>Total</strong></td>
+<td></td>
+<td><strong>$1,384</strong></td>
+</tr>
+</tbody></table></div>
+<p>That is a saving of about 61%. Notice that a cache write costs <em>more</em> than normal input. If your traffic is so low that the cache expires between requests, you pay the higher write price every time and caching makes the bill larger.</p>
+<h2>Why is my cache hit rate low?</h2>
+<p>The most common reason is something that changes near the start of the prompt. Caching works on a prefix, so everything after the first difference is new. One timestamp in the first line can destroy the cache for the whole prompt.</p>
+<pre class="code-snippet"><code>// Bad: the first line changes on every request.
+const prompt = [
+  `Current time: ${new Date().toISOString()}`,
+  INSTRUCTIONS,
+  PRODUCT_DOCS,
+  question,
+];
+
+// Good: stable parts first, changing parts last.
+const prompt = [
+  INSTRUCTIONS,
+  PRODUCT_DOCS,
+  `Current time: ${new Date().toISOString()}`,
+  question,
+];
+</code></pre>
+<p>Other causes are user names in the instructions, tools listed in a different order, and JSON with an unstable key order. Record the cache read and write numbers from each response. If reads stay at zero after the second identical request, compare the two prompts byte by byte.</p>
+<h2>How do you calculate it in code?</h2>
+<p>Put the calculation in a function, so that you can test different ideas before you build them. Prices belong in configuration, because they change. This version covers caching and a batch discount:</p>
+<pre class="code-snippet"><code>export function monthlyCost({
+  requests, prefix, dynamic, output,
+  price, hitRate = null, batch = false,
+}) {
+  const perMillion = (tokens, usd) =&gt; (tokens / 1e6) * usd;
+
+  const prefixCost = hitRate === null
+    ? perMillion(requests * prefix, price.input)
+    : perMillion(requests * prefix * hitRate, price.cacheRead) +
+      perMillion(requests * prefix * (1 - hitRate), price.cacheWrite);
+
+  const total = prefixCost +
+    perMillion(requests * dynamic, price.input) +
+    perMillion(requests * output, price.output);
+
+  return Math.round(total * (batch ? 0.5 : 1) * 100) / 100;
+}
+
+const sonnet = { input: 2, output: 10, cacheRead: 0.1, cacheWrite: 2.5 };
+const load = { requests: 200_000, prefix: 6000, dynamic: 800, output: 400 };
+
+console.log(monthlyCost({ ...load, price: sonnet }));                // 3520
+console.log(monthlyCost({ ...load, price: sonnet, hitRate: 0.95 })); // 1384
+console.log(monthlyCost({ ...load, price: sonnet, batch: true }));   // 1760
+</code></pre>
+<p>The batch flag assumes a 50% discount, which is the published discount for Anthropic's Batch API. Batch processing suits work that nobody is waiting for, such as nightly classification. It does not suit a chat window.</p>
+<h2>What do estimates usually forget?</h2>
+<p>Estimates usually forget everything except the first successful request. Add these before you show a number to anyone:</p>
+<ul>
+<li><strong>Retries.</strong> A failed validation followed by a second attempt doubles the cost of that request.</li>
+<li><strong>Conversation history.</strong> If you resend the full chat each time, the tenth message includes the previous nine.</li>
+<li><strong>Agent loops.</strong> One user action can create twenty model calls.</li>
+<li><strong>Tool results.</strong> A large search result becomes input for every later step.</li>
+<li><strong>Development and testing.</strong> An evaluation run on each pull request is real traffic.</li>
+</ul>
+<p>Conversation history deserves special care, because the total grows much faster than the number of messages. Summarize older messages, or limit how many you send.</p>
+<div class="pro-tip"><p>Track cost for each successful result, not for each request. If a cheap model succeeds half of the time and the rest goes to a person, the API price is the smallest part of the cost.</p></div>
+<h2>How do you prevent a surprise bill?</h2>
+<p>Set limits in your code and at the provider. Use a maximum number of output tokens for each request, a daily limit for each user, and a maximum number of steps for each agent task. Then set a provider-level spending limit as the final barrier, with an alert at half of it.</p>
+<p>Record the model, feature name, input, output, and cached tokens for every call. When the bill rises, those five fields tell you which feature did it. Without them, you have one large number and no explanation. Model changes also affect these numbers, so check them after each update in the <a href="/blog/ai-news-developers-december-2026">monthly AI news roundup</a>.</p>
+<h2>Frequently asked questions</h2>
+<h3>Is a shorter prompt always cheaper?</h3>
+<p>It costs less for each request, but it can cost more overall. If removing an example causes more failed answers, retries can cost more than the tokens you saved. Measure the cost for each successful result. With caching, a long and stable prefix can also be surprisingly cheap to keep.</p>
+<h3>Should I host an open model to save money?</h3>
+<p>It depends on steady volume and on the work of running it. A rented GPU costs money while it is idle, and somebody must handle updates, monitoring, and capacity. Compare the full monthly cost with your measured API cost. Privacy or location requirements can justify it even when the price does not.</p>
+<p>Reference: <a href="https://platform.claude.com/docs/en/about-claude/pricing">Anthropic's pricing documentation</a>. Prices change, so check the current page before you plan a budget.</p>

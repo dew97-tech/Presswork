@@ -1,0 +1,130 @@
+<p>Node.js 26 LTS became the version to plan for on October 28, 2026, and it is the last one under the old release model. For most applications, the move is a day of testing and not a rewrite. The problems come from old dependencies that use removed internals, and from network code that behaves slightly differently. Here is how to find both before your users do.</p>
+<div class="highlight-box"><strong>Plan</strong><p>Search for removed APIs, run your tests on Node.js 26 next to your current version, test HTTP calls against real services, and then change the production image.</p></div>
+<h2>When should you upgrade?</h2>
+<p>Start now if you run Node.js 24 or older. Node.js 26 was released on May 5, 2026 and entered Active LTS on October 28. Maintenance starts on October 20, 2027, and support ends on April 30, 2029. An upgrade in the first half of 2027 gives you the longest period of calm.</p>
+<div class="table-wrapper"><table class="comparison-table">
+<thead>
+<tr>
+<th>Milestone</th>
+<th>Date</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>First release</td>
+<td>May 5, 2026</td>
+</tr>
+<tr>
+<td>Active LTS</td>
+<td>October 28, 2026</td>
+</tr>
+<tr>
+<td>Maintenance</td>
+<td>October 20, 2027</td>
+</tr>
+<tr>
+<td>End of life</td>
+<td>April 30, 2029</td>
+</tr>
+</tbody></table></div>
+<p>Security updates are the reason not to wait for long. Version 26.15.0, released on December 9, included a group of security fixes with changes to HTTP/2 and TLS. A runtime that no longer receives such fixes becomes a problem even if your own code never changes.</p>
+<h2>What is the new release schedule?</h2>
+<p>Starting with Node.js 27, the project moves to one major release each year, and every major release becomes LTS. The old rule, where even numbers became LTS and odd numbers did not, ends with version 26. New versions are planned for April, with the LTS phase starting in October.</p>
+<p>This makes planning simpler. You can put one runtime upgrade in the calendar each year, or skip a version on purpose, without checking whether a number is even. It also means that "never use odd versions" is outdated advice from Node.js 27 onward. Search your internal documentation and CI rules for that sentence.</p>
+<h2>Which removed APIs should you look for?</h2>
+<p>Search your code and your dependencies for these names. Direct use in application code is rare, but older packages may still depend on them, and the error appears only when that code is loaded.</p>
+<div class="table-wrapper"><table class="comparison-table">
+<thead>
+<tr>
+<th>Removed or deprecated</th>
+<th>Use instead</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>_stream_readable</code>, <code>_stream_writable</code>, and similar</td>
+<td><code>node:stream</code></td>
+</tr>
+<tr>
+<td><code>http.Server.prototype.writeHeader()</code></td>
+<td><code>writeHead()</code></td>
+</tr>
+<tr>
+<td><code>--experimental-transform-types</code></td>
+<td>A build step</td>
+</tr>
+<tr>
+<td><code>module.register()</code> (deprecated)</td>
+<td><code>module.registerHooks()</code></td>
+</tr>
+</tbody></table></div>
+<pre class="code-snippet"><code>grep -rnE "require\(['\"]_stream_|from ['\"]_stream_" \
+  src node_modules --include='*.js' --include='*.cjs' \
+  --include='*.mjs' -l
+
+grep -rn "transform-types" package.json Dockerfile .github
+</code></pre>
+<p>If a result is inside <code>node_modules</code>, find out who installed it:</p>
+<pre class="code-snippet"><code>npm explain &lt;package-name&gt;
+</code></pre>
+<p>Update the parent package. Editing files inside <code>node_modules</code> works until the next installation and then disappears.</p>
+<p>Run your tests with deprecation warnings turned into errors at least once. The stack trace shows which package is responsible:</p>
+<pre class="code-snippet"><code>node --throw-deprecation ./node_modules/.bin/vitest run
+</code></pre>
+<h2>How does the Temporal API help?</h2>
+<p>Temporal is a modern date and time API, and it is available by default in Node.js 26. It fixes problems that <code>Date</code> has had for decades: months that start at zero, objects that change unexpectedly, and no real support for time zones. It has separate types for a date, a time, and an exact moment.</p>
+<pre class="code-snippet"><code>// A calendar date, with no time zone involved
+const invoice = Temporal.PlainDate.from("2027-01-31");
+const due = invoice.add({ months: 1 });
+console.log(due.toString()); // 2027-02-28
+
+// The same mistake with Date
+const d = new Date(2027, 0, 31);
+d.setMonth(d.getMonth() + 1);
+console.log(d.getMonth()); // 2, which is March
+</code></pre>
+<p>The <code>Date</code> version moves to March because February 31 does not exist. <code>Temporal</code> keeps the last valid day by default. For billing code, that difference is worth real money.</p>
+<p>For meetings and reminders, store the time zone name and not only an offset:</p>
+<pre class="code-snippet"><code>const meeting = Temporal.ZonedDateTime.from(
+  "2027-03-10T09:00[Asia/Dhaka]");
+console.log(meeting.withTimeZone("Europe/London").toString());
+</code></pre>
+<p>Introduce it in new code first. Many libraries and database drivers still expect <code>Date</code>, so convert at the edges and do not replace everything in one large change. If the code also runs in browsers, check support there.</p>
+<h2>What should you test in network code?</h2>
+<p>Test every kind of outgoing request that your application makes, because the built-in <code>fetch</code> now uses Undici 8. Simple JSON calls rarely cause trouble. Pay attention to streaming, file uploads, proxies, custom agents, timeouts, and services with old TLS settings.</p>
+<p>A short check against your real services finds more than mocked unit tests, because a mock never opens a connection:</p>
+<pre class="code-snippet"><code>const targets = [
+  "https://api.example.com/health",
+  "https://files.example.com/health",
+];
+
+for (const url of targets) {
+  const started = performance.now();
+  try {
+    const res = await fetch(url, { signal: AbortSignal.timeout(5000) });
+    await res.arrayBuffer();
+    const ms = Math.round(performance.now() - started);
+    console.log(url, res.status, `${ms} ms`);
+  } catch (error) {
+    console.error(url, error.name, error.cause?.code ?? error.message);
+    process.exitCode = 1;
+  }
+}
+</code></pre>
+<p>The <code>error.cause</code> part is important. A failed <code>fetch</code> often says only "fetch failed", while the cause contains the useful code, such as a certificate or DNS problem. If you install the <code>undici</code> package yourself, do not mix its classes with the built-in <code>fetch</code> unless the versions match.</p>
+<h2>How do you roll it out?</h2>
+<p>Change CI first, then staging, then a small part of production. Keep both versions in CI until the new one has been stable in production for a while, so that you can return without surprises.</p>
+<ol>
+<li>Add Node.js 26 to the CI matrix next to your current version.</li>
+<li>Rebuild native packages with a clean <code>npm ci</code>. Do not copy <code>node_modules</code> between versions.</li>
+<li>Update the version everywhere: Dockerfile, <code>.nvmrc</code>, <code>engines</code>, and hosting settings.</li>
+<li>Install package managers explicitly if you used Corepack, because it is no longer included since Node.js 25.</li>
+<li>Deploy to a small share of traffic, and compare memory, latency, and error rates.</li>
+</ol>
+<p>Step 3 causes many strange bugs. If the build uses one version and the server uses another, a native module can fail only in production. Print <code>process.version</code> when the application starts, and you will always know what is really running.</p>
+<div class="pro-tip"><p>Use a specific version in your Dockerfile, such as <code>node:26.15.1</code>, and let an update bot raise it. A tag like <code>node:lts</code> can change the major version on an ordinary Tuesday.</p></div>
+<p>A new Node.js image can also change the included npm version. Read <a href="/blog/npm-v12-install-scripts">npm v12 install scripts</a> before you update, because blocked scripts can look like a Node.js problem.</p>
+<h2>Frequently asked questions</h2>
+<h3>Can I go directly from Node.js 22 to 26?</h3>
+<p>Yes, you do not have to deploy version 24 in between. Read the breaking changes for 23, 24, 25, and 26, because all of them apply to you. If the tests fail in confusing ways, run them once on Node.js 24 to see which step caused the problem.</p>
+<h3>Should I wait for Node.js 27?</h3>
+<p>No. Version 27 is planned for April 2027 and should enter LTS in October 2027. Node.js 26 is supported now and until April 2029. Moving to 26 also makes the later step smaller, since the difference between two neighboring versions is easier to test.</p>
+<p>Reference: the <a href="https://nodejs.org/en/blog/release/v26.0.0">Node.js 26 release notes</a> and the <a href="https://nodejs.org/en/blog/announcements/evolving-the-nodejs-release-schedule">new release schedule</a>.</p>

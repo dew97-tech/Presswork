@@ -1,0 +1,107 @@
+<p>A long-lived npm token in CI is a password that never sleeps. Anyone who steals it can publish as you until you notice. With npm trusted publishing, there is no token to steal: GitHub Actions proves its identity for one job, and npm issues a short-lived credential. This guide gives a working setup, the approval step that covers its main weakness, and a debugging order for failed releases.</p>
+<div class="highlight-box"><strong>Requirements</strong><p>npm 11.5.1 or later, Node.js 22.14.0 or later, a GitHub-hosted runner, the <code>id-token: write</code> permission, and a workflow filename that exactly matches the one saved on npmjs.com.</p></div>
+<h2>How does trusted publishing work?</h2>
+<p>GitHub creates a signed identity token that describes the running job: the repository, the workflow file, and optionally the environment. The npm registry checks the signature and compares those details with the configuration for your package. If they match, npm allows that job to publish. No secret is stored in the repository.</p>
+<p>The technology behind this exchange is OpenID Connect, usually shortened to OIDC, so you will also see this feature called npm OIDC publishing. The practical result is a change in what an attacker needs. With a classic token, reading one environment variable is enough. With trusted publishing, the attacker must get code to run inside your approved workflow.</p>
+<div class="table-wrapper"><table class="comparison-table">
+<thead>
+<tr>
+<th>Question</th>
+<th>Long-lived token</th>
+<th>Trusted publishing</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Where is the credential stored?</td>
+<td>In CI secrets</td>
+<td>Nowhere permanent</td>
+</tr>
+<tr>
+<td>Can it be used from another machine later?</td>
+<td>Yes, until revoked</td>
+<td>Only for its short lifetime</td>
+</tr>
+<tr>
+<td>What must you rotate?</td>
+<td>The token</td>
+<td>Nothing on a schedule</td>
+</tr>
+<tr>
+<td>Main remaining risk</td>
+<td>Token theft</td>
+<td>A compromised workflow</td>
+</tr>
+</tbody></table></div>
+<h2>How do you configure it?</h2>
+<p>Configure the package on npmjs.com first, then add the workflow. In the package settings, add a trusted publisher for GitHub Actions with your organization or user name, the repository name, and the workflow filename, such as <code>release.yml</code>. Enter only the filename, including its extension. The fields are case-sensitive.</p>
+<p>Then create <code>.github/workflows/release.yml</code>:</p>
+<pre class="code-snippet"><code>name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions: {}
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    environment: npm-release
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      # Pin both actions to a full commit SHA in real use.
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+      - run: npm install -g npm@12
+      - run: npm ci --strict-allow-scripts
+      - run: npm test
+      - run: npm stage publish
+</code></pre>
+<p>Two lines do most of the security work. <code>permissions: {}</code> removes every default permission from the workflow, and the job then gets back only what it needs. The <code>environment</code> line lets you require a reviewer in GitHub before the job starts. If you name an environment here, enter the same name in the npm configuration.</p>
+<h2>Why use staged publishing?</h2>
+<p>Staged publishing separates uploading a release from making it public. The workflow sends the package with <code>npm stage publish</code>, and a maintainer approves it with two-factor authentication. This covers the main weakness of trusted publishing: if an attacker controls the workflow, they still cannot make a release public alone.</p>
+<p>The OIDC credential cannot approve a staged package. Approval needs an interactive login, so a compromised CI job cannot finish the process. Trusted publisher configurations created after September 3, 2026 allow staging by default, and direct <code>npm publish</code> is a separate choice.</p>
+<p>Use staging for packages that other people install. For an internal package with one consumer, direct publishing may be a reasonable trade for speed. In that case, keep the required reviewer on the GitHub environment.</p>
+<div class="pro-tip"><p>Before you approve a staged release, check that its version matches a tag you created and that the file list contains nothing unexpected. Approval without looking is only a slower automatic release.</p></div>
+<h2>How do you remove the old token?</h2>
+<p>Publish one release with the new method, confirm it, and then delete the token. Keep the order: if you delete the token first and the configuration has a typo, you may be blocked during an urgent release.</p>
+<ol>
+<li>Publish a small patch release through the new workflow.</li>
+<li>Confirm the version on npm and install it in an empty project.</li>
+<li>Remove <code>NODE_AUTH_TOKEN</code> and <code>NPM_TOKEN</code> from the workflow.</li>
+<li>Delete the secret from repository and organization settings.</li>
+<li>Revoke the token on npm, and restrict token publishing in the package settings.</li>
+</ol>
+<p>Step 5 is the one people miss. Adding trusted publishing does not disable an existing token. Until you revoke it, you have two ways to publish, and the old one is still the weak point.</p>
+<h2>Why does publishing fail?</h2>
+<p>Most failures come from a mismatch between the workflow and the npm configuration. The error can look like a missing login or a missing package, which sends people in the wrong direction. Check these items in order, because the first ones are the most common.</p>
+<ol>
+<li><strong>Permission:</strong> the job has <code>id-token: write</code>. When a job sets its own <code>permissions</code>, anything not listed becomes <code>none</code>.</li>
+<li><strong>Filename:</strong> npm has <code>release.yml</code>, not <code>Release.yml</code> or the full path.</li>
+<li><strong>npm version:</strong> print <code>npm --version</code> in the job. An older bundled version does not support the exchange.</li>
+<li><strong>Runner:</strong> self-hosted runners are not supported.</li>
+<li><strong>Environment:</strong> the name matches on both sides, or is empty on both sides.</li>
+<li><strong>Reusable workflow:</strong> the caller and the called workflow both need <code>id-token: write</code>.</li>
+</ol>
+<p>A temporary step helps to isolate the first and third problems:</p>
+<pre class="code-snippet"><code>npm --version
+node --version
+test -n "$ACTIONS_ID_TOKEN_REQUEST_URL" \
+  &amp;&amp; echo "OIDC available" \
+  || echo "OIDC missing: check permissions"
+</code></pre>
+<p>GitHub sets that variable only when the job may request an identity token. If it is missing, the problem is on the GitHub side and changing npm settings will not help.</p>
+<h2>What can still go wrong?</h2>
+<p>An attacker who can change the release workflow can use its identity. Protect the workflow file with branch protection and code owners, limit who can push version tags, and pin third-party actions to full commit hashes. Trusted publishing proves <em>where</em> a package was built. It does not prove that the code is safe.</p>
+<p>Keep the build job separate if it runs many dependencies. Tests execute third-party code, and code that runs in a job with <code>id-token: write</code> can request the same identity. The safest layout builds and tests in a job without that permission, and then passes the finished package to a small publishing job. More of these patterns are in <a href="/blog/github-actions-security-mistakes">GitHub Actions security mistakes</a>.</p>
+<h2>Frequently asked questions</h2>
+<h3>Does trusted publishing work for private packages?</h3>
+<p>It handles publishing, not installation. If your workflow installs private npm dependencies, the job still needs a way to read them. Use a separate read-only token for that step, limited to the packages it needs. Do not reuse a token that can publish.</p>
+<h3>Can one package have several trusted publishers?</h3>
+<p>Yes. npm supports multiple configurations, and a publish is allowed when any one of them matches. That also means every configuration is another way in. Remove old ones when you rename a workflow or move a repository, and keep the list as short as possible.</p>
+<p>Reference: the <a href="https://docs.npmjs.com/trusted-publishers/">npm trusted publishing documentation</a>.</p>

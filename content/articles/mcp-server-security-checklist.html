@@ -1,0 +1,107 @@
+<p>An MCP server connects an AI application to real systems: files, databases, tickets, and payments. That makes it an API with an unusual caller, one that can be persuaded by text. Good MCP server security therefore needs two things: normal API protection, and tools that stay safe when the model asks for the wrong thing. This checklist covers both.</p>
+<div class="highlight-box"><strong>Three rules to start with</strong><p>Accept only tokens issued for your server. Never forward a client's token to another API. Design each tool so that its worst possible call is acceptable.</p></div>
+<h2>What makes MCP servers different?</h2>
+<p>The Model Context Protocol lets a client discover a server's tools and call them with structured arguments. In a normal API, a developer decides when to call an endpoint. With MCP, a model makes that decision based on its context, and that context may include text written by an attacker.</p>
+<p>Authentication answers "which user is this?" but not "did the user want this?" A request can carry a perfectly valid token and still be the result of a malicious instruction in a document. Your server needs controls that work in that case too.</p>
+<div class="table-wrapper"><table class="comparison-table">
+<thead>
+<tr>
+<th>Risk</th>
+<th>Example</th>
+<th>Main control</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Token accepted from another service</td>
+<td>Token for API A used on server B</td>
+<td>Audience validation</td>
+</tr>
+<tr>
+<td>Token passthrough</td>
+<td>Client token sent to an upstream API</td>
+<td>Separate upstream token</td>
+</tr>
+<tr>
+<td>Confused deputy</td>
+<td>Consent for one client reused by another</td>
+<td>Consent for each client</td>
+</tr>
+<tr>
+<td>Overpowered tool</td>
+<td><code>run_sql(query)</code></td>
+<td>Narrow tools</td>
+</tr>
+</tbody></table></div>
+<h2>How should you validate tokens?</h2>
+<p>Check the signature, issuer, expiry, and audience on every request. The audience is the most important check here, because it states which service the token was made for. The MCP authorization specification requires servers to accept only tokens intended for them and to reject the rest.</p>
+<p>This example uses the <code>jose</code> library. The URLs are placeholders:</p>
+<pre class="code-snippet"><code>import { createRemoteJWKSet, jwtVerify } from "jose";
+
+const ISSUER = "https://auth.example.com/";
+const AUDIENCE = "https://mcp.example.com";
+const jwks = createRemoteJWKSet(
+  new URL("https://auth.example.com/.well-known/jwks.json"));
+
+export async function authenticate(header) {
+  const [scheme, token] = (header ?? "").split(" ");
+  if (scheme !== "Bearer" || !token) throw new Error("Missing token");
+
+  const { payload } = await jwtVerify(token, jwks, {
+    issuer: ISSUER,
+    audience: AUDIENCE,
+    algorithms: ["RS256", "ES256"],
+  });
+
+  return {
+    userId: payload.sub,
+    scopes: new Set((payload.scope ?? "").split(" ").filter(Boolean)),
+  };
+}
+</code></pre>
+<p>If you leave out <code>audience</code>, the code still works in every normal test. That is what makes the mistake dangerous. Write one test that sends a valid token for a <em>different</em> service and expects a rejection.</p>
+<p>Give each server its own audience value. If five servers share one value, a token stolen from the weakest server works on the other four.</p>
+<h2>Why is token passthrough forbidden?</h2>
+<p>Token passthrough means that your server receives a token from the client and sends the same token to another API. The specification forbids it. The upstream API cannot tell who is really calling, its limits and logs become unreliable, and a stolen token can be used through your server as a proxy.</p>
+<p>Your server should get its own token for each upstream API. It can use its own service identity for shared data, or a separate OAuth connection for each user when the upstream data is personal. Keep those upstream tokens on the server. Never return them in a tool result, because everything in a result becomes part of the model's context.</p>
+<h2>What is the confused deputy problem?</h2>
+<p>A confused deputy is a trusted service that is tricked into using its authority for someone else. In MCP, it can happen when a proxy server uses one fixed client ID with an external login provider. The provider remembers that the user agreed once and may skip the consent page for a different, malicious client.</p>
+<p>The security guidance describes these protections:</p>
+<ol>
+<li>Store consent for each combination of user and client, and check it before starting the external login.</li>
+<li>Show the client's name, the requested access, and the redirect address on your own consent page.</li>
+<li>Compare redirect addresses exactly, with no wildcards.</li>
+<li>Bind the consent cookie to the specific client, and use a random <code>state</code> value once.</li>
+</ol>
+<p>This matters only if your server acts as a proxy for another provider's login. If it does, do not write the flow from memory. Follow the current specification step by step.</p>
+<h2>How do you design safe tools?</h2>
+<p>Make tools narrow, and check permissions inside each one. A tool that runs any SQL query has the power of the database account behind it. A tool that returns one customer's open invoices can only do that, even when the model is misled.</p>
+<pre class="code-snippet"><code>// Too broad: one injected instruction can read everything.
+server.tool("run_sql", { query: z.string() }, runSql);
+
+// Narrow: limited data, limited size, checked owner.
+server.tool(
+  "list_open_invoices",
+  { customerId: z.string().uuid(),
+    limit: z.number().int().min(1).max(50) },
+  async ({ customerId, limit }, { user }) =&gt; {
+    if (!user.scopes.has("invoices:read")) throw new Error("Forbidden");
+    await assertCustomerAccess(user.id, customerId);
+    return invoices.findOpen(customerId, limit);
+  },
+);
+</code></pre>
+<p>The snippet shows the design; exact method names depend on your SDK version. The key line is <code>assertCustomerAccess</code>. The model supplies <code>customerId</code>, so it is untrusted input, just like a value in a URL. Take the user's identity from the verified token and never from a tool argument.</p>
+<p>For tools that change data, separate preparation from execution. One tool creates a draft refund, and a person confirms it in your own interface. A confirmation written by the model does not count as consent.</p>
+<div class="pro-tip"><p>For each tool, finish this sentence: "If an attacker chose the arguments, the worst result would be..." If you do not like the ending, make the tool smaller or add an approval step.</p></div>
+<h2>What should you log?</h2>
+<p>Log the user, the client, the tool name, a summary of the arguments, the decision, and the result size. These fields let you answer what happened after a suspicious action. Do not log tokens or complete results, because the log would become a second copy of your sensitive data.</p>
+<p>Set limits as well. An agent in a loop can send many more requests than a person. Use rate limits for each user and each tool, timeouts for every upstream call, and a maximum result size. A sudden increase in reads by one user is one of the clearest signs of data theft.</p>
+<h2>What about local MCP servers?</h2>
+<p>A local server runs as a program with your user's permissions, so installing one is like installing any other software. Read the start command, pin the version, and avoid commands that download the newest release on every start. Review tool descriptions too, because the model reads them and they can contain hidden instructions.</p>
+<p>The wider problem of hostile text in an agent's context is covered in <a href="/blog/prompt-injection-coding-agents">prompt injection in coding agents</a>.</p>
+<h2>Frequently asked questions</h2>
+<h3>Is HTTPS with an API key enough for an MCP server?</h3>
+<p>It may be acceptable for a private server with one user and harmless data. An API key does not identify individual users well, often has no expiry, and usually has no audience. For several users or sensitive data, use the OAuth-based authorization that the specification describes.</p>
+<h3>Can the model be trusted to respect user permissions?</h3>
+<p>No. Permission checks belong in your server code, where text cannot change them. The model can help choose a suitable tool, but it should never decide whether the user is allowed to use it. Treat every argument as input from the public internet.</p>
+<p>Reference: the <a href="https://modelcontextprotocol.io/docs/2026-07-28/tutorials/security/security_best_practices">MCP security best practices</a>.</p>

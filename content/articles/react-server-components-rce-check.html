@@ -1,0 +1,95 @@
+<p>A React Server Components RCE sounds like every React site is on fire. The real picture is narrower, and that is useful: you can find out whether you are exposed in about ten minutes. The Next.js advisory covers versions 16.0.0 through 16.4.0 and a specific use of cached functions. This guide shows how to check the version that is really deployed, find the risky code, and patch in the right order.</p>
+<div class="highlight-box"><strong>Quick answer</strong><p>On Next.js 16, run 16.4.1 or later, and prefer the newest patch release. If you use the React server packages directly, the fixed versions are 19.0.9, 19.1.10, 19.2.9, and 19.3.1.</p></div>
+<h2>What is the vulnerability?</h2>
+<p>It is a critical deserialization flaw, rated 9.5 under CVSS version 4, that can let an unauthenticated attacker run code on the server. The React issue is tracked as CVE-2026-126187. The related Next.js advisory is GHSA-673q-mjm6-r5xr. They describe connected problems, but the two identifiers are not interchangeable.</p>
+<p>That difference matters when you search. A scanner that looks only for the CVE number may list the React packages and miss the Next.js advisory, or the other way round. Search your reports for both identifiers.</p>
+<p>Deserialization means turning received bytes back into objects. Server Components depend on it, because the client and the server exchange structured data and not only text. If the code that rebuilds those objects trusts the data too much, an attacker can shape the input to reach behavior that the developer never intended.</p>
+<h2>Who is affected?</h2>
+<p>You are affected on the Next.js side if you run 16.0.0 to 16.4.0 and have a <code>use cache</code> function that returns multiple typed arrays. That trigger is narrow. Next.js 15 is not listed as affected by this advisory, although it has had other security fixes that you still need.</p>
+<div class="table-wrapper"><table class="comparison-table">
+<thead>
+<tr>
+<th>Setup</th>
+<th>Affected by this advisory?</th>
+<th>Action</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Next.js 16.0.0 to 16.4.0</td>
+<td>Yes, when the trigger exists</td>
+<td>Upgrade now</td>
+</tr>
+<tr>
+<td>Next.js 16.4.1 or later</td>
+<td>Fixed</td>
+<td>Stay on the latest patch</td>
+</tr>
+<tr>
+<td>Next.js 15</td>
+<td>Not listed</td>
+<td>Apply its own security releases</td>
+</tr>
+<tr>
+<td>React in the browser only</td>
+<td>No server to attack</td>
+<td>Normal updates</td>
+</tr>
+<tr>
+<td>Other framework with server components</td>
+<td>Check the React packages</td>
+<td>Upgrade the fixed branch</td>
+</tr>
+</tbody></table></div>
+<p>Do not use the narrow trigger as a reason to skip the upgrade. A teammate can add a matching function next week, and a dependency can contain one today. The code search below is for deciding urgency, not for deciding whether to patch.</p>
+<h2>How do you check your real version?</h2>
+<p>Read the installed version, not the range in <code>package.json</code>. A range such as <code>^16.2.0</code> allows a fixed release but does not prove that one is installed. The lockfile decides what CI installs, and the deployed build decides what attackers can reach.</p>
+<pre class="code-snippet"><code>npm ls next react react-dom
+npm ls react-server-dom-webpack \
+  react-server-dom-turbopack react-server-dom-parcel
+npm audit --omit=dev
+</code></pre>
+<p>An empty result for the <code>react-server-dom</code> packages is normal in a Next.js project, because Next.js ships its own compiled copy inside the <code>next</code> package. That means upgrading <code>react</code> alone does not fix Next.js. You have to upgrade <code>next</code>.</p>
+<p>Next, confirm production. Check the commit of the live deployment and read the lockfile at that commit:</p>
+<pre class="code-snippet"><code>git show &lt;deployed-commit&gt;:package-lock.json |
+  node -e '
+    let s = "";
+    process.stdin.on("data", d =&gt; s += d).on("end", () =&gt; {
+      const p = JSON.parse(s).packages;
+      console.log(p["node_modules/next"].version);
+    });'
+</code></pre>
+<p>This catches a common gap: the fix is merged to the main branch, but the production deployment failed or was rolled back.</p>
+<h2>How do you find risky cached functions?</h2>
+<p>Search for the <code>use cache</code> directive and check what each function returns. The reported trigger is a cached function that returns more than one typed array, such as <code>Uint8Array</code> or <code>Float32Array</code>. Image processing, cryptography, audio, and vector search code are the most likely places to find it.</p>
+<pre class="code-snippet"><code>grep -rnE "['\"]use cache" src app --include='*.ts' --include='*.tsx'
+grep -rnE "(Uint8|Int8|Uint16|Float32|Float64|BigInt64)Array" \
+  src app --include='*.ts' --include='*.tsx'
+</code></pre>
+<p>Here is the shape to look for:</p>
+<pre class="code-snippet"><code>export async function getThumbnails(id: string) {
+  "use cache";
+  const small = await render(id, 200);
+  const large = await render(id, 800);
+
+  // Two typed arrays in one cached result.
+  return { small, large }; // both are Uint8Array
+}
+</code></pre>
+<p>If you find a match on an affected version, treat the upgrade as an emergency. If you find none, upgrade on the same day anyway. A text search cannot follow types through helper functions, and it does not look inside <code>node_modules</code>.</p>
+<h2>How do you patch safely?</h2>
+<p>Upgrade Next.js to the newest patch in your current minor line or later, run a production build, test the pages that use cached functions, and then deploy. Avoid mixing a security fix with a refactor. A small change is easier to review and easier to roll back.</p>
+<pre class="code-snippet"><code>npm install next@latest
+npm ls next
+npm run build
+</code></pre>
+<p>After deployment, clear any cache that survives a release if your setup shares one between versions. Then confirm that old deployments are not still reachable. Preview URLs are easy to forget, and an old preview can run vulnerable code with real environment variables.</p>
+<div class="pro-tip"><p>Protect preview deployments with authentication and give them separate credentials. A forgotten preview is a public copy of your application on an old version.</p></div>
+<h2>Should you look for exploitation?</h2>
+<p>Yes, if you ran an affected version with a matching function on the public internet. Review server logs from November 2026 onward, because the CVE was published on November 10. Look for unexpected child processes, unknown outbound connections, new files in the application directory, and errors from server component requests.</p>
+<p>If you find evidence, rotate every secret that the server process could read. In a typical Next.js deployment, that means all environment variables: database URLs, API keys, session signing secrets, and storage tokens. Rotate them after the fixed version is live.</p>
+<h2>Frequently asked questions</h2>
+<h3>Does upgrading React fix the Next.js issue?</h3>
+<p>Not by itself. Next.js includes its own compiled server component code, so changing the <code>react</code> version in your project does not replace it. Upgrade the <code>next</code> package to 16.4.1 or later. If you use another framework, check which <code>react-server-dom</code> package version it installs.</p>
+<h3>Is a static React site vulnerable?</h3>
+<p>A site that is built once and served as static files has no server component endpoint at runtime, so this server-side attack has nothing to reach. Confirm that the site is really static. An application with one server action or one dynamic route still runs server code.</p>
+<p>Source: the <a href="https://github.com/advisories/GHSA-673q-mjm6-r5xr">GitHub advisory for Next.js</a>. If the exposure came from slow dependency updates, continue with <a href="/blog/npm-supply-chain-attack-checklist">the npm supply chain attack checklist</a>, which explains how to update quickly without installing a malicious release.</p>

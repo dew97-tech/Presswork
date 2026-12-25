@@ -1,0 +1,83 @@
+<p>Most AI news for developers is out of date within a month. This roundup keeps only the December 2026 stories that can change something in your project: a model you may call, a tool that is about to stop working, or a risk that needs a decision. Each item ends with an action, and items without a primary source are marked.</p>
+<div class="highlight-box"><strong>Needs action before January</strong><p>If your team used Google Jules, export what you need now. Full shutdown is reported for December 31, 2026.</p></div>
+<h2>What happened in December 2026?</h2>
+<p>New models arrived from several vendors, one well-known coding agent is closing, and security guidance for agents became more specific. The common theme is movement: model names and default choices now change faster than most release cycles, so code that depends on one exact model needs a plan for replacement.</p>
+<div class="table-wrapper"><table class="comparison-table">
+<thead>
+<tr>
+<th>Date</th>
+<th>News</th>
+<th>Action</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>December 10</td>
+<td>Image generation generally available in GitHub Copilot</td>
+<td>Check your organization's policy</td>
+</tr>
+<tr>
+<td>December 12</td>
+<td>GPT-6.3 Astra listed for GitHub Copilot</td>
+<td>Test before changing defaults</td>
+</tr>
+<tr>
+<td>December 18</td>
+<td>MAI-Code-1.1-Flash deprecated in Copilot</td>
+<td>Remove it from saved settings</td>
+</tr>
+<tr>
+<td>December 21</td>
+<td>Claude Opus 5.6 and Sonnet 5.6 released</td>
+<td>Compare on your own tasks</td>
+</tr>
+<tr>
+<td>December 31</td>
+<td>Google Jules shutdown (secondary reports)</td>
+<td>Export data now</td>
+</tr>
+</tbody></table></div>
+<h2>Which new models matter to developers?</h2>
+<p>Anthropic released Claude Opus 5.6 and Claude Sonnet 5.6 on December 21. Published API prices are $4 per million input tokens and $20 per million output tokens for Opus, and $2 and $10 for Sonnet. Both have a context window of one million tokens. Anthropic positions Opus for complex, long tasks and Sonnet for frequent, clearly defined ones.</p>
+<p>GitHub's changelog lists OpenAI's GPT-6.3 Astra for Copilot on December 12. In November, Copilot also added Google's Gemini 4 Hydrogen and OpenAI's GPT-6.2 models. If you use Copilot in an organization, an administrator may need to enable a model before it appears for developers.</p>
+<p>Do not change a production default because of a launch post. Vendors choose the benchmarks that they publish. Collect twenty real tasks from your own work, run the old and new models on them, and compare three things: correct results, total cost, and time. A cheaper model that needs two attempts may cost more. The method is explained in <a href="/blog/llm-api-cost-calculator">how to estimate LLM API cost</a>.</p>
+<h2>Why is Google Jules closing?</h2>
+<p>Secondary reports say that Google announced the end of Jules, its autonomous coding agent, on October 29, and that its ideas are moving into Google Antigravity. According to those reports, active sessions ended on November 11, the product became read-only, and full shutdown follows on December 31. This article did not verify a primary Google announcement, so check the notice in your own account.</p>
+<p>The larger lesson is about dependence. An agent's history can contain plans, decisions, and explanations that exist nowhere else. Keep that knowledge in your repository, in commits, pull requests, and short design notes. Then the loss of a tool is an inconvenience and not a loss of memory.</p>
+<ul>
+<li>Export your sessions and any configuration.</li>
+<li>Remove the GitHub access that you granted to the tool.</li>
+<li>Search CI and documentation for references to it.</li>
+<li>Move useful instructions into files that belong to your repository.</li>
+</ul>
+<p>The second step is easy to forget. An unused integration with write access is still a way into your code.</p>
+<h2>How do developers feel about AI tools?</h2>
+<p>They use them often and trust them conditionally. In Stack Overflow's 2026 Developer Survey, about 83% of respondents used at least one AI tool. When it is easy to verify the output, 48% trust it. Only about 7% trust it for many tasks, including important decisions at work.</p>
+<p>That is a healthy result, not a contradiction. People find the tools useful where a compiler, a test, or a quick look can confirm the answer. The survey also rated AI as most useful for implementation and debugging, and less useful for communication and design.</p>
+<p>You can use this to choose where to begin. Tasks with fast and cheap verification are good candidates: writing tests for existing behavior, explaining an error, or converting between formats. Tasks where a mistake stays hidden for months, such as a data model or an access rule, need a person who does the thinking first.</p>
+<h2>What changed in AI security?</h2>
+<p>Guidance has moved from "write a better prompt" to "limit what the agent can do". OWASP now has a Top 10 for Agentic Applications next to its list for LLM applications. Its prompt injection guidance describes removing unnecessary privileges as the most effective control, and recommends human approval when an agent combines untrusted input, sensitive data, and external actions.</p>
+<p>The Model Context Protocol, which connects AI applications to tools, has security guidance in its 2026-07-28 version. It forbids forwarding a client's token to another service and requires servers to check that a token was issued for them. If you maintain an MCP server, compare it with the <a href="/blog/mcp-server-security-checklist">MCP server security checklist</a>.</p>
+<div class="pro-tip"><p>Make a list of every AI tool with access to your code. For each one, write down what it can read, what it can change, and who can switch it off. Teams are often surprised by the length of the list.</p></div>
+<h2>What should you do in January?</h2>
+<p>Spend one hour on maintenance before you try anything new. The most useful tasks are small, and they reduce the chance that the next announcement becomes an emergency for you.</p>
+<ol>
+<li><strong>Move model names into configuration.</strong> A model change should not need a code change in ten files.</li>
+<li><strong>Record the exact model for each important result.</strong> Without it, you cannot explain why the output changed.</li>
+<li><strong>Write a small evaluation set.</strong> Twenty tasks with expected results are enough to begin.</li>
+<li><strong>Set a spending limit and an alert.</strong> Do it before a retry loop finds the problem for you.</li>
+<li><strong>Remove unused AI integrations.</strong> Revoke their tokens and application access.</li>
+</ol>
+<p>A simple configuration makes the first item concrete:</p>
+<pre class="code-snippet"><code>{
+  "summarize": { "model": "model-a", "maxOutputTokens": 400 },
+  "review":    { "model": "model-b", "maxOutputTokens": 2000 },
+  "fallback":  { "model": "model-c", "maxOutputTokens": 1000 }
+}
+</code></pre>
+<p>Name the entries after the job and not after the vendor. When a model is retired, you change one line, run the evaluation set, and deploy.</p>
+<h2>Frequently asked questions</h2>
+<h3>Which AI model is best for coding in December 2026?</h3>
+<p>There is no single answer that holds for every project. Results depend on the language, the size of the task, the tool around the model, and your budget. Test two or three current models on real tasks from your own repository, and measure how many results you could merge after normal review.</p>
+<h3>How often should a team change its AI model?</h3>
+<p>Change when you have a reason that you can measure: better results on your tasks, lower total cost, or a retirement date. A quarterly review suits many teams. Between reviews, follow deprecation notices, because those are the news items that can break working software.</p>
+<p>Sources: <a href="https://www.anthropic.com/claude-opus-5-6-and-sonnet-5-6">Anthropic's announcement</a>, the <a href="https://github.blog/changelog/label/copilot/">GitHub Copilot changelog</a>, and the <a href="https://stackoverflow.blog/2026/10/06/the-results-of-the-2026-developer-survey-are-here/">Stack Overflow 2026 survey</a>.</p>

@@ -1,0 +1,125 @@
+<p>Two PostgreSQL 19 features remove workarounds that teams have used for years: rebuilding a bloated table without blocking everyone, and "insert or return the existing row" in one statement. Both have limits that the short announcements leave out. This guide shows when to use them, where they fail, and which changes to check before you upgrade.</p>
+<div class="highlight-box"><strong>Highest value</strong><p><code>REPACK (CONCURRENTLY)</code> for bloated tables that must stay online, and <code>ON CONFLICT DO SELECT</code> for get-or-create logic. Check <code>standard_conforming_strings</code> and <code>fuzzystrmatch</code> indexes before upgrading.</p></div>
+<h2>What does REPACK do?</h2>
+<p><code>REPACK</code> rebuilds a table to return unused space to the operating system, and it can also sort the rows by an index. It covers the jobs of <code>VACUUM FULL</code> and <code>CLUSTER</code>, which both remain available. The important addition is the <code>CONCURRENTLY</code> option, which lets reads and writes continue during most of the work.</p>
+<pre class="code-snippet"><code>-- Blocks reads and writes for the whole operation
+REPACK orders;
+
+-- Keeps the table available for most of the operation
+REPACK (CONCURRENTLY, VERBOSE) orders;
+
+-- Also orders the rows by an index
+REPACK (CONCURRENTLY) orders USING INDEX orders_created_at_idx;
+</code></pre>
+<p>Without the option, <code>REPACK</code> holds an <code>ACCESS EXCLUSIVE</code> lock from start to finish. With it, the long phase uses a weaker lock that allows normal traffic, and the strong lock is needed only for the final swap.</p>
+<h2>When does REPACK CONCURRENTLY fail?</h2>
+<p>It needs a normal, logged table with a primary key or an index-based replica identity. It does not work on partitioned tables, unlogged tables, or materialized views, and it cannot run without a table name. It also needs a free replication slot, controlled by <code>max_repack_replication_slots</code>, which has a default of 5.</p>
+<p>If you are not sure that bloat is the problem, first measure it with the method in <a href="/blog/table-bloat-query-optimization">fixing table bloat</a>. Then plan for these three practical problems:</p>
+<ul>
+<li><strong>Disk space.</strong> The new copy exists next to the old one. A 200 GB table can need roughly that much free space, plus room for write-ahead logs.</li>
+<li><strong>The final lock.</strong> One long transaction can delay the swap, and new queries then wait behind it. Look for old transactions first.</li>
+<li><strong>Late failure.</strong> The operation can fail after most of the work is done, especially on a busy table. Run it at a quiet time, even though it is "concurrent".</li>
+</ul>
+<p>This query finds transactions that could block the swap:</p>
+<pre class="code-snippet"><code>SELECT pid, now() - xact_start AS age, state, left(query, 60) AS query
+FROM pg_stat_activity
+WHERE xact_start &lt; now() - interval '5 minutes'
+ORDER BY xact_start;
+</code></pre>
+<p>The documentation also warns that the concurrent form is not MVCC-safe. A transaction that began before the swap can see an empty table afterward if it had not touched the table before. Pause long reports during the operation.</p>
+<h2>How does ON CONFLICT DO SELECT help?</h2>
+<p>It inserts a row, or returns the existing row when there is a conflict, in a single statement. Before version 19, <code>ON CONFLICT DO NOTHING RETURNING id</code> returned no row when the record already existed, so applications needed a second query or a fake update.</p>
+<pre class="code-snippet"><code>INSERT INTO tags (slug, label)
+VALUES ('postgresql', 'PostgreSQL')
+ON CONFLICT (slug) DO SELECT
+RETURNING id, slug, label;
+</code></pre>
+<p>The common workaround was <code>DO UPDATE SET slug = EXCLUDED.slug</code>. It returned the row, but it also wrote a new row version each time, fired triggers, and created bloat. The new form avoids a write that changes nothing.</p>
+<div class="table-wrapper"><table class="comparison-table">
+<thead>
+<tr>
+<th>Approach</th>
+<th>Returns existing row</th>
+<th>Writes on conflict</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>DO NOTHING RETURNING</code></td>
+<td>No</td>
+<td>No</td>
+</tr>
+<tr>
+<td><code>DO UPDATE SET x = EXCLUDED.x</code></td>
+<td>Yes</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td><code>DO SELECT RETURNING</code></td>
+<td>Yes</td>
+<td>No</td>
+</tr>
+</tbody></table></div>
+<p>A <code>RETURNING</code> clause is required. If you plan to change the row next, add a lock with <code>DO SELECT FOR UPDATE</code>, so that another transaction cannot change it first. That form needs <code>UPDATE</code> permission on at least one column, in addition to <code>SELECT</code>.</p>
+<h2>Which smaller changes are useful?</h2>
+<p><code>GROUP BY ALL</code> groups by every output column that is not an aggregate or a window function. It is excellent for exploration, because you do not have to repeat the column list:</p>
+<pre class="code-snippet"><code>SELECT country, plan, count(*) AS users
+FROM accounts
+GROUP BY ALL;
+</code></pre>
+<p>Be careful with it in stored views and application code. Someone who adds a column to the <code>SELECT</code> list also changes the grouping, and the numbers change without an error.</p>
+<p><code>WAIT FOR LSN</code> solves a common problem with read replicas: a user saves a change, the next page reads from a replica, and the change is missing. You can now wait on the replica until it has reached the position of your write. Always set a timeout, and read from the primary if it expires.</p>
+<p>Autovacuum can use parallel workers, foreign-key checks are faster, and logical replication can carry sequence values. You get much of this without changing queries.</p>
+<h2>What can break during the upgrade?</h2>
+<p>Check these points on a copy of production before you schedule the upgrade. They come from the release notes, and several of them will not produce an obvious error at startup.</p>
+<div class="table-wrapper"><table class="comparison-table">
+<thead>
+<tr>
+<th>Change</th>
+<th>What to check</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>standard_conforming_strings</code> is always on</td>
+<td>Old dumps and code with backslash escapes</td>
+</tr>
+<tr>
+<td>RADIUS authentication removed</td>
+<td><code>pg_hba.conf</code> entries</td>
+</tr>
+<tr>
+<td>JIT disabled by default</td>
+<td>Long analytical queries that relied on it</td>
+</tr>
+<tr>
+<td><code>fuzzystrmatch</code> handles non-ASCII text differently</td>
+<td>Reindex affected indexes after <code>pg_upgrade</code></td>
+</tr>
+<tr>
+<td><code>READ ONLY</code> passed to <code>postgres_fdw</code></td>
+<td>Read-only transactions that wrote to remote tables</td>
+</tr>
+</tbody></table></div>
+<p>The JIT change deserves a measurement. Many short queries benefit when it is off, while some large reports may become slower. You can turn it on for one role or session instead of the whole server:</p>
+<pre class="code-snippet"><code>ALTER ROLE reporting SET jit = on;
+</code></pre>
+<p>These commands help with the first two rows:</p>
+<pre class="code-snippet"><code>grep -n "radius" pg_hba.conf
+psql -c "SHOW standard_conforming_strings"
+</code></pre>
+<h2>How should you upgrade?</h2>
+<p>Use <code>pg_upgrade</code> when a short maintenance window is acceptable, and logical replication when it is not. A dump and restore is the simplest method for small databases. In every case, practice on a restored backup first, and write down how long each step takes.</p>
+<ol>
+<li>Restore a recent backup to a test server and upgrade it.</li>
+<li>Run your slowest twenty queries on both versions and compare the plans.</li>
+<li>Update extensions, and check that each one supports version 19.</li>
+<li>Upgrade production, then run <code>ANALYZE</code> where the documentation requires it.</li>
+<li>Reindex anything listed in the release notes.</li>
+</ol>
+<div class="pro-tip"><p>Keep the old cluster until you have a verified backup of the new one. A backup counts only after you have restored it successfully.</p></div>
+<p>A first release always needs some patience. For a critical database, waiting for one or two minor releases is a reasonable choice, and it gives extensions time to catch up. If you want to use <code>ON CONFLICT</code> for safer payments, see <a href="/blog/idempotency-keys-api-design">idempotency keys in APIs</a>.</p>
+<h2>Frequently asked questions</h2>
+<h3>Does REPACK replace pg_repack?</h3>
+<p>It covers the same main need, a table rebuild with little blocking, and it is built into the server. The <code>pg_repack</code> extension still matters for older versions and for cases that the new command does not support. Compare the limits with your tables before you remove an existing maintenance job.</p>
+<h3>Do I still need VACUUM in PostgreSQL 19?</h3>
+<p>Yes. Regular vacuuming makes dead space reusable, updates the visibility map, and prevents transaction ID problems. <code>REPACK</code> is an occasional repair for tables that have already grown too large. If you need it often on one table, look for long transactions or adjust autovacuum for that table.</p>
+<p>Reference: the <a href="https://www.postgresql.org/docs/release/19.0/">PostgreSQL 19 release notes</a> and the <a href="https://www.postgresql.org/docs/19/sql-repack.html">REPACK documentation</a>.</p>

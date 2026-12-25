@@ -1,0 +1,402 @@
+[
+  {
+    "slug": "nemesiis-cve-2026-142748",
+    "title": "NemesIIS CVE-2026-142748: Patch and Verify IIS",
+    "description": "NemesIIS CVE-2026-142748 needs two Windows updates and a full reboot. Learn which IIS servers are affected, how to patch, and how to check for compromise.",
+    "readTime": "6 min read",
+    "tags": [
+      "iis security",
+      "cve analysis",
+      ".net framework",
+      "incident response"
+    ],
+    "keywords": [
+      "nemesiis cve-2026-142748",
+      "iis security update",
+      "asp.net vulnerability",
+      ".net framework patch",
+      "asp.net machine key"
+    ],
+    "cover": "/covers/nemesiis-cve-2026-142748.png"
+  },
+  {
+    "slug": "fortimanager-cve-2026-147577",
+    "title": "FortiManager CVE-2026-147577: Fix and Hunt",
+    "description": "FortiManager CVE-2026-147577 is an exploited authentication bypass. Find the fixed versions, lock down admin access, and check for signs of compromise.",
+    "readTime": "6 min read",
+    "tags": [
+      "fortinet security",
+      "cve analysis",
+      "network security",
+      "incident response"
+    ],
+    "keywords": [
+      "fortimanager cve-2026-147577",
+      "fortianalyzer vulnerability",
+      "authentication bypass",
+      "fortinet security advisory",
+      "management plane security"
+    ],
+    "cover": "/covers/fortimanager-cve-2026-147577.png"
+  },
+  {
+    "slug": "forgejo-cve-2026-159194",
+    "title": "Forgejo CVE-2026-159194: Protect Actions Secrets",
+    "description": "Forgejo CVE-2026-159194 can expose Actions secrets through pull_request_target. See the fixed versions, a fast workaround, and a secret rotation plan.",
+    "readTime": "5 min read",
+    "tags": [
+      "forgejo",
+      "ci security",
+      "cve analysis",
+      "secrets management"
+    ],
+    "keywords": [
+      "forgejo cve-2026-159194",
+      "pull_request_target",
+      "forgejo actions security",
+      "ci secrets",
+      "self-hosted git"
+    ],
+    "cover": "/covers/forgejo-cve-2026-159194.png"
+  },
+  {
+    "slug": "react-server-components-rce-check",
+    "title": "React Server Components RCE: Are You Affected?",
+    "description": "The React Server Components RCE affects Next.js 16.0.0 to 16.4.0 in a specific case. Check your version, find risky use cache code, and patch safely.",
+    "readTime": "5 min read",
+    "tags": [
+      "next.js security",
+      "react",
+      "cve analysis",
+      "web security"
+    ],
+    "keywords": [
+      "react server components rce",
+      "next.js security update",
+      "cve-2026-126187",
+      "use cache vulnerability",
+      "npm audit"
+    ],
+    "cover": "/covers/react-server-components-rce-check.png"
+  },
+  {
+    "slug": "npm-supply-chain-attack-checklist",
+    "title": "npm Supply Chain Attack: A Response Checklist",
+    "description": "A practical npm supply chain attack checklist: find affected installs, contain the machine, rotate tokens in the right order, and block the next one.",
+    "readTime": "6 min read",
+    "tags": [
+      "supply chain security",
+      "npm",
+      "incident response",
+      "javascript"
+    ],
+    "keywords": [
+      "npm supply chain attack",
+      "malicious npm package",
+      "preinstall script",
+      "min-release-age",
+      "rotate npm token"
+    ],
+    "cover": "/covers/npm-supply-chain-attack-checklist.png"
+  },
+  {
+    "slug": "npm-v12-install-scripts",
+    "title": "npm v12 Install Scripts: Migrate Without Breakage",
+    "description": "npm v12 install scripts are blocked until you approve them. See the real warnings, the allowScripts field, and a CI setup that fails safely and early.",
+    "readTime": "5 min read",
+    "tags": [
+      "npm",
+      "node.js",
+      "supply chain security",
+      "ci/cd"
+    ],
+    "keywords": [
+      "npm v12 install scripts",
+      "allowscripts",
+      "npm approve scripts",
+      "strict-allow-scripts",
+      "npm 12 breaking changes"
+    ],
+    "cover": "/covers/npm-v12-install-scripts.png"
+  },
+  {
+    "slug": "npm-trusted-publishing-github-actions",
+    "title": "npm Trusted Publishing With GitHub Actions",
+    "description": "Set up npm trusted publishing with GitHub Actions, remove long-lived tokens, add staged approval, and fix the common OIDC errors that block a release.",
+    "readTime": "6 min read",
+    "tags": [
+      "npm",
+      "github actions",
+      "supply chain security",
+      "ci/cd"
+    ],
+    "keywords": [
+      "npm trusted publishing",
+      "npm oidc",
+      "id-token write",
+      "npm staged publishing",
+      "npm provenance"
+    ],
+    "cover": "/covers/npm-trusted-publishing-github-actions.png"
+  },
+  {
+    "slug": "github-actions-security-mistakes",
+    "title": "GitHub Actions Security: 7 Costly Mistakes",
+    "description": "Seven GitHub Actions security mistakes that expose secrets, with a safe version of each workflow, from script injection to unpinned third-party actions.",
+    "readTime": "6 min read",
+    "tags": [
+      "github actions",
+      "ci security",
+      "devops",
+      "secrets management"
+    ],
+    "keywords": [
+      "github actions security",
+      "pin actions to sha",
+      "github_token permissions",
+      "script injection",
+      "pull_request_target"
+    ],
+    "cover": "/covers/github-actions-security-mistakes.png"
+  },
+  {
+    "slug": "cisa-kev-catalog-automation",
+    "title": "CISA KEV Catalog: Automate Patch Priorities",
+    "description": "Use the CISA KEV catalog to decide what to patch first. Includes a short Node.js script that matches exploited CVEs to your own software inventory.",
+    "readTime": "6 min read",
+    "tags": [
+      "patch management",
+      "vulnerability management",
+      "security automation",
+      "node.js"
+    ],
+    "keywords": [
+      "cisa kev catalog",
+      "known exploited vulnerabilities",
+      "vulnerability prioritization",
+      "patch management",
+      "cvss score"
+    ],
+    "cover": "/covers/cisa-kev-catalog-automation.png"
+  },
+  {
+    "slug": "prompt-injection-coding-agents",
+    "title": "Prompt Injection in Coding Agents: Real Defenses",
+    "description": "Prompt injection in coding agents can start from a README or an issue. Learn how the attack works and which controls limit the damage when it succeeds.",
+    "readTime": "6 min read",
+    "tags": [
+      "ai security",
+      "coding agents",
+      "prompt injection",
+      "developer tools"
+    ],
+    "keywords": [
+      "prompt injection in coding agents",
+      "ai coding agent security",
+      "indirect prompt injection",
+      "agents.md",
+      "least privilege"
+    ],
+    "cover": "/covers/prompt-injection-coding-agents.png"
+  },
+  {
+    "slug": "mcp-server-security-checklist",
+    "title": "MCP Server Security: Tokens, Scopes, Consent",
+    "description": "MCP server security depends on token audience checks, narrow tools, and real consent. Use this checklist and code to avoid the most serious mistakes.",
+    "readTime": "6 min read",
+    "tags": [
+      "ai security",
+      "mcp",
+      "api security",
+      "oauth"
+    ],
+    "keywords": [
+      "mcp server security",
+      "model context protocol",
+      "token passthrough",
+      "confused deputy",
+      "oauth audience"
+    ],
+    "cover": "/covers/mcp-server-security-checklist.png"
+  },
+  {
+    "slug": "ai-generated-code-review-checklist",
+    "title": "AI-Generated Code Review: A Practical Checklist",
+    "description": "AI-generated code review needs a different order. Check intent, boundaries, dependencies, and tests first, with examples of bugs that look correct.",
+    "readTime": "6 min read",
+    "tags": [
+      "ai coding",
+      "code review",
+      "software engineering",
+      "testing"
+    ],
+    "keywords": [
+      "ai-generated code review",
+      "ai coding assistant",
+      "code review checklist",
+      "pull request size",
+      "hallucinated packages"
+    ],
+    "cover": "/covers/ai-generated-code-review-checklist.png"
+  },
+  {
+    "slug": "ai-news-developers-december-2026",
+    "title": "AI News for Developers: December 2026 Roundup",
+    "description": "AI news for developers from December 2026: new models, a retiring coding agent, agent security guidance, and what each change means for your code.",
+    "readTime": "6 min read",
+    "tags": [
+      "ai news",
+      "coding agents",
+      "developer tools",
+      "ai security"
+    ],
+    "keywords": [
+      "ai news for developers",
+      "ai coding agents",
+      "github copilot models",
+      "claude opus 5.6",
+      "google jules shutdown"
+    ],
+    "cover": "/covers/ai-news-developers-december-2026.png"
+  },
+  {
+    "slug": "llm-api-cost-calculator",
+    "title": "LLM API Cost: Estimate It Before You Ship",
+    "description": "Estimate LLM API cost before launch with a simple formula, a tested calculator, and a worked example of prompt caching and batch processing savings.",
+    "readTime": "6 min read",
+    "tags": [
+      "ai engineering",
+      "cost optimization",
+      "api design",
+      "javascript"
+    ],
+    "keywords": [
+      "llm api cost",
+      "prompt caching",
+      "token pricing",
+      "batch api",
+      "llm cost optimization"
+    ],
+    "cover": "/covers/llm-api-cost-calculator.png"
+  },
+  {
+    "slug": "php-8-6-features-upgrade",
+    "title": "PHP 8.6 Features That Change Real Code",
+    "description": "PHP 8.6 features include partial function application and clamp(). See practical examples, the new session defaults, and what to test before upgrading.",
+    "readTime": "6 min read",
+    "tags": [
+      "php",
+      "php 8.6",
+      "backend development",
+      "upgrade guide"
+    ],
+    "keywords": [
+      "php 8.6 features",
+      "partial function application",
+      "php clamp",
+      "php 8.6 upgrade",
+      "session cookie samesite"
+    ],
+    "cover": "/covers/php-8-6-features-upgrade.png"
+  },
+  {
+    "slug": "postgresql-19-features-upgrade",
+    "title": "PostgreSQL 19 Features and Upgrade Traps",
+    "description": "PostgreSQL 19 features such as REPACK and ON CONFLICT DO SELECT remove old workarounds. See examples, their limits, and the changes that can break upgrades.",
+    "readTime": "6 min read",
+    "tags": [
+      "postgresql",
+      "database performance",
+      "sql",
+      "upgrade guide"
+    ],
+    "keywords": [
+      "postgresql 19 features",
+      "repack concurrently",
+      "on conflict do select",
+      "postgresql upgrade",
+      "group by all"
+    ],
+    "cover": "/covers/postgresql-19-features-upgrade.png"
+  },
+  {
+    "slug": "typescript-7-migration-guide",
+    "title": "TypeScript 7 Migration: A Safe Upgrade Path",
+    "description": "Plan a TypeScript 7 migration with real error messages, removed tsconfig options, and a way to keep tools that still need the TypeScript 6 compiler API.",
+    "readTime": "6 min read",
+    "tags": [
+      "typescript",
+      "build performance",
+      "javascript",
+      "upgrade guide"
+    ],
+    "keywords": [
+      "typescript 7 migration",
+      "tsconfig breaking changes",
+      "typescript native compiler",
+      "typescript 6",
+      "typescript-eslint"
+    ],
+    "cover": "/covers/typescript-7-migration-guide.png"
+  },
+  {
+    "slug": "laravel-13-upgrade-guide",
+    "title": "Laravel 13 Upgrade Guide: What Really Breaks",
+    "description": "This Laravel 13 upgrade guide covers the changes that fail quietly: cached objects, new key prefixes, and CSRF origin checks, with a safe release plan.",
+    "readTime": "5 min read",
+    "tags": [
+      "laravel",
+      "php",
+      "upgrade guide",
+      "web security"
+    ],
+    "keywords": [
+      "laravel 13 upgrade guide",
+      "laravel cache serializable_classes",
+      "laravel 13 breaking changes",
+      "preventrequestforgery",
+      "laravel php 8.3"
+    ],
+    "cover": "/covers/laravel-13-upgrade-guide.png"
+  },
+  {
+    "slug": "nodejs-26-lts-upgrade-guide",
+    "title": "Node.js 26 LTS Upgrade and the New Schedule",
+    "description": "Plan a Node.js 26 LTS upgrade: removed APIs to search for, how Temporal works, what to test in fetch, and how the yearly release schedule affects you.",
+    "readTime": "6 min read",
+    "tags": [
+      "node.js",
+      "javascript",
+      "upgrade guide",
+      "backend development"
+    ],
+    "keywords": [
+      "node.js 26 lts",
+      "node.js release schedule",
+      "temporal api",
+      "node.js breaking changes",
+      "undici fetch"
+    ],
+    "cover": "/covers/nodejs-26-lts-upgrade-guide.png"
+  },
+  {
+    "slug": "idempotency-keys-api-design",
+    "title": "Idempotency Keys in APIs: Stop Double Charges",
+    "description": "Learn how idempotency keys stop double charges when a client retries. Includes a PostgreSQL table, a safe request flow, and the edge cases that matter.",
+    "readTime": "7 min read",
+    "tags": [
+      "api design",
+      "backend development",
+      "postgresql",
+      "reliability"
+    ],
+    "keywords": [
+      "idempotency keys",
+      "api retries",
+      "duplicate requests",
+      "payment api design",
+      "postgresql unique constraint"
+    ],
+    "cover": "/covers/idempotency-keys-api-design.png"
+  }
+]

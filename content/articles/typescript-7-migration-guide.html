@@ -1,0 +1,104 @@
+<p>TypeScript 7 is a rewrite of the compiler in Go, and Microsoft's own table shows builds 7.7 to 11.9 times faster than TypeScript 6 on five codebases. A TypeScript 7 migration is usually not about types, because the checking logic is meant to match version 6. It is about old <code>tsconfig</code> options that are gone, and tools that used the old compiler API.</p>
+<div class="highlight-box"><strong>Safest path</strong><p>Upgrade to TypeScript 6 first and fix every deprecation. Then install TypeScript 7 for type checking, and keep TypeScript 6 only for the tools that need its API.</p></div>
+<h2>What is different in TypeScript 7?</h2>
+<p>The compiler is now a native program instead of JavaScript, and it can check files in parallel. The package name is still <code>typescript</code>, and the command is still <code>tsc</code>. Options that TypeScript 6 deprecated are now removed, and the <code>ignoreDeprecations</code> setting no longer hides them.</p>
+<p>The first stable version on npm was 7.0.2, published on July 8, 2026. The current version is 7.1.2, published on December 17. If a guide tells you to install a preview package and run <code>tsgo</code>, it was written before the stable release.</p>
+<pre class="code-snippet"><code>npm install -D typescript@7
+npx tsc --version
+</code></pre>
+<h2>Which tsconfig options were removed?</h2>
+<p>The ES5 target, the <code>node10</code> module resolution, and <code>baseUrl</code> are the ones that most older projects will meet. The errors are clear. This configuration was tested with 7.1.2:</p>
+<pre class="code-snippet"><code>{
+  "compilerOptions": {
+    "target": "es5",
+    "module": "commonjs",
+    "moduleResolution": "node10",
+    "baseUrl": "."
+  }
+}
+</code></pre>
+<p>The compiler reported:</p>
+<pre class="code-snippet"><code>error TS5108: Option 'target=ES5' has been removed.
+error TS5108: Option 'moduleResolution=node10' has been removed.
+error TS5102: Option 'baseUrl' has been removed.
+  Use '"paths": {"*": ["./*"]}' instead.
+</code></pre>
+<div class="table-wrapper"><table class="comparison-table">
+<thead>
+<tr>
+<th>Old option</th>
+<th>Replacement</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>target: es5</code></td>
+<td>A newer target; use a bundler if you must support old browsers</td>
+</tr>
+<tr>
+<td><code>moduleResolution: node10</code></td>
+<td><code>bundler</code> for bundled apps, <code>nodenext</code> for Node.js</td>
+</tr>
+<tr>
+<td><code>baseUrl</code></td>
+<td><code>paths</code> entries relative to the <code>tsconfig</code> file</td>
+</tr>
+</tbody></table></div>
+<p>Be careful with the suggested <code>"*": ["./*"]</code> path. It keeps old imports working, but it also lets every import name match a local folder first. If your project uses one alias, write only that alias:</p>
+<pre class="code-snippet"><code>{
+  "compilerOptions": {
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    "paths": { "@/*": ["./src/*"] }
+  }
+}
+</code></pre>
+<h2>Why does a build suddenly miss global types?</h2>
+<p>TypeScript 6 changed several defaults, and version 7 keeps them. <code>strict</code> is on, and <code>types</code> is an empty list instead of "everything in <code>node_modules/@types</code>". A project that never set <code>types</code> can lose the global names from Node.js or its test tool, such as <code>process</code> or <code>describe</code>.</p>
+<p>Name the packages that provide global types:</p>
+<pre class="code-snippet"><code>{
+  "compilerOptions": {
+    "strict": true,
+    "types": ["node", "vitest/globals"]
+  }
+}
+</code></pre>
+<p>This is a good change for large repositories. An unrelated package can no longer add global types to your project by accident. If <code>strict</code> shows hundreds of errors, set it to <code>false</code> explicitly for now, finish the upgrade, and turn it on later. Do not mix the two projects.</p>
+<h2>Which tools will break?</h2>
+<p>Tools that import <code>typescript</code> as a library are the main problem. In TypeScript 6, <code>require("typescript")</code> returned the complete compiler API. In a test with 7.1.2, it returned only two properties, <code>version</code> and <code>versionMajorMinor</code>, and <code>createProgram</code> was <code>undefined</code>. Version 7.1 has new programmatic entry points under paths such as <code>typescript/sync</code> and <code>typescript/async</code>, but they are a different API.</p>
+<p>Linters with type information, documentation generators, and code transformation tools can be affected until they add support. Find out which packages in your project depend on TypeScript:</p>
+<pre class="code-snippet"><code>npm ls typescript
+npm explain typescript
+</code></pre>
+<p>Then check the release notes of each one. Do not trust a successful installation. A tool may install without a problem and fail only when it runs.</p>
+<h2>How do you run both versions?</h2>
+<p>Microsoft publishes a compatibility package, <code>@typescript/typescript6</code>, with a command named <code>tsc6</code>. The two commands do not conflict, so you can compare both compilers in the same project:</p>
+<pre class="code-snippet"><code>npm install -D typescript@7 @typescript/typescript6
+
+npx tsc  --noEmit   # TypeScript 7
+npx tsc6 --noEmit   # TypeScript 6
+</code></pre>
+<p>Tools that call <code>require("typescript")</code> still find version 7. If a linter needs the old API, follow the package alias setup in Microsoft's announcement, so that the tool receives version 6 while your build uses version 7. Remove the alias when the tool supports the new version.</p>
+<h2>What order should you follow?</h2>
+<p>Work in small steps, and keep the compiler change separate from code cleanup. Each step below can be merged alone, and that makes problems easy to find.</p>
+<ol>
+<li><strong>Upgrade to TypeScript 6</strong> and remove <code>ignoreDeprecations</code>. Fix every warning.</li>
+<li><strong>Turn on <code>--stableTypeOrdering</code></strong> in version 6 and compile. This makes its type ordering match version 7. It can slow checking, so use it only for the comparison.</li>
+<li><strong>Add TypeScript 7 as a second CI job</strong> that is allowed to fail.</li>
+<li><strong>Compare the output.</strong> If you publish declaration files, compare the <code>.d.ts</code> files from both versions.</li>
+<li><strong>Make version 7 the required check</strong>, and keep version 6 only where a tool needs it.</li>
+</ol>
+<p>Step 4 matters for library authors. Users of your package never see your source code, but they do compile against your declaration files.</p>
+<pre class="code-snippet"><code>npx tsc6 --declaration --emitDeclarationOnly --outDir out6
+npx tsc  --declaration --emitDeclarationOnly --outDir out7
+diff -r out6 out7
+</code></pre>
+<div class="pro-tip"><p>Measure before and after on the same machine, and delete <code>.tsbuildinfo</code> files first. An incremental build can make either version look much faster than it is.</p></div>
+<h2>How can you tune the speed?</h2>
+<p>Start with the defaults, because they already use several checkers. The <code>--checkers</code> option sets how many run for each project, and <code>--builders</code> sets how many projects build at the same time. More workers use more memory, so a small CI machine can become slower or run out of memory with a high number.</p>
+<p>If a build is still slow, look at what surrounds it. Bundlers often remove types without checking them, so <code>tsc</code> may not be the slow step at all. Time each command separately before you change compiler options. Check your runtime version too, with the <a href="/blog/nodejs-26-lts-upgrade-guide">Node.js 26 LTS upgrade guide</a>.</p>
+<h2>Frequently asked questions</h2>
+<h3>Does TypeScript 7 change how my code runs?</h3>
+<p>It is designed to give the same type checking results and equivalent output for the same settings. Behavior can change if you must change a setting, such as moving from an ES5 target to a newer one. Run your tests against the compiled output, and check the oldest browser that you support.</p>
+<h3>Can I skip TypeScript 6?</h3>
+<p>A small project with a modern <code>tsconfig</code> often can. For a larger project, version 6 is a helpful middle step, because it reports deprecations as warnings that you can fix one by one. In version 7, the same options are errors, and nothing compiles until all of them are fixed.</p>
+<p>Reference: the <a href="https://devblogs.microsoft.com/typescript/announcing-typescript-7-0/">TypeScript 7.0 announcement</a>.</p>
