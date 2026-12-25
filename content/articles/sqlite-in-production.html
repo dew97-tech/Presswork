@@ -1,0 +1,99 @@
+<p>You start a small product and pay for a database server, a connection pool, and a backup plan before you have ten users. SQLite in production is often dismissed as a toy, and the reason is usually a test with the default settings. In our test, two lines changed the write speed by a factor of one hundred.</p>
+<div class="highlight-box"><strong>The measured result</strong><p>883 separate writes per second with the defaults, and 90,348 with WAL mode and one more setting. Reads reached more than 600,000 per second, because there is no network.</p></div>
+<h2>What makes SQLite different?</h2>
+<p>SQLite is a library and not a server. Your application reads and writes a file directly. There is no password, no connection, and no network delay. A query that needs one millisecond with a remote database can take a few microseconds here. That changes how you write code: ten small queries on a page are no longer a problem.</p>
+<p>The price is a clear limit. All writers must be on the same machine, and only one can write at a time.</p>
+<h2>Which settings do you need?</h2>
+<p>Four settings cover most web applications. Run them each time you open the database:</p>
+<pre class="code-snippet"><code>import { DatabaseSync } from "node:sqlite";
+
+const db = new DatabaseSync("app.db");
+db.exec("PRAGMA journal_mode = WAL");
+db.exec("PRAGMA synchronous = NORMAL");
+db.exec("PRAGMA busy_timeout = 5000");
+db.exec("PRAGMA foreign_keys = ON");
+</code></pre>
+<ul>
+<li><strong>WAL</strong> lets people read while somebody writes.</li>
+<li><strong>synchronous = NORMAL</strong> waits for the disk less often.</li>
+<li><strong>busy_timeout</strong> waits up to five seconds for a lock and does not fail immediately.</li>
+<li><strong>foreign_keys</strong> switches on a check that many people wrongly assume is active.</li>
+</ul>
+<p>The module <code>node:sqlite</code> is part of recent Node.js versions. Check its stability status in the documentation of your version.</p>
+<h2>How big is the difference?</h2>
+<p>We inserted 5,000 rows, one by one, and then read 50,000 rows by ID, with Node.js 22 on a small cloud machine:</p>
+<div class="table-wrapper"><table class="comparison-table">
+<thead>
+<tr>
+<th>Setup</th>
+<th>Writes per second</th>
+<th>Reads per second</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Default settings</td>
+<td>883</td>
+<td>292,800</td>
+</tr>
+<tr>
+<td>WAL and NORMAL</td>
+<td>90,348</td>
+<td>632,381</td>
+</tr>
+<tr>
+<td>WAL, 500 rows per transaction</td>
+<td>1,503,542</td>
+<td>627,436</td>
+</tr>
+</tbody></table></div>
+<p>Your numbers will be different, because writing depends on your disk. The pattern will be the same: the defaults are safe and slow, and grouping writes is the strongest tool you have.</p>
+<h2>What do you give up with synchronous NORMAL?</h2>
+<p>You accept a small risk in one situation. If the machine loses power, the last moments of saved data can be missing. The file itself stays intact in WAL mode, and a crash of only your application does not lose anything.</p>
+<p>For a blog, an internal tool, or analytics, that is usually acceptable. For payments, keep <code>synchronous = FULL</code>, or use a different database for that part. Make the decision consciously, and write it down for the next person.</p>
+<h2>When is SQLite the wrong choice?</h2>
+<p>Choose PostgreSQL or another server when one of these is true today, and not only in your dreams about the future:</p>
+<ul>
+<li>Several application servers must write to the same data.</li>
+<li>Your hosting deletes the local disk with every deployment.</li>
+<li>Many long write operations run at the same time.</li>
+<li>Different teams need access with different permissions.</li>
+</ul>
+<p>The second point surprises many people. On serverless platforms and in many container setups, the local file system is temporary. Your database would disappear with the next release. Check this first.</p>
+<div class="pro-tip"><p>Never place an SQLite file on a network drive. File locks often do not work correctly there, and the database can be damaged.</p></div>
+<h2>How do you avoid "database is locked"?</h2>
+<p>Keep write transactions short, and start them with <code>BEGIN IMMEDIATE</code>. A normal transaction begins as a reader and tries to become a writer later. At that moment it can fail, even with a timeout. The immediate form asks for the right to write at the beginning, where waiting is possible.</p>
+<pre class="code-snippet"><code>function transaction(work) {
+  db.exec("BEGIN IMMEDIATE");
+  try {
+    const result = work();
+    db.exec("COMMIT");
+    return result;
+  } catch (error) {
+    db.exec("ROLLBACK");
+    throw error;
+  }
+}
+</code></pre>
+<p>Do not call another service inside a transaction. If that service needs two seconds, nobody else can write for two seconds.</p>
+<h2>How do you create a backup?</h2>
+<p>Do not copy the file with a normal command while the application is running. In WAL mode, part of the data is in a second file, and the copy can be incomplete. Use the built-in command, which creates a clean and compact copy:</p>
+<pre class="code-snippet"><code>sqlite3 app.db "VACUUM INTO 'backup-2026-12-25.db'"
+sqlite3 backup-2026-12-25.db "PRAGMA integrity_check"
+</code></pre>
+<p>The second line should answer <code>ok</code>. Then copy the file to another place. If you cannot afford to lose a day of data, look for a tool that copies every change continuously to a storage service.</p>
+<h2>What if you outgrow it?</h2>
+<p>Moving later is work, but not a disaster, if you prepare a little. Create tables with the word <code>STRICT</code>, so that a column accepts only its own type. Keep SQL in one part of your code. Avoid functions that exist only in SQLite.</p>
+<pre class="code-snippet"><code>CREATE TABLE events (
+  id   INTEGER PRIMARY KEY,
+  body TEXT NOT NULL
+) STRICT;
+</code></pre>
+<p>Without <code>STRICT</code>, SQLite accepts the text "hello" in a number column. You would discover it on the day you move, at the worst possible moment.</p>
+<h2>Your finish line</h2>
+<p>Take a small project, run it with the four settings, and send it more traffic than it will ever have. You are done when you know its real limit as a number, have restored one backup, and have confirmed that the disk survives a deployment. Then compare the monthly cost with your current setup. For the other direction, <a href="/blog/database-sharding-when-to-split">when one Postgres stops working</a> describes the opposite end of the scale.</p>
+<h2>Frequently asked questions</h2>
+<h3>How many users can SQLite handle?</h3>
+<p>There is no fixed number, because reading is cheap and writing happens one after another. A site with many readers and few writers can go very far on one machine. Count your writes per second and not your users, and compare them with the limit you measured yourself.</p>
+<h3>Can I use SQLite with Laravel or Django?</h3>
+<p>Yes, both support it. Check that the four settings are active, because frameworks choose different defaults and some changed them over time. Test your background jobs as well. A queue that uses the same file can create many small writes, and those compete with your visitors.</p>
+<p>Reference: <a href="https://www.sqlite.org/whentouse.html">appropriate uses for SQLite</a>.</p>

@@ -1,0 +1,107 @@
+<p>The build is red. Someone presses "run again", it turns green, and everybody continues. That habit is expensive, because the test may have been right. In our example, a test failed in 24 of 50 runs, and the reason was a real bug that users would see. Flaky tests are not always bad tests. Sometimes they are honest ones.</p>
+<div class="highlight-box"><strong>The method</strong><p>Repeat the test until you have a number. Find the cause with one change at a time. Prove the fix with the same number of runs.</p></div>
+<h2>What makes a test flaky?</h2>
+<p>A test is flaky when it gives different results for the same code. Something that you do not control changes between the runs: time, order, data, or speed. The test is only the messenger. Your task is to find out what it depends on.</p>
+<div class="table-wrapper"><table class="comparison-table">
+<thead>
+<tr>
+<th>Cause</th>
+<th>Typical sign</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Race between two actions</td>
+<td>Fails more often on slow machines</td>
+</tr>
+<tr>
+<td>Shared data</td>
+<td>Passes alone, fails together with others</td>
+</tr>
+<tr>
+<td>Date and time</td>
+<td>Fails at midnight or at the end of a month</td>
+</tr>
+<tr>
+<td>Order of results</td>
+<td>Same items, different sequence</td>
+</tr>
+<tr>
+<td>Outside service</td>
+<td>Fails for everyone at the same time</td>
+</tr>
+</tbody></table></div>
+<h2>Step 1: How often does it fail?</h2>
+<p>Do not begin with the code. Begin with a number. Without one, you cannot know later whether your fix worked. This script repeats a test file and keeps the log of every failed run:</p>
+<pre class="code-snippet"><code>#!/bin/sh
+# usage: ./repeat.sh 50 flaky.test.mjs
+failed=0
+for i in $(seq "$1"); do
+  node --test "$2" &gt;"run-$i.log" 2&gt;&amp;1 &amp;&amp; rm "run-$i.log" || failed=$((failed + 1))
+done
+echo "$failed of $1 runs failed"
+</code></pre>
+<p>We used it on this small test, which looks completely harmless:</p>
+<pre class="code-snippet"><code>import test from "node:test";
+import assert from "node:assert/strict";
+const later = (ms, v) =&gt; new Promise((r) =&gt; setTimeout(() =&gt; r(v), ms));
+test("search shows the newest result", async () =&gt; {
+  let shown;
+  const search = async (q) =&gt; { shown = await later(Math.random() * 20, q); };
+  await Promise.all([search("a"), search("ab")]);
+  assert.equal(shown, "ab");
+});
+</code></pre>
+<p>The result was <code>24 of 50 runs failed</code>. If you had run it once, you would have had about an even chance of seeing no problem at all.</p>
+<h2>Step 2: Is the test wrong, or the code?</h2>
+<p>Look at what the test describes. A user types "a" and then "ab". Two searches start. The answers can arrive in any order, and the last answer wins. If the answer for "a" is slower, the user sees results for "a" while the field says "ab".</p>
+<p>This is a bug in the product and not in the test. Anyone who "fixes" it with a longer pause or an automatic retry hides it from the team and leaves it for the users.</p>
+<p>Ask this question every time: <em>could a real user see what the test saw?</em> If the answer is yes, be grateful for the failure.</p>
+<h2>Step 3: How do you fix the race?</h2>
+<p>Remember which request was the newest, and ignore older answers:</p>
+<pre class="code-snippet"><code>let latest = 0;
+
+const search = async (query) =&gt; {
+  const id = ++latest;
+  const result = await fetchResults(query);
+  if (id === latest) shown = result;
+};
+</code></pre>
+<p>With this change, the same test failed in 0 of 50 runs. In a browser, you can also cancel the old request with an <code>AbortController</code>, which saves network traffic as well.</p>
+<h2>Step 4: How many runs prove a fix?</h2>
+<p>It depends on how often the test failed before. If it failed in half of all runs, 50 good runs are strong evidence. If it failed once in a hundred, 50 good runs mean very little, because most sets of 50 would have been fine before the fix too.</p>
+<p>A practical rule: run at least three times as many as you needed to see one failure on average. For one failure in 100, use 300 runs. Let them run while you have lunch.</p>
+<div class="pro-tip"><p>Make failures more likely while you search. Slow down the processor, run tests in parallel, or add a random delay to the network call. A bug that appears in every second run is much easier to find.</p></div>
+<h2>How do you find shared data?</h2>
+<p>If a test passes alone and fails in the group, another test leaves something behind: a row in the database, a changed setting, or a value in memory. Change the order of the tests and look for the pair that causes it. Then give each test its own data.</p>
+<pre class="code-snippet"><code>const email = `user-${crypto.randomUUID()}@example.com`;
+</code></pre>
+<p>Unique values solve many of these problems in one line. Do not depend on the test before you, and do not expect an empty table. A test should be able to run at any time and in any order.</p>
+<h2>How do you control time?</h2>
+<p>Never use the real clock in a test about dates. A test that creates a booking for "tomorrow" may fail on the last day of a month, or for a colleague in another time zone. Set the clock to a fixed moment:</p>
+<pre class="code-snippet"><code>import { mock } from "node:test";
+
+mock.timers.enable({
+  apis: ["Date"],
+  now: new Date("2027-01-31T10:00:00Z"),
+});
+</code></pre>
+<p>Choose difficult dates on purpose: the end of January, a leap day, and the hour when clocks change. Then the strange cases are tested every day, and not only once a year.</p>
+<h2>What about waiting in browser tests?</h2>
+<p>Replace fixed pauses with a condition. A pause of two seconds is too long on a fast day and too short on a slow one. Wait for what the user would see:</p>
+<pre class="code-snippet"><code>// Fragile
+await page.waitForTimeout(2000);
+
+// Reliable
+await expect(page.getByText("Order saved")).toBeVisible();
+</code></pre>
+<h2>Should you use automatic retries?</h2>
+<p>Only as a measuring tool. Automatic retries hide the difference between a slow test and a real bug. A retry keeps the team working, but it must leave a trace. If a test passes only on the second attempt, record it. Review the list every week, and repair the first entry. Without that, retries become a carpet, and the pile under it grows.</p>
+<p>Do not leave a broken test in the main build for weeks either. Move it to a separate group, write down the name of the person who will repair it, and set a date. After that date it is either fixed or deleted. A test that everybody ignores protects nothing.</p>
+<h2>Your finish line</h2>
+<p>Choose the test that your team restarts most often. You are done when you can write one sentence: "It failed in X of 50 runs because of Y, and now it fails in 0 of Z." Send this to your team. It takes an afternoon, and it returns that time every week. The same careful approach works for <a href="/blog/ai-generated-code-review-checklist">code produced by AI tools</a>.</p>
+<h2>Frequently asked questions</h2>
+<h3>Is it acceptable to delete a flaky test?</h3>
+<p>Yes, if you understood it first and it protects nothing important, or if another test covers the same behaviour. Deleting it without looking is risky, because the failure may show a real race. Spend thirty minutes on the cause, and then decide with a reason that you can write in the commit message.</p>
+<h3>Why do tests fail only in CI?</h3>
+<p>CI machines are often slower, run more tests in parallel, and use another time zone or a clean environment. Set the same time zone on your computer, limit the processor, and use the same number of parallel workers. Usually the failure then appears locally, and you can study it calmly.</p>
+<p>Reference: the <a href="https://nodejs.org/api/test.html">Node.js test runner documentation</a>.</p>

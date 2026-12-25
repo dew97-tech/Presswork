@@ -1,0 +1,121 @@
+<p>A visitor is reading your page in a bus. The connection drops, they tap a link, and the browser shows a dinosaur. An offline web app shows your own page instead, and every page they already visited still opens. In many places a weak connection is normal and not an exception, so this small feature reaches real people. It takes about 30 lines.</p>
+<div class="highlight-box"><strong>What you will finish</strong><p>Pages that were visited stay readable offline, new pages show a friendly message, and visitors with a connection always get the current version.</p></div>
+<h2>How does a service worker help?</h2>
+<p>A service worker is a small program that the browser runs between your pages and the network. It can answer a request from a cache when the network fails. It works for visitors who have been to your site at least once, because it is installed during the first visit.</p>
+<p>It needs HTTPS, and <code>localhost</code> is accepted for development. Browsers without support simply ignore it, so nothing breaks for them.</p>
+<h2>Which strategy should you choose?</h2>
+<p>Choose "network first" for pages. The visitor gets the newest version when there is a connection, and the saved copy only when there is none. Many tutorials begin with "cache first", which is faster, but it shows old content and is the main reason why service workers have a bad reputation.</p>
+<div class="table-wrapper"><table class="comparison-table">
+<thead>
+<tr>
+<th>Strategy</th>
+<th>Good for</th>
+<th>Risk</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Network first</td>
+<td>Pages and articles</td>
+<td>Slow on a weak connection</td>
+</tr>
+<tr>
+<td>Cache first</td>
+<td>Files with a version in the name</td>
+<td>Old content if the name stays</td>
+</tr>
+<tr>
+<td>Network only</td>
+<td>Payments, login, personal data</td>
+<td>None offline, and that is correct</td>
+</tr>
+</tbody></table></div>
+<h2>How do you write it?</h2>
+<p>Save this file as <code>sw.js</code> in the main folder of your site. The place matters, because a service worker can only control pages in its own folder and below.</p>
+<pre class="code-snippet"><code>const CACHE = "site-v1";
+const OFFLINE_URL = "/offline.html";
+
+self.addEventListener("install", (event) =&gt; {
+  event.waitUntil(caches.open(CACHE).then((c) =&gt; c.add(OFFLINE_URL)));
+});
+
+self.addEventListener("activate", (event) =&gt; {
+  event.waitUntil(
+    caches.keys().then((keys) =&gt;
+      Promise.all(keys.filter((k) =&gt; k !== CACHE).map((k) =&gt; caches.delete(k)))),
+  );
+});
+
+self.addEventListener("fetch", (event) =&gt; {
+  if (event.request.mode !== "navigate") return;
+  event.respondWith(
+    (async () =&gt; {
+      const cache = await caches.open(CACHE);
+      try {
+        const response = await fetch(event.request);
+        if (response.ok) await cache.put(event.request, response.clone());
+        return response;
+      } catch {
+        return (await cache.match(event.request)) ?? cache.match(OFFLINE_URL);
+      }
+    })(),
+  );
+});
+</code></pre>
+<p>The <code>mode</code> check is the most important line for safety. The worker handles only full page visits. Images, scripts, API calls, and form submissions go directly to the network as before. A mistake in your worker therefore cannot break a payment.</p>
+<p>Create a simple <code>offline.html</code> with its styles inside the file, because external styles would not load. Then register the worker on your pages:</p>
+<pre class="code-snippet"><code>&lt;script&gt;
+  if ("serviceWorker" in navigator) {
+    addEventListener("load", () =&gt; navigator.serviceWorker.register("/sw.js"));
+  }
+&lt;/script&gt;
+</code></pre>
+<h2>Does it really work?</h2>
+<p>Yes. We tested this file in Chromium with the network switched off. A page that was visited before still showed its content. A page that was never visited showed "You are offline". You can repeat this in two minutes:</p>
+<ol>
+<li>Open your site, and reload it once, so that the worker controls the page.</li>
+<li>Visit two or three pages.</li>
+<li>Open the developer tools, and choose "Offline" in the network panel.</li>
+<li>Go back to those pages, and then try a new one.</li>
+</ol>
+<div class="pro-tip"><p>The first visit installs the worker, but that page is not controlled yet. If your test fails, reload once more before you search for a mistake.</p></div>
+<h2>What must you never cache?</h2>
+<p>Never save pages that contain personal data on a shared device. An account page in the cache can be opened later by the next person, even after a logout. Exclude these paths explicitly:</p>
+<pre class="code-snippet"><code>const PRIVATE = [/^\/account/, /^\/admin/, /^\/checkout/];
+
+self.addEventListener("fetch", (event) =&gt; {
+  const { pathname } = new URL(event.request.url);
+  if (event.request.mode !== "navigate") return;
+  if (PRIVATE.some((rule) =&gt; rule.test(pathname))) return;
+  // ... continue as before
+});
+</code></pre>
+<p>Also delete the saved pages when somebody logs out. One line in your logout code is enough: <code>caches.delete("site-v1")</code>.</p>
+<h2>How do you avoid old versions?</h2>
+<p>Change the name of the cache when you change the worker, for example from <code>site-v1</code> to <code>site-v2</code>. The <code>activate</code> part then removes the old one. With "network first", visitors see new content immediately, so you need this only when the structure of the cache changes.</p>
+<p>Plan your exit before you publish. If something goes wrong, you cannot simply delete <code>sw.js</code>, because the browser may keep the installed version. Publish this file under the same name instead:</p>
+<pre class="code-snippet"><code>self.addEventListener("install", () =&gt; self.skipWaiting());
+self.addEventListener("activate", (event) =&gt; {
+  event.waitUntil(
+    self.registration.unregister()
+      .then(() =&gt; self.clients.matchAll())
+      .then((clients) =&gt; clients.forEach((c) =&gt; c.navigate(c.url))),
+  );
+});
+</code></pre>
+<p>Keep it in your repository as <code>sw-remove.js</code>. You will probably never need it, but on a bad day it will save you hours.</p>
+<h2>What about a very slow connection?</h2>
+<p>"Network first" waits until the network fails, and on a very weak connection that can take long. Add a time limit: if the network needs more than three seconds and a saved copy exists, show the copy.</p>
+<pre class="code-snippet"><code>const timeout = (ms) =&gt; new Promise((_, reject) =&gt;
+  setTimeout(() =&gt; reject(new Error("slow")), ms));
+
+const response = await Promise.race([fetch(event.request), timeout(3000)]);
+</code></pre>
+<p>Put this in place of the simple <code>fetch</code>. The existing <code>catch</code> then handles both cases. If no copy exists, the visitor would see the offline page although the network was only slow, so check for a copy before you use the limit.</p>
+<h2>Your finish line</h2>
+<p>You are done when you can switch off the network on your phone, open a page that you read earlier, and continue reading. Then show it to somebody who commutes. It is a rare feature on ordinary websites, and people remember a site that worked when others did not. The usual rules for <a href="/blog/laravel-caching-strategies">choosing a cache strategy</a> apply here too.</p>
+<h2>Frequently asked questions</h2>
+<h3>Do I need a full progressive web app for offline support?</h3>
+<p>No. The service worker alone provides offline pages. A manifest file, icons, and an install button are separate steps that make a site feel like an app. Begin with offline reading, because it helps every returning visitor, while only some people install a website.</p>
+<h3>How much can I store?</h3>
+<p>Browsers set limits based on the free space of the device, and they may delete data when space is low. Text pages are small, so a few hundred are rarely a problem. Large images and videos are different. Limit the number of saved entries if your visitors read a lot.</p>
+<p>Reference: the <a href="https://developer.mozilla.org/en-US/docs/Web/API/Service_Worker_API">Service Worker API on MDN</a>.</p>

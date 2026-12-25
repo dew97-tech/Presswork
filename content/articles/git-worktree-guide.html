@@ -1,0 +1,100 @@
+<p>You are in the middle of a feature with twelve changed files. A message arrives: production is broken. You stash everything, change the branch, wait for the installation, fix the bug, return, and try to remember where you were. With git worktree, you open a second folder and leave the first one exactly as it is. It is built into Git, and many experienced developers have never used it.</p>
+<div class="highlight-box"><strong>The idea</strong><p>One repository, several folders, and a different branch in each. They share the history, so a second folder needs little space and no new clone.</p></div>
+<h2>What is a worktree?</h2>
+<p>A worktree is an additional folder that belongs to the same repository. Your normal project folder is the first one. When you add another, Git creates a folder with the files of a different branch. A commit in one folder is immediately visible in the others, because there is only one history.</p>
+<p>This is different from a second clone. You do not download anything again, you have one set of remotes, and you cannot forget to push from the other copy.</p>
+<h2>Which commands do you need?</h2>
+<p>Four worktree commands cover daily work:</p>
+<pre class="code-snippet"><code># New folder with a new branch
+git worktree add ../shop-hotfix -b hotfix/checkout origin/main
+
+# New folder for a branch that exists
+git worktree add ../shop-review feature/search
+
+# What is open?
+git worktree list
+
+# Finished
+git worktree remove ../shop-hotfix
+</code></pre>
+<p>The output of the list shows each folder with its commit and branch:</p>
+<pre class="code-snippet"><code>/home/me/shop         5c13de9 [feature/cart]
+/home/me/shop-hotfix  5c13de9 [hotfix/checkout]
+</code></pre>
+<p>Create the folders <em>next to</em> your project and not inside it. Otherwise your editor, your tests, and your search tools will find every file twice.</p>
+<h2>How does it change an emergency?</h2>
+<p>The feature stays open, with its running server and unsaved thoughts. The fix happens in another window.</p>
+<ol>
+<li><code>git worktree add ../shop-hotfix -b hotfix/checkout origin/main</code></li>
+<li>Open the new folder in a second editor window.</li>
+<li>Fix, test, commit, and push.</li>
+<li>Close the window, and remove the folder.</li>
+</ol>
+<p>Your first window never changed. The value is not the 30 seconds for the stash. It is the fifteen minutes that you usually need to find your thoughts again.</p>
+<h2>What is missing in the new folder?</h2>
+<p>Files that Git ignores are not copied. A new worktree has no <code>node_modules</code>, no <code>.env</code>, and no build results. This is the reason why many people try worktrees once and give up. A small script solves it:</p>
+<pre class="code-snippet"><code>#!/bin/sh
+# usage: ./wt.sh hotfix/checkout
+set -eu
+
+branch="$1"
+folder="../$(basename "$PWD")-$(echo "$branch" | tr '/' '-')"
+
+git worktree add "$folder" -b "$branch" origin/main
+[ -f .env ] &amp;&amp; cp .env "$folder/.env"
+cd "$folder"
+npm ci --prefer-offline
+echo "Ready: $folder"
+</code></pre>
+<p>If you use pnpm, the installation is especially fast, because packages are stored once and linked. Do not create a link to the <code>node_modules</code> folder of the other worktree. If the branches need different versions, both will break.</p>
+<div class="pro-tip"><p>Two folders cannot use the same port. Set another one in the copied <code>.env</code>, for example 3001, before you start the second server. The same is true for a local database that both branches would change.</p></div>
+<h2>How does it help with reviews?</h2>
+<p>You can run a colleague's branch without touching your own. Create a worktree for the pull request, start it, and compare the two versions in two browser tabs. This is far better than reading the changes alone, and you will find problems that no text comparison shows.</p>
+<pre class="code-snippet"><code>git fetch origin pull/123/head
+git worktree add ../shop-pr-123 FETCH_HEAD
+</code></pre>
+<p>This creates a folder without a branch, and that is fine for looking and testing. The address <code>pull/123/head</code> is how GitHub names pull requests. Other platforms use a different one.</p>
+<h2>Why is this useful with AI coding agents?</h2>
+<p>An agent that works in your folder changes files while you are typing. With a separate worktree, it has its own space, and you can continue. You can also give the same task to two agents in two folders and choose the better result.</p>
+<div class="table-wrapper"><table class="comparison-table">
+<thead>
+<tr>
+<th>Situation</th>
+<th>Folder</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Your own work</td>
+<td>Main folder</td>
+</tr>
+<tr>
+<td>Agent tries a refactoring</td>
+<td><code>shop-agent-a</code></td>
+</tr>
+<tr>
+<td>Agent tries another way</td>
+<td><code>shop-agent-b</code></td>
+</tr>
+<tr>
+<td>Urgent fix</td>
+<td><code>shop-hotfix</code></td>
+</tr>
+</tbody></table></div>
+<p>A worktree separates files, but it is not a security barrier. The agent can still read other folders with your permissions. For unknown code, use a container, as described in <a href="/blog/prompt-injection-coding-agents">prompt injection in coding agents</a>.</p>
+<h2>Which errors will you meet?</h2>
+<p><strong>"Branch is already checked out"</strong> means that another folder uses this branch. Git allows each branch in only one place. That protects you from changing the same branch in two folders. Create a new branch, or close the other folder.</p>
+<p><strong>"Contains modified or untracked files"</strong> appears when you remove a folder with unsaved work. Take it seriously, and look inside before you use the option <code>--force</code>.</p>
+<p>If you deleted a folder with your file manager, Git still remembers it. Clean up with this command:</p>
+<pre class="code-snippet"><code>git worktree prune
+</code></pre>
+<h2>When is a normal branch change enough?</h2>
+<p>For small changes and quick looks, <code>git switch</code> is simpler. Use a worktree when two things must exist at the same time: two running servers, two versions to compare, or two people, one of whom may be a program. If you open a second folder only to change one word, you create more work than you save.</p>
+<p>Do not keep twenty worktrees either. Three is comfortable. Remove each one on the day when its branch is merged.</p>
+<h2>Your finish line</h2>
+<p>Use it once today, on a day without stress. Save the script, create a worktree, start the project in it, and remove it again. You are done when the whole path takes less than two minutes. When the next emergency comes, you will be the person who fixes it without losing the afternoon.</p>
+<h2>Frequently asked questions</h2>
+<h3>Is git worktree better than git stash?</h3>
+<p>They solve different problems. A stash puts unfinished changes away for a short time in the same folder. A worktree lets both states exist at once. If you often forget what is in your stash, or if switching means a new installation, a worktree will probably suit you better.</p>
+<h3>Do worktrees need much disk space?</h3>
+<p>The history is shared, so only the files of the branch and the installed packages need space. In a typical web project, the packages are by far the largest part. Remove finished worktrees, and use a package manager that shares files between projects if space is limited.</p>
+<p>Reference: the <a href="https://git-scm.com/docs/git-worktree">Git documentation for worktree</a>.</p>

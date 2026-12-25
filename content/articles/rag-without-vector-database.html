@@ -1,0 +1,85 @@
+<p>The usual advice for a "chat with your documents" feature starts with a vector database, an embedding model, and a pipeline to keep them synchronized. You may not need any of it. RAG without a vector database works well for many products, and PostgreSQL already has the search part. You can test that on your own documents this afternoon.</p>
+<div class="highlight-box"><strong>The honest result</strong><p>In our test, full-text search matched "refunding a payment" to a document about refunds, but found nothing for "get my money back". That one failure tells you exactly when you need more.</p></div>
+<h2>What does RAG need?</h2>
+<p>Retrieval augmented generation has two steps: find a few relevant passages, and then ask a model to answer from them. The second step needs a model. The first step is search, and search existed long before language models. Any method that puts the right passage in the first five results is good enough.</p>
+<p>This way of seeing it is useful, because it separates two questions that people mix: "Can we find the passage?" and "Does the model answer well?" Most disappointing results come from the first question.</p>
+<h2>How do you set it up in PostgreSQL?</h2>
+<p>Add one generated column and one index. The column stores a prepared version of your text, and PostgreSQL updates it whenever the row changes. There is no second system and nothing to synchronize.</p>
+<pre class="code-snippet"><code>CREATE TABLE docs (
+  id     bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  title  text NOT NULL,
+  body   text NOT NULL,
+  search tsvector GENERATED ALWAYS AS (
+    setweight(to_tsvector('english', title), 'A') ||
+    setweight(to_tsvector('english', body), 'B')
+  ) STORED
+);
+
+CREATE INDEX docs_search_idx ON docs USING gin (search);
+</code></pre>
+<p>The weights <code>A</code> and <code>B</code> make a match in the title count more than a match in the text. The word <code>english</code> controls how words are reduced to their base form, so "refunding", "refunds", and "refund" are treated as the same word.</p>
+<h2>How do you search it?</h2>
+<p>Use <code>websearch_to_tsquery</code>, which accepts the kind of text that people type into a search box. Then sort by rank and keep only a few results:</p>
+<pre class="code-snippet"><code>SELECT title, body, ts_rank(search, q) AS score
+FROM docs, websearch_to_tsquery('english', 'refunding a payment') AS q
+WHERE search @@ q
+ORDER BY score DESC
+LIMIT 5;
+</code></pre>
+<p>We ran this on PostgreSQL 16 with about 50,000 rows. It returned one row, "Refund policy", whose text says "Customers can request refunds within 30 days of payment". The query planner used the index, and a similar search finished in about 3 milliseconds. None of the words had to match exactly.</p>
+<h2>Where does it fail?</h2>
+<p>It fails when the question and the document use different words for the same idea. A search for "get my money back" returned zero rows in the same test, although a person would immediately choose the refund policy. Full-text search knows that "refunds" and "refund" are related. It does not know that "money back" means refund.</p>
+<p>You have three ways to handle this, from cheap to expensive:</p>
+<div class="table-wrapper"><table class="comparison-table">
+<thead>
+<tr>
+<th>Method</th>
+<th>Effort</th>
+<th>Good when</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Add synonyms to the document</td>
+<td>Minutes</td>
+<td>You know how customers talk</td>
+</tr>
+<tr>
+<td>Ask a model to rewrite the question</td>
+<td>One extra call</td>
+<td>Questions vary a lot</td>
+</tr>
+<tr>
+<td>Add embeddings and vector search</td>
+<td>A new pipeline</td>
+<td>Meaning matters more than words</td>
+</tr>
+</tbody></table></div>
+<p>The first method is underrated. Add a column called <code>also_known_as</code> with words from real support messages, and include it in the search column. Your support team can improve the search without a developer.</p>
+<h2>How do you rewrite the question?</h2>
+<p>Ask a small model for search terms before you search. It turns "how do I get my money back" into something like "refund OR payment OR cancel". The function <code>websearch_to_tsquery</code> understands <code>OR</code>, so you can use the reply directly.</p>
+<pre class="code-snippet"><code>Turn the customer question into 3 to 6 search terms for our help centre.
+Join them with OR. Reply with the terms only.
+
+Question: How do I get my money back?
+</code></pre>
+<p>Treat the reply as untrusted text and pass it as a query parameter, as you would with any user input. Keep the original question for the final answer, because the rewritten version loses details.</p>
+<h2>How do you know whether it is good enough?</h2>
+<p>Measure it with real questions. Collect 30 questions from your users, and write down which document answers each one. Then count how often that document appears in the first five results. This number is called recall at five, and it decides the whole discussion.</p>
+<ul>
+<li><strong>27 or more of 30:</strong> ship it. Your time is better spent on the documents.</li>
+<li><strong>20 to 26:</strong> add synonyms or question rewriting, and measure again.</li>
+<li><strong>Fewer than 20:</strong> try embeddings, and compare them on the same 30 questions.</li>
+</ul>
+<p>The limits are suggestions, not a standard. The important part is that you compare on your own questions. A vector database that scores 24 when plain search scores 25 is an expensive way to become slightly worse.</p>
+<div class="pro-tip"><p>Before you change the search, read the failed questions. Sometimes the answer is not in any document, and no search method can find a page that nobody has written.</p></div>
+<h2>How do you write the answer step?</h2>
+<p>Give the model only the passages you found, and tell it what to do when they are not enough. Ask it to name the title of the document that it used. Then your interface can show a link, and the reader can check the answer.</p>
+<p>If search returns nothing, do not call the model. Say that you found no answer, and offer a contact option. This rule is free, and it prevents the most embarrassing kind of invented reply.</p>
+<h2>Your finish line</h2>
+<p>You are done when you have your 30 questions, a recall number, and a decision written in one sentence. If the number is good, you have avoided a whole system. If it is not, you know precisely what the new system must improve. Reading the query plan helps if the search is slow, as shown in <a href="/blog/postgresql-explain-analyze-query-plan">this EXPLAIN ANALYZE guide</a>.</p>
+<h2>Frequently asked questions</h2>
+<h3>Does PostgreSQL full-text search support Bangla?</h3>
+<p>PostgreSQL does not include a Bangla language configuration in a standard installation. You can use the <code>simple</code> configuration, which matches words without reducing them to a base form. That is weaker, because word endings matter. For Bangla documents, test embeddings earlier, and compare both on real questions.</p>
+<h3>When is a vector database really necessary?</h3>
+<p>When meaning matters more than words and your measurement proves it, for example with images, several languages, or very informal questions. Even then, a PostgreSQL extension for vectors may be enough. A separate database makes sense when size or speed exceeds what your existing server can handle.</p>
+<p>Reference: the <a href="https://www.postgresql.org/docs/current/textsearch.html">PostgreSQL text search documentation</a>.</p>

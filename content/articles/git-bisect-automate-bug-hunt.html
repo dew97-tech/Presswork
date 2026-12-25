@@ -1,0 +1,92 @@
+<p>Something worked last month and is broken today. Between those two points are 200 commits from six people. You could read them all, or you could let Git find the right one. With git bisect and a small script, our test needed 7 steps and less than half a second. Most developers know the command by name, and very few let it run alone.</p>
+<div class="highlight-box"><strong>The calculation</strong><p>Each step removes half of the remaining commits. 200 commits need about 7 or 8 steps, and 1,000 commits need about 10. The size of your history hardly matters.</p></div>
+<h2>How does git bisect work?</h2>
+<p>You tell Git one commit where the problem exists and one where it does not. Git goes to the middle, and you say whether this version is good or bad. It then continues with the half that must contain the change. At the end, one commit remains.</p>
+<p>You can answer by hand, but the real strength is a script that answers for you. Then you start it and get a coffee.</p>
+<h2>How do you write the check script?</h2>
+<p>The script must answer one question with its exit code. Zero means good, one means bad, and 125 means "this version cannot be tested, skip it".</p>
+<pre class="code-snippet"><code>#!/bin/sh
+node --check sum.mjs || exit 125   # cannot test this commit, skip it
+node --input-type=module -e '
+  import { total } from "./sum.mjs";
+  process.exit(total([]) === 0 ? 0 : 1);'
+</code></pre>
+<p>This example comes from our test. Commit 137 removed the start value of a <code>reduce</code> call. After that, the total of an empty list threw an error and did not return 0. It is a typical bug: nobody notices for weeks, until a customer with an empty cart opens the page.</p>
+<p>Line 2 is worth copying. If a commit in the middle has a syntax error, that is a different problem. Without the skip, Git would blame the wrong commit.</p>
+<h2>How do you run it?</h2>
+<p>Put the script outside the repository. Bisect changes the files in your project at every step, and a script inside the project could disappear or change.</p>
+<pre class="code-snippet"><code>cp check.sh /tmp/check.sh
+chmod +x /tmp/check.sh
+
+git bisect start HEAD v2.3.0
+git bisect run /tmp/check.sh
+git bisect reset
+</code></pre>
+<p>The first reference is the bad one, and the second is the good one. The result names the commit:</p>
+<pre class="code-snippet"><code>f95c11daff96... is the first bad commit
+</code></pre>
+<p>Our run tested 7 versions out of 200 and needed 447 milliseconds. With a real test suite it takes longer, but the number of steps stays the same. Do not forget <code>git bisect reset</code>. It brings you back to where you were.</p>
+<h2>What if you do not know a good commit?</h2>
+<p>Test an old release by hand. Go back far, because extra commits are almost free: twice as many commits add only one step. If a version from six months ago still works, start there, and do not spend time looking for a closer one.</p>
+<pre class="code-snippet"><code>git stash
+git checkout v2.0.0
+sh /tmp/check.sh; echo "exit $?"
+git checkout -
+</code></pre>
+<p>Always run the script on both ends before you start. It should return 1 for the bad version and 0 for the good one. If this is not true, the bisect will still give you an answer, and that answer will be wrong.</p>
+<h2>How do you handle dependencies?</h2>
+<p>If versions differ in their packages, install them in each step. This is slower, so keep it as fast as possible, and skip versions that cannot be installed:</p>
+<pre class="code-snippet"><code>#!/bin/sh
+npm ci --prefer-offline --no-audit &gt;/dev/null 2&gt;&amp;1 || exit 125
+npx vitest run tests/cart.test.ts &gt;/dev/null 2&gt;&amp;1
+</code></pre>
+<p>Test only one file and not the whole suite. You are looking for one bug. Another unrelated failure in an old version would send you in the wrong direction.</p>
+<div class="pro-tip"><p>Write the failing test first, and keep it. After the bisect, the same test becomes your protection against the return of the bug.</p></div>
+<h2>What about bugs that appear only sometimes?</h2>
+<p>Repeat the test several times in the script. If the bug appears in one of three runs, one good result proves nothing. With ten repetitions, the chance of missing it becomes small.</p>
+<pre class="code-snippet"><code>#!/bin/sh
+for i in 1 2 3 4 5 6 7 8 9 10; do
+  node --test tests/search.test.mjs &gt;/dev/null 2&gt;&amp;1 || exit 1
+done
+exit 0
+</code></pre>
+<p>One wrong answer at the beginning removes the correct half of the history, and Git cannot know it. If the result looks impossible, start again with more repetitions.</p>
+<h2>Can it find slow code too?</h2>
+<p>Yes, and this is where few people think of it. Any question with a yes or no answer works. "Is it slower than 300 milliseconds?" is such a question.</p>
+<div class="table-wrapper"><table class="comparison-table">
+<thead>
+<tr>
+<th>Problem</th>
+<th>Question for the script</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Slow function</td>
+<td>Does it need more than 300 ms?</td>
+</tr>
+<tr>
+<td>Large download</td>
+<td>Is the built file bigger than 250 KB?</td>
+</tr>
+<tr>
+<td>New warning</td>
+<td>Does the output contain this text?</td>
+</tr>
+<tr>
+<td>Changed layout</td>
+<td>Is the screenshot different?</td>
+</tr>
+</tbody></table></div>
+<p>Choose a limit in the middle between the old and the new value, so that small variations do not change the answer.</p>
+<h2>What do you do with the result?</h2>
+<p>Read the commit and not only the line. The message and the pull request explain why somebody made the change. Perhaps it solved another problem, and a simple revert would bring that problem back. Then fix the cause, and add the test.</p>
+<p>Use the result kindly. "This commit changed the behaviour for empty lists" helps the team. A name in a public message does not. Next month the commit may be yours.</p>
+<p>Small commits make this method much better. If the bad commit changes 40 files, you know the day but not the reason. If it changes two, you are finished.</p>
+<h2>Your finish line</h2>
+<p>Do not wait for the next emergency. Take a bug that you fixed recently, write a script for it, and let Git find the commit that introduced it. You are done when the answer matches what you already know. Next time, you will need five minutes and not an afternoon. In a database, the same principle of halving the problem works with <a href="/blog/postgresql-explain-analyze-query-plan">query plans</a>.</p>
+<h2>Frequently asked questions</h2>
+<h3>Does git bisect work with merge commits?</h3>
+<p>Yes. Git follows the whole history, including merged branches. If your team merges branches with many unfinished commits, some versions may not start. Return 125 for those. You can also use the option <code>--first-parent</code>, which tests only the main line and finds the merge that brought the problem.</p>
+<h3>Can git bisect damage my repository?</h3>
+<p>No. It only checks out older versions and does not change your history. Save or stash open changes before you begin, because they can get in the way. If you are lost in the middle, <code>git bisect reset</code> always ends the search and returns to your starting point.</p>
+<p>Reference: the <a href="https://git-scm.com/docs/git-bisect">Git documentation for bisect</a>.</p>

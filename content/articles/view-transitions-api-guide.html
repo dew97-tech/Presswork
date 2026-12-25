@@ -1,0 +1,100 @@
+<p>Native apps feel connected because an item moves from one screen to the next. Websites usually jump. For years, fixing that required a large library and a lot of patience. With the View Transitions API, you can add the same effect to an existing page with a few lines, and browsers without support simply show the page as before.</p>
+<div class="highlight-box"><strong>Why it is a safe upgrade</strong><p>The change to the page always happens. Only the animation is optional. If a browser does not support it, nobody sees an error.</p></div>
+<h2>What does the View Transitions API do?</h2>
+<p>It takes a picture of the old state, applies your change, takes a picture of the new state, and animates between the two. You control the animation with CSS. The browser does the difficult part, which is keeping both states visible at the same time although only one exists in the page.</p>
+<p>There are two kinds. The first animates a change within one page, for example sorting a list. The second animates the move from one page to another on a normal website, without a JavaScript framework.</p>
+<h2>How do you animate a change within a page?</h2>
+<p>Put your change inside <code>document.startViewTransition</code>. This helper adds the check for support and respects people who prefer less motion:</p>
+<pre class="code-snippet"><code>function withTransition(change) {
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (!document.startViewTransition || reduce) {
+    change();
+    return Promise.resolve();
+  }
+  return document.startViewTransition(change).finished;
+}
+
+sortButton.onclick = () =&gt;
+  withTransition(() =&gt; {
+    list.append(list.firstElementChild);
+  });
+</code></pre>
+<p>Without any CSS, you get a soft fade. We ran this pattern in Chromium with a list of two items. The order changed as expected, and the promise resolved when the animation ended.</p>
+<h2>How do you make items move and not fade?</h2>
+<p>Give each item its own name. The browser then understands that the item in the new state is the same one as before, and it animates the position and size.</p>
+<pre class="code-snippet"><code>&lt;li style="view-transition-name: task-12"&gt;Write tests&lt;/li&gt;
+&lt;li style="view-transition-name: task-15"&gt;Fix login&lt;/li&gt;
+</code></pre>
+<p>Each name must be unique on the page. If two visible elements share a name, the browser skips the animation. Use the ID from your database and not the index in the list, because the index changes when you sort, and then every item believes that it is a different one.</p>
+<h2>How do you animate between two pages?</h2>
+<p>For a normal website with separate pages on the same domain, add one CSS rule to both pages:</p>
+<pre class="code-snippet"><code>@view-transition {
+  navigation: auto;
+}
+</code></pre>
+<p>Then connect an element on both sides. A typical example is an image in a list that becomes the large image of an article:</p>
+<pre class="code-snippet"><code>/* On the list page, only for the clicked item */
+.thumbnail.is-active { view-transition-name: cover; }
+
+/* On the article page */
+.article-cover { view-transition-name: cover; }
+</code></pre>
+<p>The visitor clicks, and the small picture grows into the large one. There is no router, no state library, and no extra request. Support for this second kind is newer than for the first, so check the current browser tables before you plan around it. Visitors with other browsers get a normal page change.</p>
+<div class="pro-tip"><p>Set the name only on the clicked thumbnail. If every image in the list has the name <code>cover</code>, the names are not unique, and the animation is skipped.</p></div>
+<h2>How fast should the animation be?</h2>
+<p>Faster than you think. An animation that you enjoy the first time becomes an obstacle the tenth time. Between 150 and 250 ms is a good range for most changes. You control it with special selectors:</p>
+<pre class="code-snippet"><code>::view-transition-group(*) {
+  animation-duration: 200ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+}
+</code></pre>
+<p>The second rule protects people for whom motion causes dizziness or nausea. It is not optional politeness. Test it by switching on "reduce motion" in your operating system, and then use your site for a minute.</p>
+<h2>Which traps should you know?</h2>
+<p>Three problems appear in almost every first attempt:</p>
+<div class="table-wrapper"><table class="comparison-table">
+<thead>
+<tr>
+<th>What you see</th>
+<th>Cause</th>
+<th>Solution</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>No animation at all</td>
+<td>A name is used twice</td>
+<td>Make names unique</td>
+</tr>
+<tr>
+<td>Page reacts late</td>
+<td>Slow work inside the callback</td>
+<td>Load data before you start</td>
+</tr>
+<tr>
+<td>Text looks stretched</td>
+<td>Size changes during the move</td>
+<td>Animate the box and not the text</td>
+</tr>
+</tbody></table></div>
+<p>The second is the most serious. While the browser waits for your callback, the page stands still. Fetch the data first, and start the transition only for the final change:</p>
+<pre class="code-snippet"><code>const data = await loadItems();
+await withTransition(() =&gt; render(data));
+</code></pre>
+<p>This also protects your response time. A beautiful animation that begins after a pause of 400 ms feels worse than no animation. See <a href="/blog/javascript-event-loop-blocking">how the event loop blocks a page</a> for the reason.</p>
+<h2>Where does it really help the user?</h2>
+<p>Use motion to explain a change, not to decorate it. It helps when something moves to a new place and the eye would lose it: sorting a list, opening a detail page, adding an item to a cart, or removing a row. It does not help on text that people want to read immediately.</p>
+<p>A good question is: would a person be confused for a moment without the animation? If yes, add it. If not, leave it out. The best sites use two or three transitions that have a purpose, and nobody notices them. They only notice that the site feels good.</p>
+<h2>Your finish line</h2>
+<p>Choose one place where something jumps on your site. You are done when the change is animated in under 250 ms, the page works in a browser without support, and nothing moves when "reduce motion" is on. That is about 30 minutes of work, and most websites that people visit today do not have it.</p>
+<h2>Frequently asked questions</h2>
+<h3>Do view transitions work with React or Vue?</h3>
+<p>Yes, but the page must be updated before the callback ends. In React, updates are normally collected and applied later, so you may need <code>flushSync</code> or the support that your framework or router provides. Check the documentation for your version, because this area changes quickly.</p>
+<h3>Do view transitions hurt SEO?</h3>
+<p>The content and the links stay the same, so there is no reason for a negative effect. Keep normal links with real addresses, and do not hide content until an animation ends. Watch your response time, since a slow callback inside a transition delays the next picture.</p>
+<p>Reference: the <a href="https://developer.mozilla.org/en-US/docs/Web/API/View_Transition_API">View Transition API on MDN</a>.</p>

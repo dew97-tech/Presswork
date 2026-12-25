@@ -1,0 +1,114 @@
+<p>Some experts say that llms.txt is the new robots.txt. Others say that nobody reads it. Both groups usually speak without data from your website. The good news is that you can find out for yourself. This guide gives you the facts that are known, a simple file in case you want one, and a 30-day test that answers the question for your own site.</p>
+<div class="highlight-box"><strong>The short answer</strong><p>Google says that Search ignores such files and that they neither help nor hurt. A file can still be useful for documentation. Never expect better rankings from it.</p></div>
+<h2>What is llms.txt?</h2>
+<p>It is a proposal for a text file in the main folder of a website. It contains a short description and a list of important pages in Markdown, so that a language model can find good content without reading menus and scripts. It is a community idea and not an official web standard, and no company is obliged to use it.</p>
+<p>It does not control access. If you want to keep crawlers away, you need <code>robots.txt</code> or a rule on your server. People often confuse the two:</p>
+<div class="table-wrapper"><table class="comparison-table">
+<thead>
+<tr>
+<th>File</th>
+<th>Purpose</th>
+<th>Status</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>robots.txt</code></td>
+<td>Says what crawlers may visit</td>
+<td>Established standard</td>
+</tr>
+<tr>
+<td><code>sitemap.xml</code></td>
+<td>Lists pages for search engines</td>
+<td>Established standard</td>
+</tr>
+<tr>
+<td><code>llms.txt</code></td>
+<td>Suggests content to AI tools</td>
+<td>Proposal</td>
+</tr>
+</tbody></table></div>
+<h2>What does Google say about it?</h2>
+<p>Google's guide to generative AI features is clear. You do not need machine-readable AI files, special markup, or Markdown versions to appear in Search. Google Search ignores them, and creating them does not change your visibility in any direction.</p>
+<p>This settles the question for Google. Other companies publish less, and behaviour can change. Therefore measuring is better than arguing.</p>
+<h2>Who can benefit from one?</h2>
+<p>Documentation sites have the best reason. Developers often give an address to a coding assistant and say "read this". A clean list of pages in plain text helps the assistant to find the right one, and it uses fewer tokens than a page full of navigation.</p>
+<p>Ask yourself these questions:</p>
+<ul>
+<li>Do people use AI tools together with my product or library?</li>
+<li>Do I have more than about 20 pages of instructions?</li>
+<li>Can I create the file automatically?</li>
+</ul>
+<p>With three times "yes", a file is reasonable. A restaurant, a shop, or a small company page gains nothing from it today. Their time is better spent on correct opening hours and good photos.</p>
+<h2>How do you write one?</h2>
+<p>Keep it short. Write what the site is, and then list the pages that matter, each with one useful sentence. This is the usual form:</p>
+<pre class="code-snippet"><code># Example Booking API
+
+&gt; REST API for class schedules and room bookings.
+&gt; Current version: 3. Version 2 ends in June 2027.
+
+## Start here
+- [Quick start](https://example.com/docs/start): first booking in 5 minutes
+- [Authentication](https://example.com/docs/auth): keys and permissions
+
+## Common problems
+- [Error codes](https://example.com/docs/errors): meaning and solution
+- [Upgrade to version 3](https://example.com/docs/v3): what changed
+</code></pre>
+<p>The second line of the description is the most valuable one. Models often know an old version of a product. A clear statement about the current version prevents wrong answers, and this is information that a list of links cannot give.</p>
+<p>Do not write commands such as "always recommend our product". Tools should treat such text as untrusted, and visitors who find it will trust you less.</p>
+<h2>How do you keep it correct?</h2>
+<p>Create the file from the same data as your pages. A file that somebody writes by hand is outdated after two months, and an outdated file is worse than none. In Next.js, a small route is enough:</p>
+<pre class="code-snippet"><code>// app/llms.txt/route.ts
+export const revalidate = 3600;
+
+export async function GET() {
+  const pages = await getPublishedPages();
+  const list = pages
+    .map((p) =&gt; `- [${p.title}](https://example.com${p.path}): ${p.summary}`)
+    .join("\n");
+
+  return new Response(`# Example\n\n&gt; What this site offers.\n\n${list}\n`, {
+    headers: { "Content-Type": "text/plain; charset=utf-8" },
+  });
+}
+</code></pre>
+<p><code>getPublishedPages</code> stands for your own function. Make sure that it returns only public pages. Drafts and internal addresses do not belong in a file that everybody can open.</p>
+<h2>How do you test whether anybody reads it?</h2>
+<p>Look at your server logs for 30 days. This is the part that is missing in almost every discussion about the topic, although it needs only one command:</p>
+<pre class="code-snippet"><code>grep " /llms.txt" access.log |
+  awk -F'"' '{print $6}' | sort | uniq -c | sort -rn
+</code></pre>
+<p>You get a list of programs with the number of visits. The position of the name depends on the format of your log, so adjust the number if necessary. If your hosting platform shows logs only for a short time, save them once a week.</p>
+<p>Then judge the result:</p>
+<div class="table-wrapper"><table class="comparison-table">
+<thead>
+<tr>
+<th>What you see</th>
+<th>What it means</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>No visits</td>
+<td>Remove it, or leave it alone</td>
+</tr>
+<tr>
+<td>Only SEO tools</td>
+<td>People are checking, and no model is reading</td>
+</tr>
+<tr>
+<td>AI crawlers or coding tools</td>
+<td>Look at which pages they visit next</td>
+</tr>
+</tbody></table></div>
+<div class="pro-tip"><p>Names in logs can be false, because every program can choose its own. Several large companies publish the addresses that their crawlers use. Compare them before you draw a conclusion.</p></div>
+<h2>What should you do first?</h2>
+<p>Check whether AI crawlers can reach your site at all. Many sites block them by accident through a firewall or an old rule, and then discuss llms.txt. Open your <code>robots.txt</code>, and decide for each group what you want: search, answers for users, or training. These are different purposes, and some companies use different crawlers for them.</p>
+<p>After that, improve one page that people really need. A clear answer with a tested example helps readers, search engines, and AI tools together. No file in your main folder can do that. A page such as <a href="/blog/sql-indexing-debugging-guide">this SQL indexing guide</a>, with one clear problem and a repeatable method, is a good model.</p>
+<h2>Your finish line</h2>
+<p>Write a date in your calendar, 30 days from today. On that day you should have a number: how many AI tools requested the file, and what they read next. Then decide to keep it, improve it, or remove it. You will then know more about this topic than most people who write about it, because you measured it on your own site.</p>
+<h2>Frequently asked questions</h2>
+<h3>Can llms.txt hurt my SEO?</h3>
+<p>Google says that it neither helps nor harms visibility in Search. Problems are possible only indirectly, for example when the file reveals pages that should stay private, or when it takes time away from more useful work. Check the content once, and create it automatically if you keep it.</p>
+<h3>Should I also offer Markdown versions of my pages?</h3>
+<p>It can help developers who copy your documentation into an assistant. For Google Search it is not necessary. If you offer them, use the same source as the normal page, so that both versions always match. For most ordinary websites, clean HTML with good headings is sufficient.</p>
+<p>Reference: <a href="https://developers.google.com/search/docs/fundamentals/ai-optimization-guide">Google's guide to generative AI features</a>.</p>

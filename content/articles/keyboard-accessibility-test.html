@@ -1,0 +1,92 @@
+<p>Put your mouse in a drawer and try to buy something on your own website. Many developers have never done it, and most cannot finish. Keyboard accessibility decides whether people with motor disabilities, a broken trackpad, or a screen reader can use your work. The test takes ten minutes, and no automatic tool can do it for you.</p>
+<div class="highlight-box"><strong>Before you start</strong><p>Use <code>Tab</code> to move forward, <code>Shift+Tab</code> to move back, <code>Enter</code> for links and buttons, <code>Space</code> for buttons and checkboxes, arrow keys inside groups, and <code>Escape</code> to close.</p></div>
+<h2>Why test with the keyboard first?</h2>
+<p>Because it reveals the most serious problems in the shortest time. If something cannot be reached with the keyboard, it usually cannot be used with a screen reader or a switch device either. One test covers several groups of people. Automatic tools find missing labels and weak contrast, but they cannot tell whether a menu makes sense.</p>
+<p>It is also a test of quality in general. Pages that work with a keyboard tend to have cleaner HTML, and forms that power users enjoy.</p>
+<h2>What are the six steps?</h2>
+<p>Open your most important page, and choose one real task, such as sending the contact form or placing an order. Do not touch the mouse until the end.</p>
+<ol>
+<li><strong>Press Tab once.</strong> Can you see where you are?</li>
+<li><strong>Continue to the main content.</strong> How many times did you press Tab?</li>
+<li><strong>Open every menu and dialog.</strong> Does <code>Escape</code> close it?</li>
+<li><strong>After closing, press Tab.</strong> Are you where you were before?</li>
+<li><strong>Fill in the form with a mistake.</strong> Do you learn what is wrong, and where?</li>
+<li><strong>Finish the task.</strong> Did you ever get stuck?</li>
+</ol>
+<p>Write down each problem with the page and the step. Do not fix anything yet. You want the complete list first, because several problems often share one cause.</p>
+<h2>Problem 1: You cannot see where you are</h2>
+<p>The most common reason is a single line of CSS that removes the outline because somebody found it ugly. Search for it and replace it with a clear style:</p>
+<pre class="code-snippet"><code>/* Remove this everywhere */
+:focus { outline: none; }
+
+/* Use this */
+:focus-visible {
+  outline: 3px solid #1a5fb4;
+  outline-offset: 2px;
+}
+</code></pre>
+<p>The selector <code>:focus-visible</code> shows the outline mainly for keyboard users, so a mouse click does not produce a frame around every button. Choose a colour that is visible on all your backgrounds. Test the dark sections too.</p>
+<h2>Problem 2: A button cannot be reached</h2>
+<p>This happens when a <code>div</code> or <code>span</code> has a click handler. It looks like a button and works with a mouse, but the keyboard ignores it. The correct element solves everything at once:</p>
+<pre class="code-snippet"><code>&lt;!-- Not reachable, not announced --&gt;
+&lt;div class="btn" onclick="save()"&gt;Save&lt;/div&gt;
+
+&lt;!-- Reachable, announced, works with Enter and Space --&gt;
+&lt;button type="button" onclick="save()"&gt;Save&lt;/button&gt;
+</code></pre>
+<p>People often try to repair the first version with <code>tabindex</code>, <code>role</code>, and two key handlers. That is more code with more mistakes. Use a <code>button</code> for an action and an <code>a</code> with an <code>href</code> for a place. If you need another look, change the CSS.</p>
+<p>You can find most candidates with one search:</p>
+<pre class="code-snippet"><code>grep -rnE "&lt;(div|span|li)[^&gt;]*on[Cc]lick" src
+</code></pre>
+<h2>Problem 3: Thirty stops before the content</h2>
+<p>If a visitor must pass through the whole navigation on every page, add a skip link. It is the first element in the page, and it appears only when it receives focus.</p>
+<pre class="code-snippet"><code>&lt;a class="skip-link" href="#main"&gt;Skip to content&lt;/a&gt;
+...
+&lt;main id="main" tabindex="-1"&gt;
+</code></pre>
+<pre class="code-snippet"><code>.skip-link { position: absolute; transform: translateY(-200%); }
+.skip-link:focus { transform: none; }
+</code></pre>
+<p>Do not hide it with <code>display: none</code>, because then the keyboard cannot reach it either.</p>
+<h2>Problem 4: Focus gets lost in a dialog</h2>
+<p>A good dialog moves the focus inside when it opens, keeps it there, closes with <code>Escape</code>, and returns the focus to the button that opened it. Writing this yourself is difficult. The <code>dialog</code> element does it for you:</p>
+<pre class="code-snippet"><code>&lt;button id="open" type="button"&gt;Delete account&lt;/button&gt;
+
+&lt;dialog id="confirm" aria-labelledby="confirm-title"&gt;
+  &lt;h2 id="confirm-title"&gt;Delete your account?&lt;/h2&gt;
+  &lt;form method="dialog"&gt;
+    &lt;button value="cancel"&gt;Keep it&lt;/button&gt;
+    &lt;button value="delete"&gt;Delete&lt;/button&gt;
+  &lt;/form&gt;
+&lt;/dialog&gt;
+
+&lt;script&gt;
+  document.getElementById("open").onclick =
+    () =&gt; document.getElementById("confirm").showModal();
+&lt;/script&gt;
+</code></pre>
+<p>Use <code>showModal()</code> and not <code>show()</code>. Only the first one makes the rest of the page inactive.</p>
+<div class="pro-tip"><p>If the focus disappears, type <code>document.activeElement</code> in the console. It shows the element that has focus at this moment, even when you cannot see it.</p></div>
+<h2>Problem 5: The form says "Invalid input"</h2>
+<p>An error message must say what is wrong and be connected to its field. Colour alone is not enough. After a failed attempt, move the focus to the first field with a problem.</p>
+<pre class="code-snippet"><code>&lt;label for="phone"&gt;Phone&lt;/label&gt;
+&lt;input id="phone" aria-invalid="true" aria-describedby="phone-error"&gt;
+&lt;p id="phone-error"&gt;Enter 11 digits, for example 01700000000.&lt;/p&gt;
+</code></pre>
+<p>The example number in the message helps everyone, not only people with a screen reader.</p>
+<h2>How do you keep it working?</h2>
+<p>Add one automatic check for the most important path. A browser test can press Tab and confirm where the focus is. With Playwright it looks like this:</p>
+<pre class="code-snippet"><code>await page.goto("/contact");
+await page.keyboard.press("Tab");
+await expect(page.getByRole("link", { name: "Skip to content" }))
+  .toBeFocused();
+</code></pre>
+<p>Keep the manual test as well, and do it before each larger release. Ten minutes are short enough that nobody can say there was no time.</p>
+<h2>Your finish line</h2>
+<p>You are done when you can complete your main task without a mouse, see your position at every step, and close everything with <code>Escape</code>. Then ask a colleague to do the same without help. Watching another person get stuck for ten seconds is more convincing than any guideline.</p>
+<p>Messages from the server deserve the same care as the interface, as shown in <a href="/blog/laravel-validation-best-practices">these Laravel validation practices</a>.</p>
+<h2>Frequently asked questions</h2>
+<h3>Is a keyboard test enough for WCAG?</h3>
+<p>No. It covers several important requirements, but WCAG also includes contrast, text alternatives, zoom, captions, and more. The keyboard test is the best first step, because it finds problems that stop people completely. Follow it with an automatic scan and a short test with a screen reader.</p>
+<h3>Should every element be reachable with Tab?</h3>
+<p>No, only the interactive ones: links, buttons, and form fields. Do not add <code>tabindex="0"</code> to headings or paragraphs, because it creates useless stops. Never use positive numbers such as <code>tabindex="3"</code>. They break the natural order, and the next person will find it impossible to repair.</p>

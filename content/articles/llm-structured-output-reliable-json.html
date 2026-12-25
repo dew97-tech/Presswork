@@ -1,0 +1,113 @@
+<p>A model that returns <code>"total": "4,500"</code> instead of <code>4500</code> will not crash your demo. It will crash your invoice report three weeks later. Reliable LLM structured output is less about clever prompts and more about what your code does with the reply. This guide builds a small extractor that checks, repairs once, and then refuses to guess.</p>
+<div class="highlight-box"><strong>The pattern</strong><p>Validate every reply with a schema. If it fails, send the exact error back once. If it fails again, stop and ask a person. Never save data that did not pass.</p></div>
+<h2>Why is asking for JSON not enough?</h2>
+<p>"Reply in JSON" controls the shape in most cases, but not the content. The reply can be valid JSON and still be useless: a number written as text, a currency you do not support, or a missing field. Each of these passes <code>JSON.parse</code> without complaint.</p>
+<p>There are three levels of correctness, and they need three different checks:</p>
+<div class="table-wrapper"><table class="comparison-table">
+<thead>
+<tr>
+<th>Level</th>
+<th>Question</th>
+<th>Check</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Syntax</td>
+<td>Is it JSON?</td>
+<td><code>JSON.parse</code></td>
+</tr>
+<tr>
+<td>Structure</td>
+<td>Are the fields and types right?</td>
+<td>A schema</td>
+</tr>
+<tr>
+<td>Truth</td>
+<td>Is the value really in the document?</td>
+<td>Rules and comparison</td>
+</tr>
+</tbody></table></div>
+<p>Many projects stop at the first level. Providers that offer schema-based output help with the second. Nobody except you can do the third.</p>
+<h2>How do you build the extractor?</h2>
+<p>Describe the result with a schema, and let the validation library produce the error message. Zod is used here, version 4. The model is a parameter, so you can test the logic with a fake one.</p>
+<pre class="code-snippet"><code>import { z } from "zod";
+
+const Invoice = z.object({
+  number: z.string().min(1),
+  total: z.number().positive(),
+  currency: z.enum(["BDT", "USD", "EUR"]),
+  dueDate: z.iso.date().nullable(),
+}).strict();
+
+export async function extract(text, callModel, attempts = 2) {
+  let feedback = "";
+  for (let i = 1; i &lt;= attempts; i += 1) {
+    const raw = await callModel(text, feedback);
+    try {
+      const result = Invoice.safeParse(JSON.parse(raw));
+      if (result.success) return { data: result.data, attempts: i };
+      feedback = result.error.issues
+        .map((issue) =&gt; `${issue.path.join(".") || "root"}: ${issue.message}`)
+        .join("; ");
+    } catch {
+      feedback = "The reply was not valid JSON";
+    }
+  }
+  throw new Error(`No valid result: ${feedback}`);
+}
+
+// A fake model: wrong the first time, right after feedback.
+const fake = async (_text, feedback) =&gt; {
+  if (feedback) console.log("feedback:", feedback);
+  return feedback
+    ? '{"number":"A-17","total":4500,"currency":"BDT","dueDate":null}'
+    : '{"number":"A-17","total":"4,500","currency":"Taka","dueDate":null}';
+};
+console.log(await extract("Invoice A-17, 4,500 taka", fake));
+</code></pre>
+<p>The fake model at the end makes two typical mistakes, and then corrects them. The output of our run shows the feedback that a real model would receive:</p>
+<pre class="code-snippet"><code>feedback: total: Invalid input: expected number, received string;
+currency: Invalid option: expected one of "BDT"|"USD"|"EUR"
+{
+  data: { number: 'A-17', total: 4500, currency: 'BDT', dueDate: null },
+  attempts: 2
+}
+</code></pre>
+<p>This is why the repair step works so well. The message does not say "try again". It says which field is wrong and what was expected.</p>
+<h2>Why only one repair attempt?</h2>
+<p>If a model fails twice with precise feedback, the problem is usually the document or the schema. A third attempt costs money and often returns something that passes the check for the wrong reason: the model invents a value to satisfy you. Stop, save the original text, and put it in a queue for a person.</p>
+<p>Count how often this happens. The number of failed documents per hundred is one of the best quality signals you can have, and it needs no extra tools.</p>
+<h2>How do you let the model say "I do not know"?</h2>
+<p>Make missing information a legal answer. In the example, <code>dueDate</code> can be <code>null</code>. If the schema demanded a date, the model would have to produce one, and it would probably look believable. A strict schema without an exit forces the model to invent things.</p>
+<p>Go through your schema and ask for each field: what happens if this is not in the document? If the answer is "that is possible", allow <code>null</code>, and say in the prompt that <code>null</code> is correct when the information is missing.</p>
+<h2>How do you catch valid but wrong data?</h2>
+<p>Compare the result with the source. For extraction tasks, most values should appear in the original text. A simple check finds many invented values:</p>
+<pre class="code-snippet"><code>const digits = (value) =&gt; String(value).replace(/\D/g, "");
+
+function looksCopied(data, source) {
+  return {
+    number: source.includes(data.number),
+    total: digits(source).includes(digits(data.total)),
+  };
+}
+</code></pre>
+<p>This is a rough test. It can miss an error when the same digits appear elsewhere in the document. Use it to decide which results a person should check, and not as final proof. Business rules help too: a total should equal the sum of its lines, and a due date should not be before the invoice date.</p>
+<div class="pro-tip"><p>Store the original text, the model name, and the raw reply together with the extracted data. When a customer reports a wrong value, you can find the cause in minutes.</p></div>
+<h2>Which schema mistakes make results worse?</h2>
+<p>The schema is part of the prompt, whether you intended that or not. Field names influence the answer. A field called <code>amount</code> is unclear when a document contains a subtotal, a tax, and a total. A field called <code>total_including_tax</code> leaves less room for error.</p>
+<ul>
+<li><strong>Use one meaning for each field.</strong> Split "name" into <code>company_name</code> and <code>contact_name</code>.</li>
+<li><strong>Prefer lists of allowed values.</strong> Free text such as "Taka", "Tk", and "BDT" is hard to process later.</li>
+<li><strong>Avoid deep nesting.</strong> Several small extractions are often more reliable than one large object.</li>
+<li><strong>Do not ask for confidence scores.</strong> A model's own number is not a measurement. Use the comparison above.</li>
+</ul>
+<h2>What does this cost?</h2>
+<p>The first attempt costs the same as before. The repair happens only on failures, so if 5% of documents need it, you pay for about 5% more requests. Compare that with the cost of a wrong invoice. For high volumes, <a href="/blog/llm-api-cost-calculator">estimate the API cost</a> before you begin, and test whether a small model with one repair beats a large model without it.</p>
+<h2>Your finish line</h2>
+<p>Take ten real documents and run them through the extractor. You are done when each one ends in exactly one of two states: a result that passed all checks, or an entry in the review queue. There must be no third state called "probably fine". Reaching that point puts you ahead of many systems that are already in production.</p>
+<h2>Frequently asked questions</h2>
+<h3>Is schema-based output from a provider enough?</h3>
+<p>It removes most problems with syntax and structure, so use it when your provider supports it. Keep your own validation as well. Providers differ in which schema rules they support, models change, and no provider can know whether the value 4,500 is really the total in your document.</p>
+<h3>Can I use this without TypeScript?</h3>
+<p>Yes. The example is plain JavaScript, and other languages have similar libraries, such as Pydantic for Python. The idea stays the same: describe the data once, validate every reply, send the exact error back one time, and stop if it fails again.</p>
+<p>Reference: the <a href="https://zod.dev/">Zod documentation</a>.</p>

@@ -1,0 +1,98 @@
+<p>"The average response time is 36 milliseconds." It sounds excellent. In the same test, one of every fifty visitors waited a full second. Both statements are true, and only one was in the report. Good load testing means asking the question that the average cannot answer: how bad is it for the unlucky ones?</p>
+<div class="highlight-box"><strong>The measured result</strong><p>Average 36 ms, median 20 ms, 90th percentile 21 ms, and 99th percentile 1,000 ms. The slow requests were visible in only one of these four numbers.</p></div>
+<h2>Why does the average hide problems?</h2>
+<p>An average mixes everyone together. If 98 people wait 20 milliseconds and two wait one second, the average is about 40. Nobody waited 40 milliseconds. The number describes a visitor who does not exist.</p>
+<p>A percentile describes real people. "The 99th percentile is one second" means that 1 of 100 requests needed one second or longer. If a page makes 30 requests, many visitors will meet at least one slow request during their visit.</p>
+<h2>How do you run your first test?</h2>
+<p>You need a tool that sends many requests, and a server that you are allowed to test. Autocannon runs with Node.js and needs no setup:</p>
+<pre class="code-snippet"><code>npx autocannon -c 20 -d 20 --renderStatusCodes \
+  http://localhost:3000/api/products
+</code></pre>
+<p>The option <code>-c 20</code> keeps 20 connections busy, and <code>-d 20</code> runs for 20 seconds. Never test a system that belongs to somebody else. Even your own hosting provider may have rules, so read them before you send heavy traffic to production.</p>
+<p>To see the effect from the beginning of this article, use this small server. It answers 98% of requests in 20 milliseconds, and makes 2% wait for a second:</p>
+<pre class="code-snippet"><code>import { createServer } from "node:http";
+createServer((q, r) =&gt; { setTimeout(() =&gt; r.end("ok"), Math.random() &lt; 0.02 ? 1000 : 20); }).listen(3998);
+</code></pre>
+<p>Our run with 20 connections gave this result:</p>
+<div class="table-wrapper"><table class="comparison-table">
+<thead>
+<tr>
+<th>Number</th>
+<th>Value</th>
+<th>What it suggests</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Average</td>
+<td>35.77 ms</td>
+<td>Everything is fine</td>
+</tr>
+<tr>
+<td>50th percentile</td>
+<td>20 ms</td>
+<td>Everything is fine</td>
+</tr>
+<tr>
+<td>90th percentile</td>
+<td>21 ms</td>
+<td>Everything is fine</td>
+</tr>
+<tr>
+<td>97.5th percentile</td>
+<td>25 ms</td>
+<td>Everything is fine</td>
+</tr>
+<tr>
+<td>99th percentile</td>
+<td>1,000 ms</td>
+<td>Something is wrong</td>
+</tr>
+</tbody></table></div>
+<p>Four of five numbers miss the problem. This is why you should always read the last row first.</p>
+<h2>Which question should the test answer?</h2>
+<p>Decide before you start, because "let us see how fast it is" leads to a number without a meaning. These are useful questions:</p>
+<ul>
+<li><strong>Can we handle next Friday?</strong> Test with the expected traffic, plus a reserve.</li>
+<li><strong>Where is the limit?</strong> Increase the load step by step.</li>
+<li><strong>Does it stay stable?</strong> Run a moderate load for an hour, and watch the memory.</li>
+<li><strong>Did this change make it slower?</strong> Compare two versions with the same test.</li>
+</ul>
+<p>Write your goal as a sentence: "With 200 requests per second, 99% of product pages answer in under 400 milliseconds, and fewer than 1 in 1,000 fail." Now the test has a clear result.</p>
+<h2>How do you find the limit?</h2>
+<p>Increase the number of connections and write down two values: requests per second and the 99th percentile.</p>
+<pre class="code-snippet"><code>for c in 10 20 40 80 160; do
+  echo "connections: $c"
+  npx autocannon -c "$c" -d 15 --json http://localhost:3000/api/products |
+    node -e 'let s="";process.stdin.on("data",d=&gt;s+=d).on("end",()=&gt;{
+      const r=JSON.parse(s);
+      console.log(r.requests.average+" req/s, p99 "+r.latency.p99+
+        " ms, failed "+(r.errors+r.non2xx))})'
+done
+</code></pre>
+<p>At first, the requests per second grow and the waiting time stays the same. At some point, the requests stop growing and only the waiting time increases. That bend is your real limit. Everything beyond it is a queue. Plan for normal traffic to stay well below it, for example at half.</p>
+<div class="pro-tip"><p>Look at failed requests before you celebrate a fast result. A server that refuses everything immediately has an excellent response time.</p></div>
+<h2>Which mistakes make a test useless?</h2>
+<p>The most common mistake is testing one address with the same data. The database keeps that row in memory, and you measure the best case. Use many different products or users, in a realistic mix.</p>
+<p>The second mistake is running the tool and the server on the same small machine. They compete for the processor, and you measure the competition. For a first impression this is fine. For a decision, use two machines.</p>
+<p>The third mistake is harder to see. A tool with a fixed number of connections waits for an answer before it sends the next request. When the server becomes slow, the tool sends less, so the test becomes easier at exactly the wrong moment. Real visitors do not wait for each other. For serious tests, use a tool that keeps a fixed <em>rate</em> of new requests.</p>
+<h2>What do you do with a slow 99th percentile?</h2>
+<p>Find out what the slow requests have in common. Add the time for each step to your logs, and compare ten slow requests with ten fast ones. The cause is usually one of these:</p>
+<ol>
+<li>Waiting for a free database connection.</li>
+<li>One customer with far more data than the others.</li>
+<li>A cache that was empty at that moment.</li>
+<li>A pause because the program cleaned up its memory.</li>
+<li>A call to another service without a time limit.</li>
+</ol>
+<p>Notice that "the server is too small" is not on the list. A bigger server makes the fast requests faster, and often does nothing for the slow ones. If the database is the reason, begin with <a href="/blog/postgresql-explain-analyze-query-plan">reading a query plan</a>.</p>
+<h2>How do you make it a habit?</h2>
+<p>Run one short test for your most important page before each larger release. Keep the results in a table with the date, the version, and three numbers: requests per second, 99th percentile, and failed requests. After some months you will see slow changes that no single test shows.</p>
+<p>Shared CI machines vary too much for strict limits. Use them only to detect large differences, for example twice as slow, and do careful comparisons on a machine that nobody else is using.</p>
+<h2>Your finish line</h2>
+<p>You are done when you can say three things about your most important page: its 99th percentile under normal traffic, the number of requests at which it bends, and the reason for its slowest requests. Most teams learn the second number from their customers. You will know it on a quiet Tuesday.</p>
+<h2>Frequently asked questions</h2>
+<h3>How long should a load test run?</h3>
+<p>For a first look, 15 to 30 seconds after a short warm-up are enough. To find memory problems or slow growth, run a moderate load for at least one hour. Repeat short tests three times, and compare. If the results differ widely, something else is using the machine.</p>
+<h3>Is the 99th percentile enough?</h3>
+<p>It is a good default for most websites. With very high traffic, even one request in a thousand affects many people, so look at the 99.9th percentile as well. With very little traffic, a percentile rests on a handful of requests. In that case, look at the individual slow requests.</p>
+<p>Reference: the <a href="https://github.com/mcollina/autocannon">autocannon project</a>.</p>

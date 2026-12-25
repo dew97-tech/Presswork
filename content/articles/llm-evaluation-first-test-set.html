@@ -1,0 +1,109 @@
+<p>Ask a team why they chose a prompt and the honest answer is often "it looked better". LLM evaluation replaces that feeling with a number. It does not need a platform or a data scientist. In about an hour you can have a small test set, a script, and a baseline, and you will know something about your feature that most teams only guess.</p>
+<div class="highlight-box"><strong>The one-hour plan</strong><p>25 minutes to collect 20 real examples, 15 minutes to label them, 10 minutes for a baseline, 10 minutes to compare a model. Then you decide with a table and not with an opinion.</p></div>
+<h2>What makes a good test example?</h2>
+<p>A good example is real, has one clearly correct answer, and could fail. Copy inputs from support messages, logs, or your own use, and remove personal data. Invented examples are usually too clean. They contain full sentences and one topic each, while real users write half a sentence about two problems.</p>
+<p>Collect them in these proportions:</p>
+<div class="table-wrapper"><table class="comparison-table">
+<thead>
+<tr>
+<th>Kind of example</th>
+<th>How many of 20</th>
+<th>Why</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Normal, common cases</td>
+<td>10</td>
+<td>They are most of your traffic</td>
+</tr>
+<tr>
+<td>Unclear or mixed cases</td>
+<td>5</td>
+<td>This is where models differ</td>
+</tr>
+<tr>
+<td>Empty, strange, or hostile input</td>
+<td>3</td>
+<td>This is where features embarrass you</td>
+</tr>
+<tr>
+<td>Past mistakes</td>
+<td>2</td>
+<td>They must never come back</td>
+</tr>
+</tbody></table></div>
+<p>Write the expected answer <em>before</em> you run any model. If you look at the output first, it is easy to accept something that merely sounds right.</p>
+<h2>How do you write the script?</h2>
+<p>You need a list of cases, a function to test, and a score. The version below runs every case three times, because a model can be right once and wrong the next time. A case passes only when all runs are correct.</p>
+<pre class="code-snippet"><code>const cases = [
+  { input: "My card was charged twice", expect: "billing" },
+  { input: "The app crashes when I upload a photo", expect: "bug" },
+  { input: "Can you add dark mode?", expect: "feature" },
+  { input: "I was charged and then the app crashed", expect: "billing" },
+  { input: "asdfgh", expect: "unclear" },
+];
+
+export async function evaluate(name, classify, runs = 3) {
+  let passed = 0;
+  const failures = [];
+  for (const test of cases) {
+    const outputs = [];
+    for (let i = 0; i &lt; runs; i += 1) outputs.push(await classify(test.input));
+    // A case passes only when every run is right.
+    if (outputs.every((output) =&gt; output === test.expect)) passed += 1;
+    else failures.push({ input: test.input, expect: test.expect, got: outputs.join(", ") });
+  }
+  console.log(`${name}: ${passed}/${cases.length}`);
+  if (failures.length &gt; 0) console.table(failures);
+  return passed / cases.length;
+}
+
+// Start with a baseline that costs nothing.
+const keywords = (text) =&gt; {
+  if (/charg|refund|invoice/i.test(text)) return "billing";
+  if (/crash|error|broken/i.test(text)) return "bug";
+  if (/add|could you|feature/i.test(text)) return "feature";
+  return "unclear";
+};
+
+const score = await evaluate("keyword baseline", keywords);
+process.exitCode = score &gt;= 0.8 ? 0 : 1;
+</code></pre>
+<p>The function that is tested here is not a model at all. It is a list of keywords. That is deliberate, and it is the most useful idea in this guide.</p>
+<h2>Why start with a baseline?</h2>
+<p>A baseline tells you what the simplest solution can do. In our run, the keyword rules scored 5 of 5 on this tiny set. If a rule that costs nothing solves your problem, you do not need a model. If it scores 11 of 20 and the model scores 18, you know exactly what you are paying for.</p>
+<p>Without a baseline, "90% correct" means nothing. It may be excellent, or it may be worse than a short regular expression. Teams that skip this step sometimes pay every month for something that ten lines of code could do.</p>
+<h2>How do you compare two models or prompts?</h2>
+<p>Write one function for each option and give them all the same cases. Change only one thing at a time: the prompt or the model, never both. Otherwise you will not know which change helped.</p>
+<pre class="code-snippet"><code>await evaluate("keywords", keywords);
+await evaluate("small model", (text) =&gt; classify("small-model", text));
+await evaluate("large model", (text) =&gt; classify("large-model", text));
+</code></pre>
+<p><code>classify</code> is your own function that calls a provider and returns one of your labels. Write down the score, the cost, and the time for each option. The best choice is often the cheapest one that passes your limit, and not the one with the highest score.</p>
+<div class="pro-tip"><p>Read the failures before you change the prompt. Often three of five failures have the same cause, and sometimes the expected answer in your test was wrong.</p></div>
+<h2>How do you score longer text?</h2>
+<p>For summaries and replies there is no single correct answer, so test properties that you can check. A summary should mention the order number, stay under 80 words, and contain no promise of a refund. Each of these is a small function that returns true or false.</p>
+<pre class="code-snippet"><code>const checks = {
+  hasOrderNumber: (out, input) =&gt; out.includes(input.orderId),
+  shortEnough: (out) =&gt; out.split(/\s+/).length &lt;= 80,
+  noPromise: (out) =&gt; !/we will refund/i.test(out),
+};
+</code></pre>
+<p>These checks cover more than you might expect. You can also ask another model to judge the text, but check the judge first: score ten outputs yourself, and see whether the judge agrees with you. If it does not, its numbers are decoration.</p>
+<h2>How do you keep the test set useful?</h2>
+<p>Add every real mistake to the set on the day you find it. This habit matters more than the size of the set at the beginning. After three months you will own a collection that describes your users, and no competitor can download it.</p>
+<p>Avoid two traps. Do not copy test cases into the prompt as examples, because then you measure memory. And do not improve the prompt again and again on the same 20 cases. Keep five cases hidden, and use them only for the final decision.</p>
+<h2>When should the test run?</h2>
+<p>Run it when you change the prompt, the model, or the code around it. The script above already sets an exit code: it fails when the score is below 80%. That makes it easy to add to CI for changes in the prompt folder. Choose your own limit, because the right number depends on the damage a mistake can do.</p>
+<ul>
+<li>A wrong tag on a support ticket is a small problem, so 85% may be fine.</li>
+<li>A wrong answer about money needs a person in the process, whatever the score is.</li>
+</ul>
+<p>Models also change when a provider replaces a version. Run the set before you switch, and compare the cost with <a href="/blog/llm-api-cost-calculator">this LLM API cost calculator</a>.</p>
+<h2>Your finish line</h2>
+<p>You are done when you can complete this sentence with real numbers: "On 20 real examples, the simple rule scores __, the small model scores __, and the large model scores __, so we use __." Put that sentence in your pull request. It ends most discussions about models in one minute.</p>
+<h2>Frequently asked questions</h2>
+<h3>Are 20 examples enough for LLM evaluation?</h3>
+<p>They are enough to find large differences and obvious failures, and that is the goal at the beginning. They are not enough to prove that 86% is better than 84%. When two options are that close, choose the cheaper one, or collect more examples before you decide.</p>
+<h3>Should I use an evaluation platform?</h3>
+<p>Start without one. A script shows you what you need, such as history, team access, or a review page. When you miss those things, a platform is a sensible purchase, and you will already have a test set to bring with you. The examples are the valuable part.</p>

@@ -1,0 +1,134 @@
+<p>Most people learn agents by installing a framework, so the important part stays hidden. If you build an AI agent yourself once, you will understand every framework you meet afterwards. The core is a loop of about 40 lines. You will finish this guide with a working agent, a safety check, and a free test that proves both.</p>
+<div class="highlight-box"><strong>What you will finish</strong><p>One file with the agent loop, one test file, and no framework. Set aside about 45 minutes. You need Node.js 22 or later.</p></div>
+<h2>What is an AI agent, really?</h2>
+<p>An agent is a language model inside a loop. The model reads the goal and either gives an answer or asks for a tool. Your code runs the tool, adds the result to the conversation, and asks again. The model never runs anything itself. Your code does, and that is why your code is where safety belongs.</p>
+<p>That last point is worth repeating, because it changes how you read every agent demo. When someone says "the agent deleted the file", a normal function in somebody's code deleted the file. The model only suggested it.</p>
+<h2>How do you build the loop?</h2>
+<p>Keep three things: a list of messages, an object of tools, and a maximum number of steps. The function below has all three. It receives the model as a parameter, which looks like a small detail but makes the whole program testable.</p>
+<pre class="code-snippet"><code>import { readFile, readdir } from "node:fs/promises";
+
+const tools = {
+  list_files: () =&gt; readdir("."),
+  read_file: async ({ name }) =&gt; {
+    const allowed = await readdir(".");
+    if (!allowed.includes(name)) throw new Error("File not allowed");
+    return (await readFile(name, "utf8")).slice(0, 4000);
+  },
+};
+
+export async function runAgent({ goal, callModel, maxSteps = 6 }) {
+  const messages = [{ role: "user", content: goal }];
+
+  for (let step = 1; step &lt;= maxSteps; step += 1) {
+    const reply = await callModel(messages);
+    messages.push({ role: "assistant", content: JSON.stringify(reply) });
+    if (reply.answer) return { answer: reply.answer, step, messages };
+
+    let result;
+    try {
+      const tool = Object.hasOwn(tools, reply.tool) &amp;&amp; tools[reply.tool];
+      if (!tool) throw new Error(`Unknown tool: ${reply.tool}`);
+      result = await tool(reply.args ?? {});
+    } catch (error) {
+      result = `ERROR: ${error.message}`;
+    }
+    messages.push({ role: "user", content: `RESULT: ${JSON.stringify(result)}` });
+  }
+  throw new Error(`Stopped after ${maxSteps} steps`);
+}
+</code></pre>
+<p>Read it once from top to bottom. There are four decisions in it that many first agents miss:</p>
+<ol>
+<li><strong>Tools are a fixed list.</strong> <code>Object.hasOwn</code> stops the model from calling something like <code>constructor</code>, which exists on every JavaScript object.</li>
+<li><strong>The file name is checked against the real folder.</strong> A request for <code>../secret.txt</code> fails, because only names that are in the folder are allowed.</li>
+<li><strong>An error is a result.</strong> The model sees the message and can try something else. A crash would teach it nothing.</li>
+<li><strong>There is a limit.</strong> Without <code>maxSteps</code>, a confused model can repeat the same call until your budget is gone.</li>
+</ol>
+<h2>How do you test an agent without a model?</h2>
+<p>Replace the model with a function that returns prepared replies. The test then costs nothing, runs in milliseconds, and gives the same result every time. This is the step that separates a toy from something you can safely change next month.</p>
+<pre class="code-snippet"><code>import { runAgent } from "./agent.mjs";
+
+const script = (...replies) =&gt; async () =&gt; replies.shift() ?? replies.at(-1);
+
+const good = await runAgent({
+  goal: "What is this project called?",
+  callModel: script(
+    { tool: "read_file", args: { name: "../secret.txt" } },
+    { tool: "read_file", args: { name: "package.json" } },
+    { answer: "Done" },
+  ),
+});
+console.log(good.step, good.messages[2].content);
+
+const loop = async () =&gt; ({ tool: "list_files" });
+await runAgent({ goal: "Loop", callModel: loop }).catch((e) =&gt; console.log(e.message));
+</code></pre>
+<p>Run it with <code>node agent-test.mjs</code>. The output in our run was:</p>
+<pre class="code-snippet"><code>3 RESULT: "ERROR: File not allowed"
+Stopped after 6 steps
+</code></pre>
+<p>The first line proves that the attempt to leave the folder was blocked, and that the agent continued and finished in three steps. The second line proves that an endless loop is stopped. You now have evidence for the two failures that matter most, before spending any money.</p>
+<h2>How do you connect a real model?</h2>
+<p>Write a <code>callModel</code> function that sends the messages to your provider and returns either <code>{ "tool": ..., "args": ... }</code> or <code>{ "answer": ... }</code>. Tell the model about the tools and the exact reply format in the system message. Most providers also offer built-in tool calling, which is more reliable than asking for JSON in plain text.</p>
+<pre class="code-snippet"><code>const SYSTEM = `You can use these tools:
+- list_files: no arguments
+- read_file: { "name": string }
+Reply with JSON only. Either
+{ "tool": "...", "args": { ... } } or { "answer": "..." }.`;
+
+async function callModel(messages) {
+  const text = await yourProvider({ system: SYSTEM, messages });
+  return JSON.parse(text);
+}
+</code></pre>
+<p><code>yourProvider</code> is a placeholder for the client library you use. Start with a cheap model. A small agent with two tools rarely needs the most expensive one, and you can compare them later.</p>
+<div class="pro-tip"><p>Print every step while you learn: the tool, the arguments, and the first 200 characters of the result. Ten minutes of reading that log teaches more than a long tutorial.</p></div>
+<h2>Which tool should you add first?</h2>
+<p>Add a tool that saves <em>you</em> time this week, and make it read-only. Good first choices are searching your notes, reading a log file, or checking the status of a service. You will notice quickly whether the result is useful, because it is your own work.</p>
+<div class="table-wrapper"><table class="comparison-table">
+<thead>
+<tr>
+<th>Tool type</th>
+<th>Example</th>
+<th>Add when</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Read-only, local</td>
+<td>Search notes</td>
+<td>First</td>
+</tr>
+<tr>
+<td>Read-only, network</td>
+<td>Check a website status</td>
+<td>After you add a timeout</td>
+</tr>
+<tr>
+<td>Writes to a draft</td>
+<td>Prepare an email</td>
+<td>After you have tests</td>
+</tr>
+<tr>
+<td>Real effects</td>
+<td>Send, delete, pay</td>
+<td>Only with human approval</td>
+</tr>
+</tbody></table></div>
+<p>Move down the table slowly. Each row increases what can go wrong when the model misunderstands you, or when a document contains hidden instructions. The risks are explained in <a href="/blog/prompt-injection-coding-agents">prompt injection in coding agents</a>.</p>
+<h2>When do you need a framework?</h2>
+<p>Use a framework when you need something the loop does not have: saving a long task and continuing it tomorrow, running several agents together, or detailed tracing for a team. If you only need tools and a limit, the small loop is easier to understand and to repair.</p>
+<p>A good test is to ask what the framework would replace. If the answer is "these 40 lines", keep the 40 lines.</p>
+<h2>Your finish line</h2>
+<p>You are done when all four of these are true:</p>
+<ul>
+<li>The test file runs and prints both expected lines.</li>
+<li>You added one tool that is useful to you.</li>
+<li>You wrote one test that tries to misuse that tool, and it is blocked.</li>
+<li>You can explain the loop to a colleague without looking at the code.</li>
+</ul>
+<p>The third item is the one that most people skip. Do it, and your agent is already safer than many published examples.</p>
+<h2>Frequently asked questions</h2>
+<h3>Do I need Python to build an AI agent?</h3>
+<p>No. An agent is a loop that sends messages and calls functions, so any language with HTTP support works. Python has more machine learning libraries, but most agents do not train anything. Use the language in which your tools and your data already live.</p>
+<h3>Why does my agent repeat the same step?</h3>
+<p>Usually the tool result does not contain what the model needs, or it is too long and the useful part is lost. Print the result and read it as if you were the model. Return shorter, clearer results, and include a helpful error message. The step limit protects your budget meanwhile.</p>

@@ -1,0 +1,131 @@
+<p>A paid audit tool gives you 140 warnings, and you close the report because you do not know where to begin. A technical SEO audit is more useful when it checks a few things that really matter and prints a short list. The script in this guide does that. We ran it on this website: 60 pages in 22 seconds, with an empty list of problems.</p>
+<div class="highlight-box"><strong>What it finds</strong><p>Broken pages, redirected internal links, missing or duplicate titles, weak descriptions, wrong numbers of main headings, missing canonical tags, and accidental <code>noindex</code> rules.</p></div>
+<h2>What should a technical audit check first?</h2>
+<p>Check whether search engines can reach, read, and separate your pages. If a page returns an error or carries a <code>noindex</code> rule, no text improvement can help it. Speed, structured data, and wording come later. The order matters more than the number of checks.</p>
+<div class="table-wrapper"><table class="comparison-table">
+<thead>
+<tr>
+<th>Priority</th>
+<th>Problem</th>
+<th>Why it matters</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>1</td>
+<td>Accidental <code>noindex</code></td>
+<td>The page cannot appear at all</td>
+</tr>
+<tr>
+<td>1</td>
+<td>Internal link to an error page</td>
+<td>Visitors and crawlers hit a wall</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Same title on several pages</td>
+<td>Search engines cannot tell them apart</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Missing canonical tag</td>
+<td>Copies of a page may compete</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Internal link through a redirect</td>
+<td>A small delay on every click</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Short or missing description</td>
+<td>A weaker text in search results</td>
+</tr>
+</tbody></table></div>
+<h2>How does the script work?</h2>
+<p>It starts at one address, reads the page, collects its internal links, and continues until it reaches a limit. For each page it runs the checks above. It uses only features that are built into Node.js, so there is nothing to install.</p>
+<pre class="code-snippet"><code>const start = new URL(process.argv[2]);
+const limit = Number(process.argv[3] ?? 50);
+const queue = [start.href];
+const seen = new Set(queue);
+const titles = new Map();
+const problems = [];
+
+const pick = (html, pattern) =&gt; html.match(pattern)?.[1]?.trim() ?? "";
+const report = (url, issue) =&gt; problems.push({ page: new URL(url).pathname, issue });
+
+for (let i = 0; i &lt; queue.length &amp;&amp; i &lt; limit; i += 1) {
+  const url = queue[i];
+  const response = await fetch(url, { redirect: "manual" });
+  if (response.status &gt;= 300 &amp;&amp; response.status &lt; 400) {
+    report(url, `internal link redirects (${response.status})`);
+    continue;
+  }
+  if (!response.ok) {
+    report(url, `status ${response.status}`);
+    continue;
+  }
+  if (!response.headers.get("content-type")?.includes("text/html")) continue;
+
+  const html = await response.text();
+  const title = pick(html, /&lt;title[^&gt;]*&gt;([^&lt;]*)/i);
+  if (!title) report(url, "no title");
+  else if (titles.has(title)) report(url, `same title as ${titles.get(title)}`);
+  else titles.set(title, new URL(url).pathname);
+
+  if (!/&lt;meta[^&gt;]+name="description"[^&gt;]+content="[^"]{50,}/i.test(html)) {
+    report(url, "description missing or short");
+  }
+  const h1 = html.match(/&lt;h1[\s&gt;]/gi)?.length ?? 0;
+  if (h1 !== 1) report(url, `${h1} h1 headings`);
+  if (!/rel="canonical"/i.test(html)) report(url, "no canonical");
+  if (/&lt;meta[^&gt;]+name="robots"[^&gt;]+noindex/i.test(html)) report(url, "noindex");
+
+  for (const [, href] of html.matchAll(/&lt;a[^&gt;]+href="([^"#]+)/gi)) {
+    const next = new URL(href.replaceAll("&amp;amp;", "&amp;"), url);
+    if (next.origin === start.origin &amp;&amp; !seen.has(next.href)) {
+      seen.add(next.href);
+      queue.push(next.href);
+    }
+  }
+}
+
+console.table(problems);
+console.log(`${Math.min(queue.length, limit)} pages checked, ${problems.length} problems`);
+</code></pre>
+<p>Run it with your address and a page limit:</p>
+<pre class="code-snippet"><code>node audit.mjs https://example.com/ 100
+</code></pre>
+<p>Only use it on your own site, or on a site where you have permission. The script asks for one page at a time, which is gentle, but a crawler is still a visitor that somebody else pays for.</p>
+<h2>How do you read the result?</h2>
+<p>Look for patterns and not for single lines. If 40 pages have no canonical tag, you have one problem in one template, not 40 problems. Sort the list in your head by page type: articles, products, categories. Usually two or three template changes fix most of it.</p>
+<p>Some results are not mistakes. A login page with <code>noindex</code> is correct. A redirect may be intended. Write such exceptions down, so that you do not think about them again next month.</p>
+<div class="pro-tip"><p>Save the output of each run in a file with the date. When traffic falls, comparing today's file with last month's file is often faster than any other investigation.</p></div>
+<h2>Which problems should you fix first?</h2>
+<p>Fix everything that removes a page from search, on the same day. A forgotten <code>noindex</code> is a classic: it was added to a test version and then copied to production. The page works perfectly for visitors, so nobody notices for weeks.</p>
+<p>After that, fix broken links from the inside out. Start with your navigation and your most visited pages. Then handle duplicate titles. They often come from pagination or filters, and a page number in the title may be all you need.</p>
+<p>Leave descriptions for last. Google often writes its own text from the page. A good description can still improve how your result looks, but it does not repair anything else.</p>
+<h2>What does the script not see?</h2>
+<p>It reads the HTML that the server sends. If your site builds its content in the browser, the script sees an almost empty page. That is a useful finding by itself: other simple crawlers have the same view. Compare quickly:</p>
+<pre class="code-snippet"><code>curl -s https://example.com/important-page | grep -c "a sentence from the page"
+</code></pre>
+<p>A result of <code>0</code> means that the sentence is not in the server's HTML. Google can run JavaScript, but rendering on the server is more reliable, and it helps every other reader too.</p>
+<p>The script also finds only linked pages. A page without any internal link stays invisible. Compare the number of pages found with the number in your sitemap. A large difference means that some pages are orphans, and they need links from related pages.</p>
+<p>Speed is the other gap. Use the Core Web Vitals report in Search Console for that, because it shows data from real visitors.</p>
+<h2>How do you make it a habit?</h2>
+<p>Run it before each larger release, or once a week. To use it in CI, let it fail only for serious problems. If every short description stops a deployment, somebody will switch the check off within a month.</p>
+<p>Add this at the end of the script:</p>
+<pre class="code-snippet"><code>const serious = problems.filter((p) =&gt;
+  /^status|noindex|no title/.test(p.issue));
+process.exitCode = serious.length &gt; 0 ? 1 : 0;
+</code></pre>
+<p>If you have pages that should be hidden, add a list of allowed paths. Keep it in the repository, so that every exception has an author and a date.</p>
+<h2>How can you extend it?</h2>
+<p>Add one check whenever you find a real problem that the script missed. After a year you will have an audit that fits your site better than any product. Useful additions are images without alternative text, pages with very little content, and links to <code>http</code> addresses.</p>
+<p>Resist the temptation to add everything at once. A report with five lines gets fixed. A report with 140 lines gets closed, and that is how this article began.</p>
+<h2>Your finish line</h2>
+<p>You are done when the script reports nothing that you cannot explain, and when the check for serious problems runs automatically. Then choose one page and improve its content, because a perfect technical score has never answered a visitor's question. The guide to <a href="/blog/sql-indexing-debugging-guide">optimising SQL indexes</a> shows the same approach in another field: measure, change one thing, and measure again.</p>
+<h2>Frequently asked questions</h2>
+<h3>How often should I run a technical SEO audit?</h3>
+<p>Run the automatic check weekly or with every release, and read the full list once a month. Small sites change slowly, so more is not necessary. The most important moments are after a redesign, a change of framework, or a move to a new domain, because templates and redirects change together then.</p>
+<h3>Can this replace Search Console?</h3>
+<p>No. The script shows what your site sends, while Search Console shows what Google does with it. Use both. If the script is happy but Google does not index a page, look at the reason in the URL Inspection tool. The cause is often the content and not the technology.</p>

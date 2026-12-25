@@ -1,0 +1,117 @@
+<p>Most examples of API rate limiting work in a demo and fail under pressure. They read a counter, compare it, and write it back. Send 100 requests at the same moment, and too many pass, because they all read the same old number. This guide builds a limiter that does not have this gap, and proves it with a test.</p>
+<div class="highlight-box"><strong>The measured result</strong><p>With a limit of 20 requests at once and 5 more per second, 100 parallel requests produced exactly 20 successes. One second later, exactly 5 more passed.</p></div>
+<h2>What is a token bucket?</h2>
+<p>Imagine a bucket that holds 20 tokens. Each request takes one. New tokens arrive at a steady speed, for example 5 per second, until the bucket is full again. If the bucket is empty, the request is refused. This allows short bursts, which are normal, and stops constant pressure, which is not.</p>
+<p>You choose two numbers: the size of the bucket and the speed of refilling. They match how people use an application. A page may send 10 requests at once when it opens, and then nothing for a minute. A simple limit of "5 per second" would punish that visitor for no reason.</p>
+<div class="table-wrapper"><table class="comparison-table">
+<thead>
+<tr>
+<th>Method</th>
+<th>Weakness</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Counter per minute</td>
+<td>Double traffic at the change of the minute</td>
+</tr>
+<tr>
+<td>List of all request times</td>
+<td>Needs much memory</td>
+</tr>
+<tr>
+<td>Token bucket</td>
+<td>Two numbers to explain</td>
+</tr>
+</tbody></table></div>
+<h2>How do you make it safe for parallel requests?</h2>
+<p>Do the calculation inside Redis. A Lua script runs there as one unit, so no other request can come between reading and writing. This version also uses the clock of Redis, so several application servers with slightly different clocks cannot disagree.</p>
+<pre class="code-snippet"><code>import { createClient } from "redis";
+
+const redis = createClient({ url: process.env.REDIS_URL });
+await redis.connect();
+
+const SCRIPT = `
+local rate, burst = tonumber(ARGV[1]), tonumber(ARGV[2])
+local t = redis.call('TIME')
+local now = t[1] + t[2] / 1000000
+local saved = redis.call('HMGET', KEYS[1], 'tokens', 'at')
+local tokens = tonumber(saved[1]) or burst
+local at = tonumber(saved[2]) or now
+tokens = math.min(burst, tokens + (now - at) * rate)
+local allowed = tokens &gt;= 1
+if allowed then tokens = tokens - 1 end
+redis.call('HSET', KEYS[1], 'tokens', tokens, 'at', now)
+redis.call('EXPIRE', KEYS[1], math.ceil(burst / rate) + 1)
+local wait = allowed and 0 or math.ceil((1 - tokens) / rate)
+return { allowed and 1 or 0, math.floor(tokens), wait }`;
+
+export async function take(key, { rate, burst }) {
+  const [allowed, left, retryAfter] = await redis.eval(SCRIPT, {
+    keys: [`limit:${key}`],
+    arguments: [String(rate), String(burst)],
+  });
+  return { allowed: allowed === 1, left, retryAfter };
+}
+export const close = () =&gt; redis.quit();
+</code></pre>
+<p>The script saves only two values for each user: the number of tokens and the time. It does not need a background process to fill the buckets. The refill is calculated from the time that has passed since the last request. The <code>EXPIRE</code> line removes users who have not come back.</p>
+<h2>How do you test it?</h2>
+<p>Send many requests at once, count, wait, and count again. A test that sends one request after another would not find the problem that we want to avoid.</p>
+<pre class="code-snippet"><code>import { take, close } from "./limit.mjs";
+const rule = { rate: 5, burst: 20 };
+const count = (r) =&gt; r.filter((x) =&gt; x.allowed).length;
+const burst = await Promise.all(Array.from({ length: 100 }, () =&gt; take("u1", rule)));
+console.log("allowed at once:", count(burst), "last:", burst.at(-1));
+await new Promise((r) =&gt; setTimeout(r, 1000));
+const later = await Promise.all(Array.from({ length: 100 }, () =&gt; take("u1", rule)));
+console.log("allowed after 1s:", count(later));
+await close();
+</code></pre>
+<p>Our run printed:</p>
+<pre class="code-snippet"><code>allowed at once: 20 last: { allowed: false, left: 0, retryAfter: 1 }
+allowed after 1s: 5
+</code></pre>
+<p>Exactly 20 and exactly 5. Try the same test with a limiter that uses <code>GET</code> and <code>SET</code>, and you will probably see a different number each time.</p>
+<h2>What should the response say?</h2>
+<p>Tell the client what happened and when to try again. Use the status <code>429 Too Many Requests</code> and the header <code>Retry-After</code> with a number of seconds. A client that knows when to return will not try again every 50 ms.</p>
+<pre class="code-snippet"><code>const result = await take(userId, { rate: 5, burst: 20 });
+
+if (!result.allowed) {
+  res.writeHead(429, {
+    "Content-Type": "application/json",
+    "Retry-After": String(result.retryAfter),
+  });
+  return res.end(JSON.stringify({
+    error: "rate_limited",
+    message: `Too many requests. Try again in ${result.retryAfter} s.`,
+  }));
+}
+</code></pre>
+<p>Write the limits in your API documentation too. Most developers will respect a limit that they know about.</p>
+<h2>Whom should you limit?</h2>
+<p>Limit the most specific identity that you can trust. A user ID or an API key is best. An IP address is the weakest choice: hundreds of people in an office or behind a mobile network can share one address, while an attacker can use many.</p>
+<ul>
+<li><strong>Signed-in requests:</strong> limit by user or API key.</li>
+<li><strong>Login:</strong> limit by account <em>and</em> by IP address, with strict numbers.</li>
+<li><strong>Public pages:</strong> limit by IP address, with generous numbers.</li>
+<li><strong>Expensive actions:</strong> give them their own bucket, for example for exports.</li>
+</ul>
+<p>If your server is behind a proxy, be careful with the header <code>X-Forwarded-For</code>. A client can send any value. Trust only the part that your own proxy has added, or the limit can be avoided with one line of code.</p>
+<h2>What if Redis is not available?</h2>
+<p>Decide this before it happens. You have two choices, and the right one depends on the route. If you let requests pass, your site continues to work without protection for a while. If you refuse them, a problem in Redis becomes a complete outage.</p>
+<p>For normal routes, let requests pass, and write a warning. For login and payment, use a strict fallback, such as a small limit in the memory of each server. Also set a short timeout for the call to Redis. A limiter that waits five seconds is worse than no limiter.</p>
+<div class="pro-tip"><p>Begin with a "watch only" mode. Calculate the result and write it to the log, but do not refuse anything. After a week you will know which real users would have been blocked.</p></div>
+<h2>How do you choose the numbers?</h2>
+<p>Look at your logs, and find what your most active honest users do. Set the limit clearly above it. If the busiest normal user sends 40 requests in one minute, a bucket of 60 with one new token per second is a reasonable start. Then watch how often real accounts reach the limit.</p>
+<p>A limit that nobody reaches protects you against accidents and simple attacks. A limit that good customers reach every day is a mistake in your configuration and not in their behaviour.</p>
+<h2>What does a rate limit not solve?</h2>
+<p>It does not stop a large attack from many addresses, because the traffic already reached your server. That needs protection in front of it. It also does not replace a check of permissions. A slow attacker with patience can still read data that they should not see.</p>
+<p>Think of the limiter as a seat belt. It reduces the damage of bugs, impatient scripts, and simple attacks. For clients that must repeat a request safely after a <code>429</code>, add <a href="/blog/idempotency-keys-api-design">idempotency keys</a>.</p>
+<h2>Your finish line</h2>
+<p>You are done when three tests pass: 100 parallel requests give exactly the size of the bucket, the reply contains <code>Retry-After</code>, and your application still answers when Redis is switched off. The third test is the one that nobody does. Do it on your own computer now, and not on a Friday evening in production.</p>
+<h2>Frequently asked questions</h2>
+<h3>Can I use rate limiting without Redis?</h3>
+<p>Yes. With a single server, a map in memory works and is very fast. It loses its data after a restart, and with several servers each one counts separately. A database table is another option for low traffic. Redis becomes useful when several servers must share one limit.</p>
+<h3>Does a rate limit affect search engines?</h3>
+<p>It can. If a crawler receives many <code>429</code> responses, it slows down, and new pages may be found later. Use generous limits for public pages, and check your logs for known crawlers. Verify them properly, because anyone can write a crawler's name into a request.</p>
+<p>Reference: the <a href="https://redis.io/docs/latest/develop/programmability/eval-intro/">Redis documentation on scripting</a>.</p>

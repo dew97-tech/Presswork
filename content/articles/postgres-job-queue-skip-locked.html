@@ -1,0 +1,94 @@
+<p>You need to send emails in the background, and suddenly the plan includes Redis, a queue library, and a dashboard. If you already use PostgreSQL, you may not need any of them. A Postgres job queue consists of one table and one query. Two words in that query made our test more than seven times faster.</p>
+<div class="highlight-box"><strong>The measured result</strong><p>Eight workers and 200 jobs of 20 ms each: 607 ms with <code>SKIP LOCKED</code>, and 4,613 ms without it. No job was lost and none ran twice in either case.</p></div>
+<h2>When is a database queue a good idea?</h2>
+<p>It is a good idea when your jobs belong to your data and the volume is moderate. The biggest advantage is not simplicity. It is the transaction: you can save an order and create its email job together. Either both exist or neither does. With a separate queue, a crash between the two steps leaves an order without an email, or an email without an order.</p>
+<p>It is a poor choice for very high volumes, long chains of events, or many consumers that each need every message. Start with the table, and measure before you replace it.</p>
+<h2>How do you create the table?</h2>
+<pre class="code-snippet"><code>CREATE TABLE jobs (
+  id        bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  payload   jsonb       NOT NULL,
+  status    text        NOT NULL DEFAULT 'ready',
+  attempts  int         NOT NULL DEFAULT 0,
+  run_at    timestamptz NOT NULL DEFAULT now(),
+  locked_at timestamptz
+);
+
+CREATE INDEX jobs_ready_idx ON jobs (run_at, id)
+WHERE status = 'ready';
+</code></pre>
+<p>The index covers only waiting jobs. Even if the table contains a million finished jobs, the index stays small, and finding the next job stays fast.</p>
+<h2>How does a worker take a job?</h2>
+<p>It selects the oldest waiting job, locks it, and marks it as running, all in one statement:</p>
+<pre class="code-snippet"><code>UPDATE jobs
+SET status = 'running', attempts = attempts + 1, locked_at = now()
+WHERE id = (
+  SELECT id FROM jobs
+  WHERE status = 'ready' AND run_at &lt;= now()
+  ORDER BY run_at, id
+  LIMIT 1
+  FOR UPDATE SKIP LOCKED
+)
+RETURNING id, payload, attempts;
+</code></pre>
+<p><code>FOR UPDATE</code> locks the row, so no other worker can take the same job. <code>SKIP LOCKED</code> tells the database not to wait for rows that somebody else has locked, but to take the next free one.</p>
+<h2>Why does SKIP LOCKED matter so much?</h2>
+<p>Without it, all workers want the same oldest job. One gets it, and seven wait in line. Eight workers then behave almost like one. We measured the difference by keeping the transaction open during 20 ms of work:</p>
+<div class="table-wrapper"><table class="comparison-table">
+<thead>
+<tr>
+<th>Query</th>
+<th>Time for 200 jobs</th>
+<th>Jobs done twice</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>FOR UPDATE SKIP LOCKED</code></td>
+<td>607 ms</td>
+<td>0</td>
+</tr>
+<tr>
+<td><code>FOR UPDATE</code></td>
+<td>4,613 ms</td>
+<td>0</td>
+</tr>
+</tbody></table></div>
+<p>Both are correct, but only one uses the workers. The theoretical best is about 500 ms, because 200 jobs of 20 ms on eight workers need that long.</p>
+<p>There is an honest addition to this. When we saved the "running" status immediately and did the work outside the transaction, the two versions were close: 820 ms and 946 ms for 2,000 very short jobs. The lock is then held only for a moment. Use <code>SKIP LOCKED</code> in both cases, but do not expect a miracle if your transactions are already short.</p>
+<h2>What happens after the work?</h2>
+<p>On success, mark the job as done. On failure, plan another attempt later, with a longer pause each time:</p>
+<pre class="code-snippet"><code>-- Success
+UPDATE jobs SET status = 'done' WHERE id = $1;
+
+-- Failure: wait 2, 4, 8, 16 minutes, then give up
+UPDATE jobs
+SET status = CASE WHEN attempts &gt;= 5 THEN 'failed' ELSE 'ready' END,
+    run_at = now() + (interval '1 minute' * power(2, attempts)),
+    locked_at = NULL
+WHERE id = $1;
+</code></pre>
+<p>Keep failed jobs. They are a list of problems that somebody should read, and you can start them again after you fixed the cause.</p>
+<h2>What if a worker crashes?</h2>
+<p>Then its job stays in the state "running" forever, unless you bring it back. Run this every minute:</p>
+<pre class="code-snippet"><code>UPDATE jobs
+SET status = 'ready', locked_at = NULL
+WHERE status = 'running'
+  AND locked_at &lt; now() - interval '10 minutes';
+</code></pre>
+<p>The limit must be longer than your longest job. If a job needs 12 minutes, this query would start it a second time while the first one is still working. This leads to the most important rule of every queue: <strong>a job can run more than once.</strong> Design it so that a second run does no harm. The method is described in <a href="/blog/idempotency-keys-api-design">idempotency keys in APIs</a>.</p>
+<div class="pro-tip"><p>Create the job in the same transaction as the data it belongs to. This is the one advantage that a separate queue cannot offer you easily, so do not give it away.</p></div>
+<h2>How do you know that it works?</h2>
+<p>Watch one number: the age of the oldest waiting job. The length of the queue can be high on a busy day without a problem. A growing age means that your workers cannot keep up.</p>
+<pre class="code-snippet"><code>SELECT count(*) AS waiting,
+       now() - min(run_at) AS oldest
+FROM jobs
+WHERE status = 'ready' AND run_at &lt;= now();
+</code></pre>
+<p>Send yourself a message when <code>oldest</code> is higher than five minutes. Also delete finished jobs after some days, in small groups, so that the table does not grow without limit. A table with many changes needs regular cleaning, as explained in <a href="/blog/table-bloat-query-optimization">fixing table bloat</a>.</p>
+<h2>Your finish line</h2>
+<p>Do this test before you use the queue for real work: create 1,000 jobs that each write their number into a second table, start several workers, and kill one of them in the middle. You are done when all 1,000 numbers are there. If one appears twice, that is the crash you caused, and now you know why repeated runs must be harmless.</p>
+<h2>Frequently asked questions</h2>
+<h3>How many jobs can a Postgres queue handle?</h3>
+<p>In our small test, eight workers finished 2,000 very short jobs in under one second on a single machine. Real limits depend on your hardware, the length of the jobs, and other work in the database. Most applications create far fewer jobs than that. Measure with your own payload before you decide.</p>
+<h3>Should workers ask the database again and again?</h3>
+<p>Asking once per second is fine for most applications, and it is easy to understand. If you need a faster reaction, PostgreSQL can wake up workers with <code>LISTEN</code> and <code>NOTIFY</code>. Keep the regular question as well, because a notification can be missed while a worker is disconnected.</p>
+<p>Reference: the <a href="https://www.postgresql.org/docs/current/sql-select.html">PostgreSQL documentation for SELECT</a>.</p>

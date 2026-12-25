@@ -1,0 +1,98 @@
+<p>We cut a PostgreSQL backup file in the middle on purpose, and then ran a common check on it. The check reported no error. The restore failed. If your team tests backups by looking at the file or listing its contents, you could have the same problem today and not know it. A real test takes a few minutes to set up.</p>
+<div class="highlight-box"><strong>The only proof</strong><p>A PostgreSQL backup works when you have restored it and read data from it. Everything else, including a green tick in a dashboard, is a guess.</p></div>
+<h2>How can a broken backup look healthy?</h2>
+<p>The list of contents is stored at the beginning of the file, so it can be readable although the data behind it is missing. We created a backup of a database with one million users, and cut the 29.7 MB file to 3 MB:</p>
+<pre class="code-snippet"><code>pg_dump -Fc -f lab.dump "$DATABASE_URL"
+head -c 3000000 lab.dump &gt; cut.dump
+
+pg_restore -l cut.dump &gt; /dev/null; echo "exit $?"
+</code></pre>
+<p>The result was <code>exit 0</code>. The list of tables looked complete. Then we tried to restore it:</p>
+<pre class="code-snippet"><code>pg_restore: error: could not read from input file: end of file
+</code></pre>
+<p>A full disk or an interrupted upload can produce exactly this kind of file. Nobody notices, because the job ran, the file exists, and its name is correct.</p>
+<h2>How do you create a good backup?</h2>
+<p>Use the custom format, and stop the script on every error. The custom format is compressed, and it lets you restore single tables or use several processes.</p>
+<pre class="code-snippet"><code>#!/bin/sh
+set -eu
+
+file="backup-$(date -u +%Y%m%dT%H%M%SZ).dump"
+
+pg_dump --format=custom --file="$file.part" "$DATABASE_URL"
+mv "$file.part" "$file"
+sha256sum "$file" &gt; "$file.sha256"
+</code></pre>
+<p>The temporary name with <code>.part</code> is important. The final name appears only when the backup is complete. A process that uploads files with the ending <code>.dump</code> can never pick up half a file. The checksum lets you confirm later that the copy in storage is identical.</p>
+<p><code>pg_dump</code> covers one database. Roles and their passwords belong to the server, so save them separately with <code>pg_dumpall --globals-only</code>, and protect that file well.</p>
+<h2>How do you test the restore?</h2>
+<p>Restore into an empty database, stop at the first error, and then ask questions about the data. This script does all three:</p>
+<pre class="code-snippet"><code>#!/bin/sh
+set -eu
+
+test_db="restore_test"
+dropdb --if-exists "$test_db"
+createdb "$test_db"
+
+pg_restore --exit-on-error --no-owner --jobs=4 \
+  --dbname="$test_db" "$1"
+
+users=$(psql -tA -d "$test_db" -c "SELECT count(*) FROM users")
+newest=$(psql -tA -d "$test_db" -c \
+  "SELECT max(created_at) &gt; now() - interval '26 hours' FROM orders")
+
+test "$users" -gt 1000
+test "$newest" = "t"
+
+dropdb "$test_db"
+echo "Restore OK: $users users"
+</code></pre>
+<p>In our test, the healthy file was created in 2.8 seconds and restored in 2.0 seconds with four processes. All one million rows were there. Your times will be longer, and that is the next useful thing to know.</p>
+<div class="pro-tip"><p>Run the test on a different machine from the one that creates the backup. This also proves that the file, the password, and the network path are available when the original server is gone.</p></div>
+<h2>Why check the newest record?</h2>
+<p>A backup can be complete and still be useless, because it is from the wrong day. This happens when a job fails quietly and the storage still holds an old file. The question "is there an order from the last 26 hours?" finds this immediately. Choose a table that changes every day, and a time that fits your business.</p>
+<p>The number of users is the second check. It finds an empty database, which can restore without any error at all.</p>
+<h2>How long would your recovery take?</h2>
+<p>Measure it now, on a calm day. Your recovery time is not the time of the restore command. It is everything together:</p>
+<div class="table-wrapper"><table class="comparison-table">
+<thead>
+<tr>
+<th>Step</th>
+<th>Typical surprise</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Notice the problem</td>
+<td>Nobody is informed at night</td>
+</tr>
+<tr>
+<td>Find the right backup</td>
+<td>Only one person has access</td>
+</tr>
+<tr>
+<td>Copy the file</td>
+<td>A large file needs an hour</td>
+</tr>
+<tr>
+<td>Restore</td>
+<td>Indexes need longer than data</td>
+</tr>
+<tr>
+<td>Connect the application</td>
+<td>Old address in the configuration</td>
+</tr>
+</tbody></table></div>
+<p>Write the real times next to each row. Then ask the person responsible for the business two questions: how long can we be offline, and how much data can we lose? If the answer to the second is "five minutes", a daily <code>pg_dump</code> is not enough.</p>
+<h2>When do you need more than pg_dump?</h2>
+<p>A daily dump can lose up to one day of data. If that is too much, you need continuous archiving with point-in-time recovery, which saves every change and can return to a moment just before a mistake. Managed database services often include it. Check whether it is switched on, and how many days it keeps.</p>
+<p>A replica is not a backup. If someone deletes a table by accident, the replica deletes it as well, usually within a second. Use replicas for availability, and backups for mistakes.</p>
+<h2>Where should you store the files?</h2>
+<p>Keep at least one copy outside the account that runs your database. An attacker or an expired payment can remove the server and its snapshots together. Use a storage location where old files cannot be changed or deleted for a certain time, and encrypt the files, because a backup contains everything that your database contains.</p>
+<p>Decide how long you keep them. A simple plan is 14 daily, 8 weekly, and 12 monthly copies. Many mistakes are discovered only after some weeks, and then yesterday's backup already contains them.</p>
+<h2>Your finish line</h2>
+<p>You are done when a restore test runs every week without you, sends a message when it fails, and also sends one when it succeeds. Then break it on purpose: cut a file as shown above, and confirm that you receive the warning. A check that has never failed in front of you has not been tested. Changes to large tables deserve the same caution, as shown in <a href="/blog/postgresql-explain-analyze-query-plan">this guide to query plans</a>.</p>
+<h2>Frequently asked questions</h2>
+<h3>How often should I test my PostgreSQL backup?</h3>
+<p>Weekly is a good start for most applications, and daily is better if the database is small, because the test costs almost nothing. Test additionally after a version upgrade, a change of storage, or a new password. These are the moments when a working process quietly stops.</p>
+<h3>Can I create a backup while users are working?</h3>
+<p>Yes. <code>pg_dump</code> creates a consistent copy without blocking normal reading and writing. It does create load, and it can delay changes to the table structure while it is running. Start it at a quiet time, and use a replica for very large databases.</p>
+<p>Reference: the <a href="https://www.postgresql.org/docs/current/backup.html">PostgreSQL documentation on backup and restore</a>.</p>

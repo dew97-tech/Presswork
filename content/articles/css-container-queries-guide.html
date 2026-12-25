@@ -1,0 +1,106 @@
+<p>You build a card that looks perfect on the product page. Someone places it in a narrow sidebar on a large screen, and it breaks. The screen is wide, so the media query is satisfied, but the card has only 300 pixels. CSS container queries solve exactly this problem: the component looks at its own space and not at the screen.</p>
+<div class="highlight-box"><strong>The change in thinking</strong><p>A media query asks "how big is the screen?" A container query asks "how much space do I have?" For reusable components, only the second question makes sense.</p></div>
+<h2>What is wrong with media queries?</h2>
+<p>Nothing, as long as they control the page. Problems begin when they control components. A component does not know where it will be used, so a rule about the screen is a guess about the future. Each new place needs an exception, and after a year your CSS contains names like <code>card--sidebar-small</code>.</p>
+<p>Container queries remove the guess. The same card can appear in a wide column and in a narrow sidebar on the same screen, and both are correct.</p>
+<h2>How do you write one?</h2>
+<p>You need a container and a rule. The container is the element whose width is measured. The rule changes the elements inside it.</p>
+<pre class="code-snippet"><code>.card-wrap {
+  container-type: inline-size;
+}
+
+.card {
+  display: grid;
+  gap: 1rem;
+}
+
+@container (min-width: 28rem) {
+  .card {
+    grid-template-columns: 10rem 1fr;
+  }
+}
+</code></pre>
+<pre class="code-snippet"><code>&lt;div class="card-wrap"&gt;
+  &lt;article class="card"&gt;
+    &lt;img src="photo.jpg" alt=""&gt;
+    &lt;div&gt;...&lt;/div&gt;
+  &lt;/article&gt;
+&lt;/div&gt;
+</code></pre>
+<p>We placed this card in two boxes on the same page. In a box of 300 pixels, the browser used one column of 300 pixels. In a box of 600 pixels, it used two columns of 160 and 424 pixels. The screen width was identical for both, and no extra class was needed.</p>
+<h2>Why do you need an extra wrapper?</h2>
+<p>An element cannot measure itself and change its own width at the same time, because that could create an endless loop. The rule therefore applies only to the content <em>inside</em> the container. If your rule seems to do nothing, this is the reason in most cases: you tried to style the container itself.</p>
+<p>There is a second effect. With <code>container-type: inline-size</code>, the width of the container no longer depends on its content. In a flexible row, such an element can collapse to zero. Give it a width or let it grow:</p>
+<pre class="code-snippet"><code>.card-wrap {
+  container-type: inline-size;
+  flex: 1 1 18rem;
+}
+</code></pre>
+<div class="pro-tip"><p>If a component disappears after you add <code>container-type</code>, check its width in the developer tools first. It is almost always a flexible child that collapsed.</p></div>
+<h2>How do you use names?</h2>
+<p>Give a container a name when components are nested. Without a name, a rule uses the nearest container, and this may be a small box that somebody added later.</p>
+<pre class="code-snippet"><code>.sidebar {
+  container: sidebar / inline-size;
+}
+
+@container sidebar (max-width: 20rem) {
+  .menu-label { display: none; }
+}
+</code></pre>
+<p>The short form sets the name first and the type second. Use names for large areas of the page, such as the main column and the sidebar. For small components, the nearest container is usually what you want.</p>
+<h2>How do you scale text with the component?</h2>
+<p>Use container units. The unit <code>cqi</code> is one percent of the container's width. Together with <code>clamp</code>, a heading grows with its component but stays readable:</p>
+<pre class="code-snippet"><code>.card h2 {
+  font-size: clamp(1.125rem, 1rem + 1.5cqi, 1.75rem);
+}
+</code></pre>
+<p>Keep a part in <code>rem</code>, as in the example. If the size depended only on the container, people who enlarge the text in their browser would not get larger text, and that is an accessibility problem.</p>
+<h2>How do you move an old project?</h2>
+<p>Do not rewrite everything. Find the component that causes the most exceptions, and change only that one. A search shows the candidates:</p>
+<pre class="code-snippet"><code>grep -rnE "(sidebar|small|narrow|compact)" src --include='*.css' |
+  sort | uniq -c | sort -rn | head
+</code></pre>
+<p>Then work in this order:</p>
+<ol>
+<li>Add a wrapper with <code>container-type: inline-size</code>.</li>
+<li>Copy the rules from the media query into a container query.</li>
+<li>Change the numbers. A screen of 768 pixels may mean only 340 pixels for the component.</li>
+<li>Test the component in a box that you can resize with the mouse.</li>
+<li>Delete the old rules and the exception classes.</li>
+</ol>
+<p>Step 3 is where most people go wrong. The old numbers describe the screen, and the new ones must describe the component. Choose them by looking: make the box narrower until the layout looks bad, and write that number down.</p>
+<h2>Where should you keep media queries?</h2>
+<p>Keep them for everything that concerns the page or the device: the main grid, the navigation, print styles, dark mode, and motion preferences. A simple rule helps: if the element appears once per page, a media query is fine. If it can appear anywhere, use a container query.</p>
+<div class="table-wrapper"><table class="comparison-table">
+<thead>
+<tr>
+<th>Task</th>
+<th>Better choice</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Page columns, main navigation</td>
+<td>Media query</td>
+</tr>
+<tr>
+<td>Cards, forms, tables, widgets</td>
+<td>Container query</td>
+</tr>
+<tr>
+<td>Dark mode, reduced motion, print</td>
+<td>Media query</td>
+</tr>
+<tr>
+<td>Font size inside a component</td>
+<td>Container units</td>
+</tr>
+</tbody></table></div>
+<h2>Your finish line</h2>
+<p>Create a test page with your component in three boxes of 280, 480, and 800 pixels. You are done when all three look right, no exception class is left, and you deleted more CSS than you added. That last condition is a good sign. Real progress in CSS usually makes the file shorter.</p>
+<p>For the same reason, clear structure beats clever tricks in application code too, as described in <a href="/blog/laravel-best-practices-design-patterns">Laravel design patterns that scale</a>.</p>
+<h2>Frequently asked questions</h2>
+<h3>Are container queries safe to use in production?</h3>
+<p>All current major browsers support size container queries, and they have done so since 2023. If you must support older browsers, write the narrow layout as the default. A browser that does not understand the rule shows a simple single column, and this is still completely usable.</p>
+<h3>Do container queries slow down a page?</h3>
+<p>In normal use you will not notice a difference. The browser has to observe more elements, so do not turn every element into a container. Use them for components that really change their layout. If a page with hundreds of containers feels slow, measure it before you change anything.</p>
+<p>Reference: <a href="https://developer.mozilla.org/en-US/docs/Web/CSS/CSS_containment/Container_queries">container queries on MDN</a>.</p>

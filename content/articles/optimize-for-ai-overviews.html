@@ -1,0 +1,81 @@
+<p>There is a new market for advice on how to optimize for AI Overviews: special files, special markup, special paragraph lengths. Google's own guide says that you need none of it. That is good news, because it frees your time for the one thing the guide does recommend, and it is something your competitors find difficult: publishing what only you can know.</p>
+<div class="highlight-box"><strong>Google's position in one line</strong><p>The systems behind AI Overviews and AI Mode build on normal Search, so normal SEO still applies. Unique, useful content influences your visibility more than any special trick.</p></div>
+<h2>What does Google say you can ignore?</h2>
+<p>Google's guide to generative AI features lists several popular ideas that are not needed. You do not have to create machine-readable AI files, split your text into tiny pieces, or write in a special style. Search ignores files such as <code>llms.txt</code>: they neither help nor hurt.</p>
+<div class="table-wrapper"><table class="comparison-table">
+<thead>
+<tr>
+<th>Popular advice</th>
+<th>What Google's guide says</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Create an <code>llms.txt</code> file</td>
+<td>Ignored by Google Search</td>
+</tr>
+<tr>
+<td>Break content into small chunks</td>
+<td>Not required</td>
+</tr>
+<tr>
+<td>Use an ideal page length</td>
+<td>There is no ideal length</td>
+</tr>
+<tr>
+<td>Rewrite text for AI</td>
+<td>Not needed; synonyms are understood</td>
+</tr>
+<tr>
+<td>Collect mentions everywhere</td>
+<td>Less useful than it seems</td>
+</tr>
+</tbody></table></div>
+<p>Other AI products may work differently, and they publish less about their methods. Be suspicious of anyone who promises a guaranteed position in any of them.</p>
+<h2>What is required?</h2>
+<p>Your page must be indexed and allowed to show a snippet, and your site must be included in the generative AI features setting in Search Console. That is the technical part. A <code>noindex</code> or <code>nosnippet</code> rule keeps a page out, and sometimes such a rule was added years ago and forgotten.</p>
+<p>Check one important page now:</p>
+<pre class="code-snippet"><code>curl -s https://example.com/your-page |
+  grep -iE 'noindex|nosnippet|max-snippet'
+
+curl -sI https://example.com/your-page | grep -i x-robots-tag
+</code></pre>
+<p>No output means that neither rule was found in the page or its headers. Then use the URL Inspection tool in Search Console to confirm that Google has indexed the page. This takes five minutes, and it is the only step where a mistake makes everything else worthless.</p>
+<h2>What kind of content earns a place?</h2>
+<p>Google contrasts two types of page. A first-hand review contains experience that exists nowhere else. A summary repeats what is already available. An AI answer can produce the summary itself, so it has little reason to send people to yours.</p>
+<p>Use this test before you write: <em>could someone create this page without doing anything?</em> If yes, it is a commodity. Change the plan until the answer is no. You can do that in several ways:</p>
+<ul>
+<li><strong>Measure something.</strong> Run a small test, and publish the numbers and the method.</li>
+<li><strong>Show a failure.</strong> Describe what went wrong, with the real error message.</li>
+<li><strong>Compare from use.</strong> Say which option you chose, for which case, and what you gave up.</li>
+<li><strong>Answer a local question.</strong> Prices, rules, and habits in your city are rarely covered well.</li>
+</ul>
+<p>One measured table in an ordinary article is worth more than ten polished paragraphs that anyone could have generated.</p>
+<h2>How should you structure the page?</h2>
+<p>Write for a person who is in a hurry. Put the answer near the top, use headings that match real questions, and keep one topic in each section. These habits help readers, and they also make it easy for any system to understand your page. They are not a trick, and they do not replace substance.</p>
+<p>A simple check: read only your headings. If they tell the story of the page, the structure is good. If they say "Introduction", "Overview", and "More details", rewrite them.</p>
+<div class="pro-tip"><p>Show the date and the conditions of your tests. "Measured with Node.js 22 on a small server" is more useful than "very fast", and a reader can repeat it.</p></div>
+<h2>How do you measure success?</h2>
+<p>Use the generative AI report in Search Console, which now includes clicks and click-through rate as well as impressions. Compare groups of related questions and not single keywords. The wording of questions changes constantly, while the topic stays the same.</p>
+<p>Expect some pages to get more impressions and fewer clicks, because the answer is shown directly. For a page that defines a word, that is normal. For a page that sells or teaches something, ask what the reader can do on your page that an answer cannot provide: a tool, a template, a tested file, or a complete example.</p>
+<h2>What can you do in the next 30 days?</h2>
+<p>Choose a small number of pages, and improve them in a way that you can measure. Changing everything at once teaches you nothing.</p>
+<ol>
+<li><strong>Day 1:</strong> Export your queries, and choose five pages that already get impressions.</li>
+<li><strong>Days 2 and 3:</strong> Check indexing and snippet rules for those five pages.</li>
+<li><strong>Week 1:</strong> Add one original element to each page: a measurement, a photo, or a real example.</li>
+<li><strong>Week 2:</strong> Rewrite the first paragraph so that it answers the main question directly.</li>
+<li><strong>Weeks 3 and 4:</strong> Leave the pages alone and collect data.</li>
+<li><strong>Day 30:</strong> Compare them with five similar pages that you did not change.</li>
+</ol>
+<p>Step 6 is the part that almost everyone leaves out. Traffic rises and falls for many reasons. Without a comparison group, you will praise or blame the wrong change.</p>
+<h2>Which shortcuts can hurt you?</h2>
+<p>Publishing large numbers of pages that add nothing new is the most dangerous one. Google's spam policies cover content that is produced at scale mainly to influence rankings, whether people or machines wrote it. Using AI to help you write is not the problem. Publishing pages without value is.</p>
+<p>If you publish often, review each page before it goes live, and spread the work over time. A useful question for the final check: would you send this link to a colleague who has this exact problem?</p>
+<h2>Your finish line</h2>
+<p>You are done with the first round when five pages contain something that no other site has, and you have a date in your calendar to compare the results. That is a small amount of work, and it is much more than most sites will do. For the pages themselves, begin with speed and structure using <a href="/blog/laravel-caching-strategies">these Laravel caching strategies</a> or the equivalent for your stack.</p>
+<h2>Frequently asked questions</h2>
+<h3>Does FAQ markup help with AI Overviews?</h3>
+<p>There is no special markup requirement for these features. Google also stopped showing FAQ rich results in May 2026. A short list of real questions can still help readers, so keep it if people ask those questions. Do not add invented questions only for the markup.</p>
+<h3>Can I stop Google from using my content in AI answers?</h3>
+<p>You can control what is shown with rules such as <code>nosnippet</code>, <code>data-nosnippet</code>, and <code>max-snippet</code>, and Search Console has a setting for generative AI features. These choices can also change how your page appears in normal results, so test them on a few pages before you apply them everywhere.</p>
+<p>Reference: <a href="https://developers.google.com/search/docs/fundamentals/ai-optimization-guide">Google's guide to generative AI features</a>.</p>

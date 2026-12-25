@@ -1,0 +1,95 @@
+<p>Many repositories now have an AGENTS.md file, and many of those files say things like "write clean code". That line changes nothing. A good AGENTS.md file contains only what a capable stranger could not guess. This guide gives you a short template and, more importantly, a ten-minute test that shows whether the file does anything at all.</p>
+<div class="highlight-box"><strong>The rule for every line</strong><p>If you delete the line and the result stays the same, the line was noise. Keep only lines that change the result.</p></div>
+<h2>What is AGENTS.md for?</h2>
+<p>It is a file in your repository with instructions for AI coding tools. Think of it as the first message to a new colleague who is fast, polite, and knows nothing about your project. That colleague does not need to hear that tests are important. They need to know which command runs one test, and which folder must never be edited.</p>
+<p>Several tools read this file, and some use their own file name. Check the documentation of your tool. If you use more than one, keep the content in one place and let the other file point to it. Two copies will disagree within a month.</p>
+<h2>What should you put in it?</h2>
+<p>Write down what is surprising. Commands come first, because a wrong command wastes a whole attempt. Then list boundaries, then conventions that differ from the usual way. Here is a template that you can fill in within fifteen minutes:</p>
+<pre class="code-snippet"><code># Working in this repository
+
+## Commands
+- Install: npm ci
+- One test file: npm test -- path/to/file.test.ts
+- Before you finish: npm run lint &amp;&amp; npm run typecheck
+
+## Do not touch
+- src/generated/  (created by `npm run codegen`)
+- migrations that are already merged; add a new one
+
+## Things that surprise people
+- Prices are integers in the smallest unit, never decimals
+- `User` is the login; `Customer` is the paying company
+- Dates are stored in UTC and shown in the office time zone
+
+## When you are unsure
+- Ask before adding a dependency
+- Prefer a small change over a new abstraction
+</code></pre>
+<p>The section "Things that surprise people" is the most valuable. It exists nowhere else, and every project has at least three such facts.</p>
+<h2>How do you find the surprising facts?</h2>
+<p>Look at your own history. The answers are already written down, only in the wrong places. Spend ten minutes with these three sources:</p>
+<ol>
+<li><strong>Review comments.</strong> Which correction did you write more than twice in the last month?</li>
+<li><strong>Questions from the newest team member.</strong> What did they ask in their first week?</li>
+<li><strong>Reverted commits.</strong> What went wrong, and which sentence would have prevented it?</li>
+</ol>
+<pre class="code-snippet"><code>git log --since="6 months ago" --oneline --grep="revert" -i
+</code></pre>
+<p>Each repeated answer becomes one line. If you never had to explain something, you probably do not need to write it.</p>
+<h2>How do you test the file?</h2>
+<p>Give an agent the same small task twice: once without the file and once with it. Use a task that touches one of your rules. Compare the two results. This is a real experiment, and almost nobody does it, which explains why so many instruction files are long and useless.</p>
+<p>A simple procedure:</p>
+<ol>
+<li>Choose a task of about ten minutes, such as "add a discount field to the order form".</li>
+<li>Create two separate working copies, so the attempts cannot influence each other.</li>
+<li>Rename the file in one of them and run the same prompt in both.</li>
+<li>Count the corrections that you would write in a review.</li>
+</ol>
+<p>Git worktrees make the second step easy:</p>
+<pre class="code-snippet"><code>git worktree add ../try-with -b try-with
+git worktree add ../try-without -b try-without
+mv ../try-without/AGENTS.md ../try-without/AGENTS.off
+</code></pre>
+<p>If both attempts need the same corrections, the file did not help with that task. Change one line and try again. One pair of attempts is not strong evidence, because results vary, so repeat it with two or three tasks before you decide.</p>
+<div class="pro-tip"><p>Keep the table of corrections. After a few weeks it shows which rules are ignored, and those rules should become a lint rule or a test.</p></div>
+<h2>Which lines should you delete?</h2>
+<p>Delete everything that a tool can check, everything that is obvious, and everything that is out of date. Long files hide the important lines, and they cost tokens on every request.</p>
+<div class="table-wrapper"><table class="comparison-table">
+<thead>
+<tr>
+<th>Delete this</th>
+<th>Do this instead</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>"Write clean, readable code"</td>
+<td>Nothing; it has no effect</td>
+</tr>
+<tr>
+<td>"Use two spaces"</td>
+<td>Configure the formatter</td>
+</tr>
+<tr>
+<td>"Always write tests"</td>
+<td>Name the command and one good example file</td>
+</tr>
+<tr>
+<td>A copy of the folder structure</td>
+<td>The two folders that are confusing</td>
+</tr>
+<tr>
+<td>"Never expose secrets"</td>
+<td>Remove secrets from the environment</td>
+</tr>
+</tbody></table></div>
+<p>The last row matters. An instruction is a request and not a lock. If something must never happen, prevent it with permissions, a hook, or a CI check. A file cannot protect a production database.</p>
+<h2>Is it safe to trust this file in other projects?</h2>
+<p>Be careful. When you open somebody else's repository, their AGENTS.md may be loaded as an instruction to your tool. Read it first, as you would read an install script. The reasons are described in <a href="/blog/prompt-injection-coding-agents">prompt injection in coding agents</a>.</p>
+<p>For your own repository, review changes to this file with the same attention as changes to CI. A single line there can influence every future change.</p>
+<h2>Your finish line</h2>
+<p>You are done when three things are true: the file is shorter than one screen, every command in it was run by you today, and you can name one mistake it prevented in your test. Set a reminder for three months from now to delete at least one line.</p>
+<h2>Frequently asked questions</h2>
+<h3>How long should an AGENTS.md file be?</h3>
+<p>Shorter than you think. One screen is a good limit for most projects. If you need more, put details in separate documents and mention when each one is relevant. A tool can open a document when needed, while a long main file is loaded every time, useful or not.</p>
+<h3>Does AGENTS.md help human developers too?</h3>
+<p>Yes, when it is written well. Commands, boundaries, and surprising facts are what a new team member needs on the first day. If a line would sound silly to a person, it is probably not useful for a tool either. That is another good test for each sentence.</p>

@@ -398,5 +398,605 @@
       "postgresql unique constraint"
     ],
     "cover": "/covers/idempotency-keys-api-design.png"
+  },
+  {
+    "slug": "build-an-ai-agent-from-scratch",
+    "title": "Build an AI Agent From Scratch in 40 Lines",
+    "description": "Build an AI agent from scratch in plain JavaScript, with no framework. Understand the loop, block unsafe file access, and test it without paying for tokens.",
+    "readTime": "6 min read",
+    "tags": [
+      "ai agents",
+      "javascript",
+      "ai engineering",
+      "tutorials"
+    ],
+    "keywords": [
+      "build an ai agent",
+      "ai agent loop",
+      "tool calling",
+      "agent framework",
+      "javascript ai agent"
+    ],
+    "cover": "/covers/build-an-ai-agent-from-scratch.png"
+  },
+  {
+    "slug": "llm-evaluation-first-test-set",
+    "title": "LLM Evaluation: Your First Test Set in an Hour",
+    "description": "Start LLM evaluation with 20 real examples and a short script. Compare prompts and models with numbers, and find out when a simple rule is good enough.",
+    "readTime": "6 min read",
+    "tags": [
+      "ai engineering",
+      "testing",
+      "llm evaluation",
+      "javascript"
+    ],
+    "keywords": [
+      "llm evaluation",
+      "test set",
+      "prompt testing",
+      "model comparison",
+      "ai quality"
+    ],
+    "cover": "/covers/llm-evaluation-first-test-set.png"
+  },
+  {
+    "slug": "build-an-mcp-server-for-notes",
+    "title": "Build an MCP Server for Your Own Notes",
+    "description": "Learn to build an MCP server in 35 lines that lets an AI assistant search your notes. Includes a tested client, input limits, and common mistakes.",
+    "readTime": "6 min read",
+    "tags": [
+      "mcp",
+      "ai engineering",
+      "node.js",
+      "tutorials"
+    ],
+    "keywords": [
+      "build an mcp server",
+      "model context protocol",
+      "mcp typescript sdk",
+      "stdio transport",
+      "mcp tools"
+    ],
+    "cover": "/covers/build-an-mcp-server-for-notes.png"
+  },
+  {
+    "slug": "agents-md-file-guide",
+    "title": "AGENTS.md File: Write One That Really Helps",
+    "description": "Write an AGENTS.md file that saves time: a short template, a ten-minute test to prove it works, and the lines you should delete from yours today.",
+    "readTime": "5 min read",
+    "tags": [
+      "coding agents",
+      "developer tools",
+      "documentation",
+      "ai engineering"
+    ],
+    "keywords": [
+      "agents.md file",
+      "ai coding tools",
+      "repository instructions",
+      "developer documentation",
+      "coding conventions"
+    ],
+    "cover": "/covers/agents-md-file-guide.png"
+  },
+  {
+    "slug": "rag-without-vector-database",
+    "title": "RAG Without a Vector Database: Use Postgres",
+    "description": "Build RAG without a vector database using PostgreSQL full-text search. See a tested example, where it fails, and how to know when you need embeddings.",
+    "readTime": "6 min read",
+    "tags": [
+      "ai engineering",
+      "postgresql",
+      "rag",
+      "search"
+    ],
+    "keywords": [
+      "rag without a vector database",
+      "postgresql full-text search",
+      "tsvector",
+      "retrieval augmented generation",
+      "embeddings"
+    ],
+    "cover": "/covers/rag-without-vector-database.png"
+  },
+  {
+    "slug": "llm-structured-output-reliable-json",
+    "title": "LLM Structured Output: Reliable JSON Every Time",
+    "description": "Get reliable LLM structured output with a schema, one repair attempt, and checks for wrong but valid data. Includes tested code you can reuse today.",
+    "readTime": "6 min read",
+    "tags": [
+      "ai engineering",
+      "data validation",
+      "typescript",
+      "javascript"
+    ],
+    "keywords": [
+      "llm structured output",
+      "validation library",
+      "zod validation",
+      "llm json",
+      "data extraction"
+    ],
+    "cover": "/covers/llm-structured-output-reliable-json.png"
+  },
+  {
+    "slug": "optimize-for-ai-overviews",
+    "title": "Optimize for AI Overviews: What Really Works",
+    "description": "How to optimize for AI Overviews based on Google's own guidance: what to ignore, what to publish instead, and a 30-day plan you can measure.",
+    "readTime": "6 min read",
+    "tags": [
+      "seo",
+      "ai search",
+      "content strategy",
+      "search console"
+    ],
+    "keywords": [
+      "optimize for ai overviews",
+      "ai search optimization",
+      "google ai mode",
+      "aio seo",
+      "search console"
+    ],
+    "cover": "/covers/optimize-for-ai-overviews.png"
+  },
+  {
+    "slug": "striking-distance-keywords",
+    "title": "Striking Distance Keywords: Find 5 Quick Wins",
+    "description": "Find striking distance keywords in your Search Console export with a 30-line script, then improve one page a week. No paid SEO tool is required.",
+    "readTime": "6 min read",
+    "tags": [
+      "seo",
+      "search console",
+      "node.js",
+      "content strategy"
+    ],
+    "keywords": [
+      "striking distance keywords",
+      "search console",
+      "low hanging fruit seo",
+      "keyword position",
+      "content update"
+    ],
+    "cover": "/covers/striking-distance-keywords.png"
+  },
+  {
+    "slug": "google-maps-ranking-small-business",
+    "title": "Google Maps Ranking: A Guide for Small Business",
+    "description": "Improve your Google Maps ranking with an honest plan: complete your profile, earn real reviews, and track results from several places in your city.",
+    "readTime": "6 min read",
+    "tags": [
+      "local seo",
+      "google maps",
+      "small business",
+      "seo"
+    ],
+    "keywords": [
+      "google maps ranking",
+      "main category",
+      "local seo",
+      "map engine optimization",
+      "customer reviews"
+    ],
+    "cover": "/covers/google-maps-ranking-small-business.png"
+  },
+  {
+    "slug": "localbusiness-schema-guide",
+    "title": "LocalBusiness Schema: Add It in 20 Minutes",
+    "description": "Add LocalBusiness schema to your site in 20 minutes: a complete JSON-LD example, a script that finds mistakes, and what it can and cannot do for you.",
+    "readTime": "6 min read",
+    "tags": [
+      "local seo",
+      "structured data",
+      "seo",
+      "javascript"
+    ],
+    "keywords": [
+      "localbusiness schema",
+      "json-ld",
+      "structured data",
+      "local seo",
+      "schema markup generator"
+    ],
+    "cover": "/covers/localbusiness-schema-guide.png"
+  },
+  {
+    "slug": "technical-seo-audit-script",
+    "title": "Technical SEO Audit With One Small Script",
+    "description": "Run a technical SEO audit on your own site with a 60-line Node.js script. Find broken links, duplicate titles, and missing tags in under a minute.",
+    "readTime": "6 min read",
+    "tags": [
+      "seo",
+      "technical seo",
+      "node.js",
+      "automation"
+    ],
+    "keywords": [
+      "technical seo audit",
+      "broken internal links",
+      "duplicate title tags",
+      "canonical tag",
+      "site crawler"
+    ],
+    "cover": "/covers/technical-seo-audit-script.png"
+  },
+  {
+    "slug": "improve-inp-scheduler-yield",
+    "title": "Improve INP: From 408 ms to 48 ms in One Change",
+    "description": "Improve INP by splitting long tasks with scheduler.yield. See a measured example that fell from 408 ms to 48 ms, plus steps to find your slow clicks.",
+    "readTime": "6 min read",
+    "tags": [
+      "web performance",
+      "core web vitals",
+      "javascript",
+      "frontend"
+    ],
+    "keywords": [
+      "improve inp",
+      "interaction to next paint",
+      "scheduler.yield",
+      "long tasks",
+      "core web vitals"
+    ],
+    "cover": "/covers/improve-inp-scheduler-yield.png"
+  },
+  {
+    "slug": "view-transitions-api-guide",
+    "title": "View Transitions API: App-Like Pages in Minutes",
+    "description": "Use the View Transitions API to animate page and list changes with a few lines of code. Includes a safe fallback, reduced motion, and common traps.",
+    "readTime": "5 min read",
+    "tags": [
+      "css",
+      "frontend",
+      "javascript",
+      "user experience"
+    ],
+    "keywords": [
+      "view transitions api",
+      "css animation",
+      "page transitions",
+      "startviewtransition",
+      "reduced motion"
+    ],
+    "cover": "/covers/view-transitions-api-guide.png"
+  },
+  {
+    "slug": "css-container-queries-guide",
+    "title": "CSS Container Queries: Fix Layouts for Good",
+    "description": "CSS container queries let a component adapt to its own space and not the screen. Learn the pattern, test it, and replace fragile media queries step by step.",
+    "readTime": "5 min read",
+    "tags": [
+      "css",
+      "frontend",
+      "responsive design",
+      "web development"
+    ],
+    "keywords": [
+      "css container queries",
+      "responsive design",
+      "media queries",
+      "container-type",
+      "component layout"
+    ],
+    "cover": "/covers/css-container-queries-guide.png"
+  },
+  {
+    "slug": "keyboard-accessibility-test",
+    "title": "Keyboard Accessibility: A 10-Minute Site Test",
+    "description": "Test keyboard accessibility in ten minutes without special tools. Unplug the mouse, follow six steps, and fix the problems you find with clear code.",
+    "readTime": "5 min read",
+    "tags": [
+      "accessibility",
+      "frontend",
+      "html",
+      "testing"
+    ],
+    "keywords": [
+      "keyboard accessibility",
+      "web accessibility testing",
+      "focus visible",
+      "wcag",
+      "skip link"
+    ],
+    "cover": "/covers/keyboard-accessibility-test.png"
+  },
+  {
+    "slug": "offline-web-app-service-worker",
+    "title": "Offline Web App: Survive a Bad Connection",
+    "description": "Build an offline web app with a 30-line service worker. Visited pages keep working without a connection, and you avoid the classic stale cache problem.",
+    "readTime": "5 min read",
+    "tags": [
+      "progressive web apps",
+      "javascript",
+      "frontend",
+      "web performance"
+    ],
+    "keywords": [
+      "offline web app",
+      "service worker",
+      "cache api",
+      "progressive web app",
+      "network first"
+    ],
+    "cover": "/covers/offline-web-app-service-worker.png"
+  },
+  {
+    "slug": "postgres-job-queue-skip-locked",
+    "title": "Postgres Job Queue: 200 Jobs, 8 Workers, No Redis",
+    "description": "Build a Postgres job queue with SKIP LOCKED. Measured: 200 jobs took 607 ms with it and 4,613 ms without it. Includes retries and crash recovery.",
+    "readTime": "5 min read",
+    "tags": [
+      "postgresql",
+      "backend development",
+      "queues",
+      "node.js"
+    ],
+    "keywords": [
+      "postgres job queue",
+      "skip locked",
+      "background jobs",
+      "for update",
+      "job retries"
+    ],
+    "cover": "/covers/postgres-job-queue-skip-locked.png"
+  },
+  {
+    "slug": "postgresql-backup-restore-test",
+    "title": "PostgreSQL Backup: The Check Most Teams Skip",
+    "description": "A PostgreSQL backup can look fine and still be broken. See a damaged file pass the usual check, then set up a restore test that finds the problem.",
+    "readTime": "5 min read",
+    "tags": [
+      "postgresql",
+      "backups",
+      "devops",
+      "reliability"
+    ],
+    "keywords": [
+      "postgresql backup",
+      "pg_dump",
+      "pg_restore",
+      "restore test",
+      "disaster recovery"
+    ],
+    "cover": "/covers/postgresql-backup-restore-test.png"
+  },
+  {
+    "slug": "zero-downtime-migration-lock-timeout",
+    "title": "Zero Downtime Migration: One Setting to Add Today",
+    "description": "A zero downtime migration needs more than fast SQL. See a simple query wait 3 seconds behind an ALTER TABLE, and the one setting that prevents it.",
+    "readTime": "5 min read",
+    "tags": [
+      "postgresql",
+      "database migrations",
+      "devops",
+      "reliability"
+    ],
+    "keywords": [
+      "zero downtime migration",
+      "lock_timeout",
+      "alter table",
+      "postgresql locks",
+      "schema change"
+    ],
+    "cover": "/covers/zero-downtime-migration-lock-timeout.png"
+  },
+  {
+    "slug": "api-rate-limiting-token-bucket",
+    "title": "API Rate Limiting: A Token Bucket You Can Trust",
+    "description": "Add API rate limiting with a token bucket in Redis. Tested with 100 parallel requests: exactly 20 passed. Includes clear headers and failure rules.",
+    "readTime": "7 min read",
+    "tags": [
+      "api design",
+      "redis",
+      "backend development",
+      "security"
+    ],
+    "keywords": [
+      "api rate limiting",
+      "token bucket",
+      "redis lua script",
+      "retry-after header",
+      "http 429"
+    ],
+    "cover": "/covers/api-rate-limiting-token-bucket.png"
+  },
+  {
+    "slug": "server-sent-events-node-guide",
+    "title": "Server-Sent Events: Live Updates in 30 Lines",
+    "description": "Use server-sent events for live updates without WebSockets. A tested Node.js example that sends missed messages again after a lost connection.",
+    "readTime": "6 min read",
+    "tags": [
+      "node.js",
+      "backend development",
+      "real-time",
+      "javascript"
+    ],
+    "keywords": [
+      "server-sent events",
+      "eventsource",
+      "real-time updates",
+      "websockets vs sse",
+      "node.js streaming"
+    ],
+    "cover": "/covers/server-sent-events-node-guide.png"
+  },
+  {
+    "slug": "sqlite-in-production",
+    "title": "SQLite in Production: When One File Is Enough",
+    "description": "SQLite in production can be a smart choice. See how two settings raised writes from 883 to 90,348 per second in our test, and when to choose Postgres.",
+    "readTime": "5 min read",
+    "tags": [
+      "sqlite",
+      "databases",
+      "node.js",
+      "performance"
+    ],
+    "keywords": [
+      "sqlite in production",
+      "wal mode",
+      "node sqlite",
+      "embedded database",
+      "sqlite performance"
+    ],
+    "cover": "/covers/sqlite-in-production.png"
+  },
+  {
+    "slug": "git-bisect-automate-bug-hunt",
+    "title": "Git Bisect: Find a Bug in 200 Commits Fast",
+    "description": "Use git bisect with a small script to find the exact commit that broke your code. In our test it checked 200 commits in 7 steps and half a second.",
+    "readTime": "6 min read",
+    "tags": [
+      "git",
+      "debugging",
+      "developer tools",
+      "productivity"
+    ],
+    "keywords": [
+      "git bisect",
+      "git bisect run",
+      "find bad commit",
+      "debugging",
+      "regression"
+    ],
+    "cover": "/covers/git-bisect-automate-bug-hunt.png"
+  },
+  {
+    "slug": "git-worktree-guide",
+    "title": "Git Worktree: Stop Stashing, Start Switching",
+    "description": "Use git worktree to work on several branches at once without stashing. Learn the daily commands, a setup script, and how it helps with AI agents.",
+    "readTime": "5 min read",
+    "tags": [
+      "git",
+      "productivity",
+      "developer tools",
+      "coding agents"
+    ],
+    "keywords": [
+      "git worktree",
+      "worktree commands",
+      "multiple branches",
+      "parallel development",
+      "git workflow"
+    ],
+    "cover": "/covers/git-worktree-guide.png"
+  },
+  {
+    "slug": "flaky-tests-find-and-fix",
+    "title": "Flaky Tests: Find, Prove, and Fix Them for Good",
+    "description": "Stop flaky tests from wasting your time. Repeat a test 50 times, find the real cause, and see how one fix changed 24 failures into zero in our run.",
+    "readTime": "6 min read",
+    "tags": [
+      "testing",
+      "ci/cd",
+      "javascript",
+      "debugging"
+    ],
+    "keywords": [
+      "flaky tests",
+      "automatic retries",
+      "race condition",
+      "continuous integration",
+      "playwright retries"
+    ],
+    "cover": "/covers/flaky-tests-find-and-fix.png"
+  },
+  {
+    "slug": "load-testing-percentiles-guide",
+    "title": "Load Testing: Why Your Average Is Lying to You",
+    "description": "Learn load testing with a free tool and a real example: an average of 36 ms hid requests of 1,000 ms. Read percentiles and find your real limit.",
+    "readTime": "6 min read",
+    "tags": [
+      "performance",
+      "testing",
+      "node.js",
+      "backend development"
+    ],
+    "keywords": [
+      "load testing",
+      "p99 latency",
+      "autocannon",
+      "performance testing",
+      "response time percentiles"
+    ],
+    "cover": "/covers/load-testing-percentiles-guide.png"
+  },
+  {
+    "slug": "nodejs-memory-leak-find-fix",
+    "title": "Node.js Memory Leak: Find It in 20 Minutes",
+    "description": "Track down a Node.js memory leak with a simple growth test and two heap snapshots. See a real leak grow to 166 MB and the short fix that holds 6 MB.",
+    "readTime": "6 min read",
+    "tags": [
+      "node.js",
+      "debugging",
+      "performance",
+      "backend development"
+    ],
+    "keywords": [
+      "node.js memory leak",
+      "heap snapshot",
+      "garbage collection",
+      "memory usage",
+      "lru cache"
+    ],
+    "cover": "/covers/nodejs-memory-leak-find-fix.png"
+  },
+  {
+    "slug": "developer-portfolio-that-shows-proof",
+    "title": "Developer Portfolio: Show Proof, Not a List",
+    "description": "Build a developer portfolio that shows proof and not a list of tools. Use a case study template, a 30-second test, and a plan for one weekend.",
+    "readTime": "6 min read",
+    "tags": [
+      "career",
+      "developer portfolio",
+      "writing",
+      "web development"
+    ],
+    "keywords": [
+      "developer portfolio",
+      "case study",
+      "software engineer portfolio",
+      "hiring developers",
+      "side projects"
+    ],
+    "cover": "/covers/developer-portfolio-that-shows-proof.png"
+  },
+  {
+    "slug": "freelancer-payment-bangladesh-guide",
+    "title": "Freelancer Payment in Bangladesh: 2026 Checklist",
+    "description": "A freelancer payment guide for Bangladesh in 2026: what is known about PayPal, Payoneer, and bank transfers, plus questions to ask your bank first.",
+    "readTime": "7 min read",
+    "tags": [
+      "freelancing",
+      "bangladesh",
+      "career",
+      "remote work"
+    ],
+    "keywords": [
+      "freelancer payment",
+      "bank transfer",
+      "paypal bangladesh",
+      "export incentive",
+      "remote developer dhaka"
+    ],
+    "cover": "/covers/freelancer-payment-bangladesh-guide.png"
+  },
+  {
+    "slug": "llms-txt-do-you-need-it",
+    "title": "llms.txt: Do You Need It? An Honest Answer",
+    "description": "Do you need an llms.txt file? See what Google says, who may benefit from one, and how to test in 30 days whether anybody reads yours at all.",
+    "readTime": "6 min read",
+    "tags": [
+      "seo",
+      "ai search",
+      "technical seo",
+      "web development"
+    ],
+    "keywords": [
+      "llms.txt",
+      "ai crawlers",
+      "robots.txt",
+      "ai search optimization",
+      "server logs"
+    ],
+    "cover": "/covers/llms-txt-do-you-need-it.png"
   }
 ]

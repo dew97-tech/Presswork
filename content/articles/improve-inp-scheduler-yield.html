@@ -1,0 +1,93 @@
+<p>A visitor taps a button and nothing happens for almost half a second. They tap again. That pause has a name, Interaction to Next Paint, and it is one of the three Core Web Vitals. To improve INP you often do not need faster code. In our test, the same amount of work went from 408 ms to 48 ms because of one small change.</p>
+<div class="highlight-box"><strong>The target</strong><p>Google rates an INP of 200 ms or less as good, and more than 500 ms as poor. The value is judged at the 75th percentile of real visits.</p></div>
+<h2>What does INP measure?</h2>
+<p>INP measures the time from a click, tap, or key press until the browser shows the next picture. It covers three parts: waiting for other work to finish, running your event handlers, and drawing the result. The worst interactions of a visit decide the number, so one slow button can spoil a fast page.</p>
+<p>The important word is <em>next picture</em>. The browser cannot draw while JavaScript is running. If your handler sets a text to "Working" and then calculates for 400 ms, the visitor sees neither. Both changes appear together at the end.</p>
+<h2>How do you find your slow interactions?</h2>
+<p>Begin with real data, because your laptop is much faster than an average phone. The Core Web Vitals report in Search Console shows which groups of pages have a problem. Then record interactions in the browser to find the exact element:</p>
+<pre class="code-snippet"><code>new PerformanceObserver((list) =&gt; {
+  for (const entry of list.getEntries()) {
+    if (!entry.interactionId || entry.duration &lt; 100) continue;
+    console.log({
+      type: entry.name,
+      element: entry.target,
+      total: entry.duration,
+      waiting: entry.processingStart - entry.startTime,
+      handlers: entry.processingEnd - entry.processingStart,
+    });
+  }
+}).observe({ type: "event", durationThreshold: 40, buffered: true });
+</code></pre>
+<p>Paste this into the console, use the page like a visitor, and read the output. If <code>waiting</code> is large, something else blocked the page before your handler began. If <code>handlers</code> is large, your own code is the cause. The remaining time is layout and drawing.</p>
+<div class="pro-tip"><p>In the performance panel of Chrome, switch on CPU slowdown before you test. A page that feels fine at full speed often shows its real problem at four times slower.</p></div>
+<h2>What is the one change?</h2>
+<p>Give control back to the browser between pieces of work. The function <code>scheduler.yield()</code> pauses your code, lets the browser handle input and draw, and then continues. This is the slow version:</p>
+<pre class="code-snippet"><code>button.onclick = () =&gt; {
+  status.textContent = "Working";
+  for (const item of items) process(item);
+  status.textContent = "Done";
+};
+</code></pre>
+<p>And this is the version that yields every 40 ms:</p>
+<pre class="code-snippet"><code>button.onclick = async () =&gt; {
+  status.textContent = "Working";
+  let last = performance.now();
+
+  for (const item of items) {
+    process(item);
+    if (performance.now() - last &gt; 40) {
+      await scheduler.yield();
+      last = performance.now();
+    }
+  }
+  status.textContent = "Done";
+};
+</code></pre>
+<p>We tested both in Chromium with 400 items that each needed about 1 ms:</p>
+<div class="table-wrapper"><table class="comparison-table">
+<thead>
+<tr>
+<th>Version</th>
+<th>Interaction duration</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>One long task</td>
+<td>408 ms</td>
+</tr>
+<tr>
+<td>Yield every 40 ms</td>
+<td>48 ms</td>
+</tr>
+</tbody></table></div>
+<p>The total work is the same. The visitor sees "Working" almost immediately, and can scroll or cancel in the meantime. That is the difference between a slow page and a page that is busy.</p>
+<h2>What about older browsers?</h2>
+<p>Check for the function, and use a short timeout as a replacement. The timeout is less precise, because other waiting tasks may run first, but the page still stays responsive.</p>
+<pre class="code-snippet"><code>const pause = () =&gt;
+  globalThis.scheduler?.yield?.() ??
+  new Promise((resolve) =&gt; setTimeout(resolve, 0));
+</code></pre>
+<p>Now you can write <code>await pause()</code> everywhere. Do not call it after every single item, since each pause has a small cost. A time budget, as in the example, adapts to fast and slow devices automatically.</p>
+<h2>When is yielding the wrong solution?</h2>
+<p>Yielding hides work, but it does not remove it. Ask first whether the work is necessary. These alternatives are often better:</p>
+<ol>
+<li><strong>Do less.</strong> Show 50 rows and not 5,000. Nobody reads 5,000 rows.</li>
+<li><strong>Do it later.</strong> Send analytics after the visible change, not before it.</li>
+<li><strong>Do it elsewhere.</strong> Move heavy calculations to a web worker.</li>
+<li><strong>Do it once.</strong> Save a result that you calculate on every key press.</li>
+</ol>
+<p>There is also a danger. While your function is paused, the visitor can click again. The second run may start before the first one ends. Disable the button, or cancel the old run with an <code>AbortController</code>. Otherwise you exchange a slow page for a page with strange data.</p>
+<h2>Why does my framework cause a high INP?</h2>
+<p>A state change at the top of a large component tree can redraw hundreds of components for one key press. Keep state close to where it is used, and split large lists. In React, <code>startTransition</code> marks an update as not urgent, so typing stays fluid while a big list is updated.</p>
+<p>Third-party scripts are the other common reason. A chat widget or a tag manager may run long tasks at exactly the moment when a visitor clicks. Remove one script for a day and compare. If nobody misses it, you have the best kind of optimisation.</p>
+<h2>How do you prove the improvement?</h2>
+<p>Measure the same interaction before and after, on the same device, five times, and compare the middle value. Then wait for real data. The public reports use a period of 28 days, so a change today becomes fully visible only after about four weeks.</p>
+<p>Write down the element, the old value, the new value, and the change. A colleague can repeat it, and you will find the reason again when the number rises next year. The mechanism behind this is explained in <a href="/blog/javascript-event-loop-blocking">the JavaScript event loop</a>.</p>
+<h2>Your finish line</h2>
+<p>Choose the one interaction that your visitors use most: search, the menu, or "add to cart". You are done when it reacts in under 200 ms on a slowed-down CPU, and you have both numbers in writing. Most teams talk about performance in general. One measured button is worth more than that.</p>
+<h2>Frequently asked questions</h2>
+<h3>Is INP a ranking factor?</h3>
+<p>Core Web Vitals are part of the page experience signals that Google uses, but relevance and quality matter more. Improve INP because people stop using pages that do not react. A better position in search can be a welcome side effect, and it should not be the only reason.</p>
+<h3>Why is my INP good in Lighthouse but poor in Search Console?</h3>
+<p>Lighthouse loads a page in a laboratory and does not click like a real visitor. Search Console shows data from real people with slower devices and longer visits. Trust the real data, and use the console script from this guide to find the interaction that causes it.</p>
+<p>Reference: <a href="https://web.dev/articles/inp">Interaction to Next Paint on web.dev</a>.</p>

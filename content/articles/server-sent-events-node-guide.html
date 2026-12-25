@@ -1,0 +1,126 @@
+<p>A progress bar, a new order, a live score: in all these cases, the server talks and the browser listens. Many teams choose WebSockets for this and then build reconnection, message numbers, and their own small protocol. Server-sent events give you most of that for free, through a normal HTTP connection, in about 30 lines.</p>
+<div class="highlight-box"><strong>The part nobody mentions</strong><p>When the connection drops, the browser reconnects by itself and tells the server which message it saw last. If you use that number, no update is lost.</p></div>
+<h2>When should you use server-sent events?</h2>
+<p>Use them when information flows mainly from the server to the browser. The browser can still send data with normal requests. Use WebSockets when both sides send many small messages quickly, such as in a game or a shared drawing.</p>
+<div class="table-wrapper"><table class="comparison-table">
+<thead>
+<tr>
+<th>Question</th>
+<th>Server-sent events</th>
+<th>WebSockets</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Direction</td>
+<td>Server to browser</td>
+<td>Both</td>
+</tr>
+<tr>
+<td>Reconnects alone</td>
+<td>Yes</td>
+<td>You write it</td>
+</tr>
+<tr>
+<td>Missed messages</td>
+<td>Built-in message ID</td>
+<td>You write it</td>
+</tr>
+<tr>
+<td>Binary data</td>
+<td>No, text only</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>Works through normal HTTP</td>
+<td>Yes</td>
+<td>Needs an upgrade</td>
+</tr>
+</tbody></table></div>
+<p>Most dashboards, notifications, and progress displays belong in the first column.</p>
+<h2>What does the server look like?</h2>
+<p>The server keeps the response open and writes small blocks of text. Each block has an <code>id</code> and <code>data</code>, and ends with an empty line. That is the whole format.</p>
+<pre class="code-snippet"><code>import { createServer } from "node:http";
+
+const history = [];
+const clients = new Set();
+
+export function publish(data) {
+  const event = { id: history.length + 1, data };
+  history.push(event);
+  for (const res of clients) send(res, event);
+}
+
+function send(res, { id, data }) {
+  res.write(`id: ${id}\ndata: ${JSON.stringify(data)}\n\n`);
+}
+
+export const server = createServer((req, res) =&gt; {
+  if (req.url !== "/events") return res.writeHead(404).end();
+  res.writeHead(200, {
+    "Content-Type": "text/event-stream",
+    "Cache-Control": "no-cache, no-transform",
+  });
+  const last = Number(req.headers["last-event-id"] ?? 0);
+  history.filter((event) =&gt; event.id &gt; last).forEach((e) =&gt; send(res, e));
+
+  clients.add(res);
+  const beat = setInterval(() =&gt; res.write(": keep-alive\n\n"), 25_000);
+  res.on("close", () =&gt; { clearInterval(beat); clients.delete(res); });
+});
+</code></pre>
+<p>There are three details that many examples leave out:</p>
+<ol>
+<li><strong>The history.</strong> Each message is saved with a number, so it can be sent again.</li>
+<li><strong>The header <code>last-event-id</code>.</strong> The browser sends it after a reconnect. The server answers with everything newer.</li>
+<li><strong>The line <code>: keep-alive</code>.</strong> It is a comment that the browser ignores. It stops proxies from closing a quiet connection.</li>
+</ol>
+<p>The <code>close</code> handler is important too. Without it, the list of clients grows with every visitor who leaves, and you have a memory leak.</p>
+<h2>What does the browser need?</h2>
+<p>Very little, because <code>EventSource</code> is part of the browser:</p>
+<pre class="code-snippet"><code>const source = new EventSource("/events");
+
+source.onmessage = (event) =&gt; {
+  const order = JSON.parse(event.data);
+  addToList(order);
+};
+
+source.onerror = () =&gt; {
+  status.textContent = "Connection lost, trying again";
+};
+source.onopen = () =&gt; {
+  status.textContent = "Live";
+};
+</code></pre>
+<p>You do not write any code for reconnecting. Show the status to the user, though. A list that looks live but stopped ten minutes ago is worse than a list with a refresh button.</p>
+<h2>Does it really recover missed messages?</h2>
+<p>We tested it. The server had three messages. A client connected and said that it had already seen number 1. Then the server published a fourth message. The client received this:</p>
+<pre class="code-snippet"><code>[ 'data: "two"', 'data: "three"', 'data: "four"' ]
+</code></pre>
+<p>It received the two that it had missed, and then the new one, in the correct order. You can test this in a real browser too: stop the server, publish something after the restart, and watch the list. Note that this example keeps the history in memory, so a restart deletes it. For real use, read the missed messages from your database.</p>
+<div class="pro-tip"><p>Use the ID of the database row as the message ID. Then the question "what did this visitor miss?" becomes a simple query: all rows with a higher ID.</p></div>
+<h2>Why do updates arrive late in production?</h2>
+<p>A proxy or a compression step is probably collecting the data before it sends it. Everything works on your computer, and in production the messages arrive in groups or not at all. Check these places:</p>
+<ul>
+<li><strong>Nginx:</strong> switch off buffering for this path, or send the header <code>X-Accel-Buffering: no</code>.</li>
+<li><strong>Compression:</strong> exclude <code>text/event-stream</code>, or flush after each message.</li>
+<li><strong>Hosting platform:</strong> some platforms limit how long a request may stay open. The browser reconnects, but each reconnect costs time.</li>
+<li><strong>Load balancer:</strong> set the idle limit longer than your keep-alive interval.</li>
+</ul>
+<p>A quick test from outside shows the truth. The option <code>-N</code> stops curl from buffering:</p>
+<pre class="code-snippet"><code>curl -N https://example.com/events
+</code></pre>
+<p>If the messages appear one by one, your setup is correct.</p>
+<h2>How do you protect the stream?</h2>
+<p>Check the user when the connection opens, as with any other route. <code>EventSource</code> sends cookies for the same site, but you cannot add your own headers, such as an authorization token. Do not put a long-lived token in the address, because addresses end up in log files. Use a cookie, or a token that is valid for one minute and only for this stream.</p>
+<p>Also remember that a permission can change while the connection is open. If a user loses access, close their connection, or check again before you send sensitive data.</p>
+<h2>How many connections are possible?</h2>
+<p>Each open connection needs some memory and one entry in the operating system's list of files. A Node.js process can hold many quiet connections, but you should test with your own code and limits. With the older HTTP/1.1, browsers allow only six connections for each domain, and several open tabs can use all of them. With HTTP/2 this is not a practical problem, so make sure it is switched on.</p>
+<p>If you run several servers, a message that arrives on one must reach the visitors on all the others. PostgreSQL <code>NOTIFY</code> or Redis can pass it on. For long tasks, let a background worker publish its progress to the stream. The same rules as in <a href="/blog/laravel-queue-best-practices">these queue best practices</a> apply to that worker.</p>
+<h2>Your finish line</h2>
+<p>You are done when this test passes: open the page, switch your network off, create three updates, and switch the network on again. All three must appear, in order, without a reload. Most live features on the web fail this test. After an evening of work, yours will not.</p>
+<h2>Frequently asked questions</h2>
+<h3>Can I use server-sent events with React or Vue?</h3>
+<p>Yes. Create the <code>EventSource</code> when the component appears, and call <code>close()</code> when it disappears. If you forget the second part, each visit to the page adds another open connection. In a larger application, open one stream for the whole app and distribute the messages from there.</p>
+<h3>Are server-sent events outdated?</h3>
+<p>No. They are a simple standard that all current browsers support, and many AI chat interfaces stream their text with the same format. They get less attention because there is not much to explain. For updates in one direction, simple is an advantage.</p>
+<p>Reference: <a href="https://developer.mozilla.org/en-US/docs/Web/API/Server-sent_events">server-sent events on MDN</a>.</p>

@@ -1,0 +1,107 @@
+<p>Your server restarts every night, and everyone has accepted it. "Node uses a lot of memory", somebody says. Usually that is not the reason. A Node.js memory leak is almost always a list, a map, or a listener that grows and never shrinks. You can find it in about 20 minutes with tools that are already installed.</p>
+<div class="highlight-box"><strong>The measured result</strong><p>A cache without a limit grew from 44 to 166 MB in four rounds. The same cache with a limit of 1,000 entries stayed at 6 MB. The fix was one line.</p></div>
+<h2>Is it a leak, or just high usage?</h2>
+<p>High memory is not a leak. Growth that never stops is a leak. Node.js cleans up only when it needs to, so a rising line for a few minutes is normal. The question is whether memory returns to the same level after the cleaning.</p>
+<p>Test it with rounds of identical work, and force a cleaning after each one:</p>
+<pre class="code-snippet"><code>// node --expose-gc check.mjs
+const mb = () =&gt; Math.round(process.memoryUsage().heapUsed / 1048576);
+
+for (let round = 1; round &lt;= 4; round += 1) {
+  for (let i = 0; i &lt; 20_000; i += 1) await handleRequest(`${round}-${i}`);
+  global.gc();
+  console.log(`round ${round}: ${mb()} MB`);
+}
+</code></pre>
+<p>We compared two versions of a small cache:</p>
+<div class="table-wrapper"><table class="comparison-table">
+<thead>
+<tr>
+<th>Version</th>
+<th>Round 1</th>
+<th>Round 2</th>
+<th>Round 3</th>
+<th>Round 4</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>No limit</td>
+<td>44 MB</td>
+<td>85 MB</td>
+<td>125 MB</td>
+<td>166 MB</td>
+</tr>
+<tr>
+<td>Limit of 1,000</td>
+<td>6 MB</td>
+<td>6 MB</td>
+<td>6 MB</td>
+<td>6 MB</td>
+</tr>
+</tbody></table></div>
+<p>The first row grows by about 40 MB in each round. This regular step is the signature of a leak. If your numbers rise once and then stay, you have no leak, only a program that needs that much.</p>
+<h2>How do you see what is growing?</h2>
+<p>Take two heap snapshots and compare them. A snapshot is a list of everything in memory. Start your server with a signal for this purpose:</p>
+<pre class="code-snippet"><code>node --heapsnapshot-signal=SIGUSR2 server.js
+</code></pre>
+<p>Then do the following in a second terminal:</p>
+<ol>
+<li>Send some requests as a warm-up.</li>
+<li>Create the first snapshot: <code>kill -USR2 &lt;process-id&gt;</code></li>
+<li>Send 10,000 more requests, for example with a load testing tool.</li>
+<li>Create the second snapshot in the same way.</li>
+</ol>
+<p>You will find two files in the folder. Open Chrome, go to the Memory panel of the developer tools, and load both. Choose the second one, and change the view from "Summary" to "Comparison". Sort by the column "Size Delta".</p>
+<div class="pro-tip"><p>A snapshot stops the program for a moment and can need as much memory again as the program uses. Do this on a test system, not on a busy production server. The file can also contain passwords and personal data, so do not share it.</p></div>
+<h2>How do you read the comparison?</h2>
+<p>Look for an object type whose number of new entries matches your number of requests. If you sent 10,000 requests and see about 10,000 new objects of one type, you have found it. Click on one, and look at the part called "Retainers". It answers the only important question: who is still holding this object?</p>
+<p>Read it from top to bottom until you see a name from your own code. That variable is the leak. The types near the top are often just <code>(string)</code> or <code>Object</code>, so the retainers tell you more than the list.</p>
+<h2>Which causes are most common?</h2>
+<p><strong>A cache without a limit.</strong> It is the most frequent one, because it begins as a good idea:</p>
+<pre class="code-snippet"><code>const cache = new Map();
+
+function remember(id, value) {
+  cache.set(id, value);
+  if (cache.size &gt; 1000) cache.delete(cache.keys().next().value);
+}
+</code></pre>
+<p>The last line is the fix. A <code>Map</code> remembers the order of its entries, so this removes the oldest one. If you need a time limit too, use a tested package.</p>
+<p><strong>A listener that is added again and again.</strong> Every request adds one, and nobody removes it. Node.js warns you with <code>MaxListenersExceededWarning</code>. Do not raise the limit to silence it. Find the place that adds listeners, and move it out of the request.</p>
+<p><strong>A timer that never ends.</strong> A <code>setInterval</code> holds everything that its function uses. Call <code>clearInterval</code> when the connection closes.</p>
+<p><strong>A growing array for "statistics".</strong> Somebody collects response times to calculate an average. After a week, the array has ten million entries. Save a sum and a counter, and nothing more.</p>
+<h2>What if the heap does not grow?</h2>
+<p>Then compare all the values. <code>process.memoryUsage()</code> returns several numbers, and they lead to different places:</p>
+<div class="table-wrapper"><table class="comparison-table">
+<thead>
+<tr>
+<th>Value</th>
+<th>Grows because of</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>heapUsed</code></td>
+<td>Your JavaScript objects</td>
+</tr>
+<tr>
+<td><code>external</code>, <code>arrayBuffers</code></td>
+<td>Files and network data in buffers</td>
+</tr>
+<tr>
+<td><code>rss</code> only</td>
+<td>Native modules, or memory that was not returned yet</td>
+</tr>
+</tbody></table></div>
+<p>If only <code>rss</code> grows, a heap snapshot will not show the cause. Check image libraries, database drivers, and other packages with native parts. Update them first, because such problems are often known and already solved.</p>
+<h2>Should you just give it more memory?</h2>
+<p>A higher limit with <code>--max-old-space-size</code> is right when your program really needs it. For a leak, it only moves the crash from Tuesday to Friday. The same is true for an automatic restart. It is a good safety net and a bad solution, because users lose their connection each time.</p>
+<p>Set the limit a little below the memory of your container. Then Node.js stops with a clear message, and the system does not kill it silently. That message contains a hint, and a silent stop contains none.</p>
+<h2>How do you prevent the next one?</h2>
+<p>Add the growth test from the beginning to your project for the most important function. Compare round 2 with round 4, and let it fail when the difference is larger than, for example, 20 MB. Leave out round 1, because programs fill their normal caches there.</p>
+<p>In reviews, ask one question about every <code>Map</code>, <code>Set</code>, and array outside a function: <em>what removes entries from this?</em> If nobody has an answer, you have found a leak before your users did. This is a good entry for your <a href="/blog/ai-generated-code-review-checklist">code review checklist</a>.</p>
+<h2>Your finish line</h2>
+<p>You are done when four rounds of the same work end at the same number, and you can name the variable that was responsible. Then remove the nightly restart, and watch the graph for a week. A flat line where everybody expected a saw blade is a very satisfying sight.</p>
+<h2>Frequently asked questions</h2>
+<h3>Does Node.js have garbage collection?</h3>
+<p>Yes, it removes objects that nothing can reach any more. A leak happens when something still points to an object that you no longer need, such as an entry in a map. From the point of view of Node.js, that object is in use. The cleaning works, but your program tells it to keep the data.</p>
+<h3>Can a closure cause a memory leak?</h3>
+<p>Yes, when the function itself stays alive. A function keeps the variables around it, so a small callback in a long list can hold a large object. Closures that end with the request are harmless. Look for functions stored in listeners, timers, or global lists, and keep only the values you need.</p>
+<p>Reference: the <a href="https://nodejs.org/en/learn/diagnostics/memory/using-heap-snapshot">Node.js guide to heap snapshots</a>.</p>

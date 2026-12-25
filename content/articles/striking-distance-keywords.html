@@ -1,0 +1,98 @@
+<p>New articles take weeks to show results. Meanwhile, you probably own pages that Google already shows on the second page of results, where almost nobody looks. Those searches are called striking distance keywords, and they are the cheapest traffic you can win. This guide finds them with a free export and a short script, and then shows what to change.</p>
+<div class="highlight-box"><strong>The idea</strong><p>Find queries with many impressions and an average position between 8 and 20. Improve the page that already ranks. Do not write a new one.</p></div>
+<h2>Why do positions 8 to 20 matter?</h2>
+<p>Google has already decided that your page is relevant for these searches. You do not have to convince it from zero. You need to become somewhat better than the pages above you. A move from position 12 to position 6 can bring more visitors than three new articles, because the first page gets most of the attention.</p>
+<p>Positions below 20 usually have a deeper problem, such as the wrong topic or too little trust. Positions 1 to 7 already work. The space between them is where a few hours of effort count the most.</p>
+<h2>How do you get the data?</h2>
+<p>Open Search Console, go to the performance report, and choose the last three months. Make sure that average position is switched on, then export the data. The download contains a file with your queries. The script expects five columns: query, clicks, impressions, CTR, and position.</p>
+<p>Three months is a good period. One week is too noisy, and a full year mixes old and new versions of your pages. If your site is new and has little data, use the full period that is available, and lower the limit for impressions.</p>
+<h2>How do you find the candidates?</h2>
+<p>Save the script below next to your export, and run it with the file name and a minimum number of impressions. It has no dependencies.</p>
+<pre class="code-snippet"><code>import { readFile } from "node:fs/promises";
+
+const [file = "Queries.csv", minImpressions = "50"] = process.argv.slice(2);
+const [, ...rows] = (await readFile(file, "utf8")).trim().split(/\r?\n/);
+
+const queries = rows.map((row) =&gt; {
+  // Numbers are the last four columns, so commas in a query are safe.
+  const cells = row.split(",");
+  const [clicks, impressions, ctr, position] = cells.slice(-4);
+  return {
+    query: cells.slice(0, -4).join(",").replaceAll('"', ""),
+    clicks: Number(clicks),
+    impressions: Number(impressions),
+    ctr,
+    position: Number(position),
+  };
+});
+
+const close = queries
+  .filter((q) =&gt; q.position &gt;= 8 &amp;&amp; q.position &lt;= 20)
+  .filter((q) =&gt; q.impressions &gt;= Number(minImpressions))
+  .sort((a, b) =&gt; b.impressions - a.impressions)
+  .slice(0, 20);
+
+console.table(close);
+</code></pre>
+<pre class="code-snippet"><code>node gsc.mjs Queries.csv 50
+</code></pre>
+<p>With a small sample file, it kept "laravel queue retry" at position 11.2 with 900 impressions. It removed a brand name at position 1.1 and a rare query with 8 impressions. It also handled a query that contains a comma, which breaks many quick scripts of this kind.</p>
+<p>The result is a list of at most 20 rows, sorted by impressions. That is enough work for several months.</p>
+<h2>Which keyword should you choose first?</h2>
+<p>Choose the one where your page can honestly become the best answer. High impressions are attractive, but not every query fits your site. Look at each candidate and answer three questions:</p>
+<ol>
+<li><strong>Does the page really answer this query?</strong> Sometimes it only mentions the words.</li>
+<li><strong>What do the pages above offer?</strong> Open the first five in a private window.</li>
+<li><strong>Can you add something they do not have?</strong> A tested example, a table, or a current screenshot counts.</li>
+</ol>
+<p>If the third answer is no, take the next row. Rewriting the same information in different words rarely changes anything.</p>
+<div class="table-wrapper"><table class="comparison-table">
+<thead>
+<tr>
+<th>Situation</th>
+<th>Action</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Page answers the query, but late</td>
+<td>Move the answer to the top</td>
+</tr>
+<tr>
+<td>Page mentions it in one sentence</td>
+<td>Add a full section</td>
+</tr>
+<tr>
+<td>Two of your pages compete</td>
+<td>Merge them, and redirect one</td>
+</tr>
+<tr>
+<td>Query needs a different type of page</td>
+<td>Write a new page, link both</td>
+</tr>
+</tbody></table></div>
+<h2>How do you find the right page?</h2>
+<p>In the performance report, click the query and then open the Pages tab. You will see which of your pages appears for it. If you see two or more pages with similar numbers, they compete with each other. This is common on blogs with several articles about one topic.</p>
+<p>Do not guess here. It is easy to spend an evening improving a page that Google does not show for that query at all.</p>
+<h2>What should you change on the page?</h2>
+<p>Make the page better for the person who typed that query. Start with the first screen, because many visitors decide there. Then fill the gap that you found in the comparison.</p>
+<ul>
+<li><strong>Title:</strong> say what the reader gets. Include the query if it sounds natural.</li>
+<li><strong>First paragraph:</strong> answer the question directly, without a history lesson.</li>
+<li><strong>One new section:</strong> cover what the other pages miss, with a real example.</li>
+<li><strong>Internal links:</strong> add links from two or three related pages of your own.</li>
+<li><strong>Outdated parts:</strong> correct old versions and dead links.</li>
+</ul>
+<div class="pro-tip"><p>Write down the date, the query, the old position, and what you changed. A simple text file is enough. After five pages you will see which kind of change works on your site.</p></div>
+<p>Do not change the web address of the page. A new address starts again and needs a redirect, and you would lose the advantage that made the page a candidate.</p>
+<h2>When will you see a result?</h2>
+<p>Give it three to four weeks before you judge. Google must visit the page again, and the average position in the report covers a period and not a single day. Compare the four weeks after the change with the four weeks before it, for the same query and the same page.</p>
+<p>Average position can also be misleading. If your page starts to appear for more searches, some of them at low positions, the average can fall while your traffic grows. Look at clicks and impressions together with the position.</p>
+<p>If nothing changed after a month, look at the search results again. Perhaps the intention behind the query is different from what you assumed. That is useful information too, and it cost you one afternoon.</p>
+<h2>Your finish line</h2>
+<p>Set a small goal: five keywords, one page each week, five weeks. You are done when all five have a note with the position before, the change, and the position a month later. Most site owners look at Search Console and close it again. A record of five deliberate experiments is rare, and it teaches you more about your readers than any general SEO course.</p>
+<p>For technical articles, comparing a good and a bad example works especially well, as in <a href="/blog/sql-indexing-debugging-guide">this SQL indexing guide</a>.</p>
+<h2>Frequently asked questions</h2>
+<h3>Do I need a paid SEO tool for striking distance keywords?</h3>
+<p>No. Search Console shows the searches where your own site appeared, and that is all this method needs. Paid tools help when you want to study competitors or find topics that you do not cover yet. Improve what you already have first, and then decide whether you need more data.</p>
+<h3>How many impressions should a keyword have?</h3>
+<p>It depends on the size of your site. Start with 50 impressions in three months. If the list is empty, use 20. If it has hundreds of rows, use 500. The goal is a short list that you will really work through, and not a perfect limit.</p>

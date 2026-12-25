@@ -1,0 +1,118 @@
+<p>Adding an empty column takes PostgreSQL about two milliseconds. So why did a website stop for three seconds when somebody did it? Because the command was waiting, and everybody else had to wait behind it. A zero downtime migration depends less on how fast your SQL is and more on what happens while it waits. One setting changes that.</p>
+<div class="highlight-box"><strong>Add this to every migration</strong><p><code>SET lock_timeout = '2s';</code> If the lock is not available quickly, the migration stops, and your users notice nothing. Then you try again.</p></div>
+<h2>Why does a fast command block the site?</h2>
+<p><code>ALTER TABLE</code> needs exclusive access to the table for a moment. If a long query is reading the table, the command waits. PostgreSQL then puts every new query in line behind it, including simple reads. Two harmless things together create an outage: a long report and a short migration.</p>
+<p>We reproduced this on a table with one million rows. One session kept a transaction open for four seconds. A second one ran <code>ALTER TABLE ... ADD COLUMN</code>. Then we asked for a single user by primary key:</p>
+<div class="table-wrapper"><table class="comparison-table">
+<thead>
+<tr>
+<th>Situation</th>
+<th>Time for the simple query</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Behind a waiting <code>ALTER TABLE</code></td>
+<td>3.08 seconds</td>
+</tr>
+<tr>
+<td>With <code>lock_timeout = '300ms'</code> on the migration</td>
+<td>0.24 seconds</td>
+</tr>
+</tbody></table></div>
+<p>The query itself needs less than a millisecond. The rest was waiting in line. On a real site, hundreds of requests would wait together, and the connection pool would be empty soon after.</p>
+<h2>How do you use lock_timeout?</h2>
+<p>Set it at the beginning of the migration session. The value limits how long a statement waits for a lock, and not how long it runs.</p>
+<pre class="code-snippet"><code>SET lock_timeout = '2s';
+ALTER TABLE users ADD COLUMN nickname text;
+</code></pre>
+<p>If the lock is not free in time, you get a clear error:</p>
+<pre class="code-snippet"><code>ERROR:  canceling statement due to lock timeout
+</code></pre>
+<p>This is a good result. Nothing was changed, and the line behind the command is gone. Try again after a short pause. A small loop is enough:</p>
+<pre class="code-snippet"><code>for try in 1 2 3 4 5; do
+  psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f migration.sql &amp;&amp; exit 0
+  sleep $((try * 5))
+done
+echo "Table is busy, try again later" &gt;&amp;2
+exit 1
+</code></pre>
+<p>Use this only for migrations that can be repeated safely. A single <code>ALTER TABLE</code> is fine, because it either happens completely or not at all.</p>
+<h2>Which changes are dangerous?</h2>
+<p>Some commands need only a moment once they have the lock. Others rewrite or read the whole table while they hold it. We measured several on the table with one million rows:</p>
+<div class="table-wrapper"><table class="comparison-table">
+<thead>
+<tr>
+<th>Change</th>
+<th>Time</th>
+<th>What happens</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Add a column with a fixed default</td>
+<td>2 ms</td>
+<td>Only a note in the catalogue</td>
+</tr>
+<tr>
+<td>Add a column with a random default</td>
+<td>2,602 ms</td>
+<td>Every row is written again</td>
+</tr>
+<tr>
+<td>Add a check with <code>NOT VALID</code></td>
+<td>about 1 ms</td>
+<td>Only new rows are checked</td>
+</tr>
+<tr>
+<td>Validate that check later</td>
+<td>53 ms</td>
+<td>Reads the table, but allows traffic</td>
+</tr>
+</tbody></table></div>
+<p>The first two look almost the same in code:</p>
+<pre class="code-snippet"><code>-- Fast: one value for all rows
+ALTER TABLE users ADD COLUMN visits int DEFAULT 0;
+
+-- Slow: a different value for each row
+ALTER TABLE users ADD COLUMN token uuid DEFAULT gen_random_uuid();
+</code></pre>
+<p>For the second case, add the column without a default, fill it in small groups, and set the default afterwards for new rows.</p>
+<h2>How do you make a column required?</h2>
+<p>A direct <code>SET NOT NULL</code> reads the whole table under a strong lock. Use a check first, and validate it without blocking:</p>
+<pre class="code-snippet"><code>ALTER TABLE users
+  ADD CONSTRAINT users_email_present
+  CHECK (email IS NOT NULL) NOT VALID;
+
+ALTER TABLE users VALIDATE CONSTRAINT users_email_present;
+
+ALTER TABLE users ALTER COLUMN email SET NOT NULL;
+ALTER TABLE users DROP CONSTRAINT users_email_present;
+</code></pre>
+<p>After the validation, PostgreSQL knows that no empty value exists, so it does not read the table again. In our run, the last step before the cleanup took about one millisecond. Run each step in its own transaction, or the first lock stays until the end.</p>
+<div class="pro-tip"><p>Create indexes with <code>CREATE INDEX CONCURRENTLY</code>. It takes longer, but writing continues. It cannot run inside a transaction, so check how your migration tool handles that.</p></div>
+<h2>How do you rename a column safely?</h2>
+<p>Do not rename it in one step. During a deployment, old and new versions of your application run at the same time, and one of them would ask for a column that does not exist. Use several small releases:</p>
+<ol>
+<li>Add the new column.</li>
+<li>Write to both columns, and still read the old one.</li>
+<li>Copy the old values in small groups.</li>
+<li>Read from the new column.</li>
+<li>Stop writing to the old column.</li>
+<li>Remove it some days later.</li>
+</ol>
+<p>This looks slow, but each step is boring and can be reversed. If the only reason is a nicer name, ask whether it is worth it. Many frameworks can use a different name in the code and leave the database alone.</p>
+<h2>How do you find the risk before you start?</h2>
+<p>Look for long transactions right before the migration. If one is running, wait or ask its owner:</p>
+<pre class="code-snippet"><code>SELECT pid, now() - xact_start AS age, left(query, 50) AS query
+FROM pg_stat_activity
+WHERE xact_start &lt; now() - interval '30 seconds'
+ORDER BY age DESC;
+</code></pre>
+<p>Reports, exports, and forgotten sessions in a database tool are typical results. An open transaction in somebody's window can block a release for a whole afternoon.</p>
+<h2>Your finish line</h2>
+<p>Repeat the experiment yourself on a test database. Open a transaction and leave it open, run an <code>ALTER TABLE</code> in a second window, and try a simple <code>SELECT</code> in a third. Watch it hang. Then do it again with <code>lock_timeout</code>. You are done when the setting is part of your migration tool's configuration, so that nobody has to remember it. The background is explained in <a href="/blog/postgresql-row-locking-laravel">PostgreSQL row locking in Laravel</a>.</p>
+<h2>Frequently asked questions</h2>
+<h3>Which value should lock_timeout have?</h3>
+<p>Start with two seconds. It should be shorter than the time your users accept and shorter than the timeout of your web server. On a very busy site, choose less than one second and allow more attempts. A migration that needs ten attempts is better than one outage.</p>
+<h3>Does this apply to MySQL as well?</h3>
+<p>The effect is similar, because MySQL also uses locks on the table structure, and waiting changes can block new queries. The setting and the details are different, and so are the operations that work online. Look for <code>lock_wait_timeout</code> in the documentation of your version, and repeat the same experiment there.</p>
+<p>Reference: the <a href="https://www.postgresql.org/docs/current/sql-altertable.html">PostgreSQL documentation for ALTER TABLE</a>.</p>

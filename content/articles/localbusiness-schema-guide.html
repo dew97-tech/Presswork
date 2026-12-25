@@ -1,0 +1,140 @@
+<p>Your website probably shows your address, phone number, and opening hours as normal text. People understand that. Machines have to guess. LocalBusiness schema states the same facts in a form that needs no guessing. You can add it in 20 minutes, and the small checker in this guide finds the mistakes that make it useless.</p>
+<div class="highlight-box"><strong>What to expect</strong><p>Structured data helps search engines understand your business. It does not guarantee a better position or a special display. Its value comes from being correct and consistent.</p></div>
+<h2>What is LocalBusiness schema?</h2>
+<p>It is a block of JSON-LD in your page that describes a real business with a physical location or service area. The vocabulary comes from schema.org, and search engines and other tools can read it. Visitors do not see it. It must describe the same facts that are visible on the page.</p>
+<p>That last sentence is a rule, and also the most common problem. If the page says "open until 8 pm" and the markup says 6 pm, you have created a contradiction. Wrong data is worse than no data.</p>
+<h2>What does a complete example look like?</h2>
+<p>Copy this example, replace every value, and place it on your home page or contact page. Choose the most specific type that fits, such as <code>Restaurant</code>, <code>Dentist</code>, or <code>ComputerStore</code>. If nothing fits, use <code>LocalBusiness</code>.</p>
+<pre class="code-snippet"><code>&lt;script type="application/ld+json"&gt;
+{
+  "@context": "https://schema.org",
+  "@type": "ComputerStore",
+  "@id": "https://example.com/#business",
+  "name": "Example Computers",
+  "url": "https://example.com/",
+  "telephone": "+8801700000000",
+  "image": "https://example.com/shop-front.jpg",
+  "address": {
+    "@type": "PostalAddress",
+    "streetAddress": "House 10, Road 5",
+    "addressLocality": "Dhaka",
+    "postalCode": "1216",
+    "addressCountry": "BD"
+  },
+  "openingHoursSpecification": [{
+    "@type": "OpeningHoursSpecification",
+    "dayOfWeek": ["Saturday", "Sunday", "Monday",
+                  "Tuesday", "Wednesday", "Thursday"],
+    "opens": "10:00",
+    "closes": "20:00"
+  }]
+}
+&lt;/script&gt;
+</code></pre>
+<p>Friday is missing on purpose: this shop is closed on Friday. The example also uses a phone number with the country code, which matters for visitors from abroad. The <code>@id</code> is a stable name for your business, and other pages of your site can refer to it.</p>
+<h2>Which mistakes make it useless?</h2>
+<p>Most errors are small. A comma too many makes the whole block unreadable, and nothing on the page looks broken. These are worth checking on every site:</p>
+<div class="table-wrapper"><table class="comparison-table">
+<thead>
+<tr>
+<th>Mistake</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>A comma after the last item</td>
+<td>The block cannot be read</td>
+</tr>
+<tr>
+<td>Curly quotes from a word processor</td>
+<td>The block cannot be read</td>
+</tr>
+<tr>
+<td>Time written as "8 pm"</td>
+<td>The hours cannot be understood</td>
+</tr>
+<tr>
+<td>Phone number without country code</td>
+<td>Hard to use from abroad</td>
+</tr>
+<tr>
+<td>Text that differs from the page</td>
+<td>Contradictory information</td>
+</tr>
+</tbody></table></div>
+<p>The first two happen when someone copies an example through a document or a chat. Always copy from a code block, and paste into a code editor.</p>
+<h2>How do you check it automatically?</h2>
+<p>Run a small script against your page. It finds every block, tries to read it, and tests the values that people get wrong most often. It needs Node.js 22 and no packages.</p>
+<pre class="code-snippet"><code>import { readFile } from "node:fs/promises";
+
+const source = process.argv[2];
+const html = source.startsWith("http")
+  ? await (await fetch(source)).text()
+  : await readFile(source, "utf8");
+
+const pattern =
+  /&lt;script[^&gt;]+application\/ld\+json[^&gt;]*&gt;([\s\S]*?)&lt;\/script&gt;/gi;
+const problems = [];
+let found = 0;
+
+for (const [, text] of html.matchAll(pattern)) {
+  let data;
+  try {
+    data = JSON.parse(text);
+  } catch (error) {
+    problems.push(`Block cannot be read: ${error.message}`);
+    continue;
+  }
+  for (const item of [data["@graph"] ?? data].flat()) {
+    if (!item.address &amp;&amp; !item.openingHoursSpecification) continue;
+    found += 1;
+    for (const field of ["name", "address", "telephone", "url"]) {
+      if (!item[field]) problems.push(`Missing: ${field}`);
+    }
+    if (item.telephone &amp;&amp; !/^\+\d[\d\s-]{6,}$/.test(item.telephone)) {
+      problems.push(`Phone needs a country code: ${item.telephone}`);
+    }
+    for (const hours of [item.openingHoursSpecification ?? []].flat()) {
+      for (const time of [hours.opens, hours.closes]) {
+        if (!/^([01]\d|2[0-3]):[0-5]\d/.test(time ?? "")) {
+          problems.push(`Time must look like 20:00, found: ${time}`);
+        }
+      }
+    }
+  }
+}
+
+if (found === 0) problems.push("No business with an address was found");
+console.log(problems.length ? problems.join("\n") : "No problems found");
+process.exitCode = problems.length ? 1 : 0;
+</code></pre>
+<pre class="code-snippet"><code>node schema-check.mjs https://example.com/
+</code></pre>
+<p>We tested it with one correct and one broken file. The broken one contained a comma too many in one block, and in another block a time of "8pm" and a phone number without a country code. All three problems were reported. Afterwards, use Google's Rich Results Test and the validator on schema.org, because they know many more rules than this short script.</p>
+<div class="pro-tip"><p>Add the script to your deployment process. Structured data usually breaks months later, when somebody edits a template and does not look at the invisible part.</p></div>
+<h2>Where should you put it?</h2>
+<p>Put the full block on one page: the home page if you have a single location, or one page for each branch. Do not repeat a different version on every page. If you have three branches, each branch page needs its own block with its own address, phone number, and hours.</p>
+<p>For a dynamic site, build the object from the same data that you show on the page. Then the two can never disagree. This is a simple version for a React or Next.js component:</p>
+<pre class="code-snippet"><code>const json = JSON.stringify(business).replace(/&lt;/g, "\\u003c");
+
+return (
+  &lt;script
+    type="application/ld+json"
+    dangerouslySetInnerHTML={{ __html: json }}
+  /&gt;
+);
+</code></pre>
+<p>The <code>replace</code> call is a security step. Without it, a business name that contains a closing script tag could end the block early and add code to your page. That is important when the data comes from users or from a CMS.</p>
+<h2>What about reviews and ratings?</h2>
+<p>Be careful with rating markup. Google does not accept self-serving reviews, which means ratings about your own business that you control on your own website. Copying your Google rating into your markup is not a shortcut to stars in the results.</p>
+<p>Collect reviews on your Business Profile instead. The markup should contain facts that do not need an opinion: who you are, where you are, and when you are open.</p>
+<h2>Do you need it if you have a Business Profile?</h2>
+<p>The profile is more important for Google Maps, so complete that first. The markup supports it by confirming the same facts on a site that you own, and other services can read it too. Compare the two once a quarter. Opening hours are the field that most often becomes wrong.</p>
+<h2>Your finish line</h2>
+<p>You are done when the script reports no problems, Google's test can read the block, and the name, address, phone number, and hours are identical in three places: the page, the markup, and your Business Profile. Many businesses never compare these three. It takes five minutes, and it can prevent a customer from standing in front of a closed door.</p>
+<p>If your site is built with a framework, keep the data in one place, as described in these <a href="/blog/laravel-best-practices-design-patterns">Laravel design patterns</a>.</p>
+<h2>Frequently asked questions</h2>
+<h3>Will LocalBusiness schema improve my ranking?</h3>
+<p>Do not expect a direct jump. It helps search engines understand your details, but relevance, distance, and reputation matter more for local results. Treat it as basic hygiene: cheap to do once, easy to check, and useful for every machine that reads your site.</p>
+<h3>Can a freelancer without an office use it?</h3>
+<p>Use it only if you run a real local business that serves customers in an area. For a personal portfolio, the <code>Person</code> type is usually a better match. Do not publish your home address only to complete a field. Describe the area that you serve instead.</p>
