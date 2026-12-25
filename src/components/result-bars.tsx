@@ -27,9 +27,9 @@ export function ResultBars({
             </p>
             {result.bar ? (
               <>
-                <div aria-hidden="true" className="mt-3 h-4 bg-field-track">
+                <div aria-hidden="true" className="data-track mt-3 h-4 bg-field-track">
                   <div
-                    className="h-full bg-white"
+                    className="data-bar h-full bg-white"
                     style={{ width: `${result.bar.percent}%` }}
                   />
                 </div>

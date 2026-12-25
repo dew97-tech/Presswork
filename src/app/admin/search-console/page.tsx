@@ -336,7 +336,7 @@ function DataTable({
           : "Device";
 
   return (
-    <div className="overflow-x-auto border-t border-rule">
+    <div className="scroll-x border-t border-rule">
       <table className="w-full min-w-[40rem] border-collapse text-left">
         <thead>
           <tr className="border-b border-rule text-[0.9375rem] text-ink-muted">
@@ -706,7 +706,7 @@ export default async function SearchConsolePage({
                   ...baseParams,
                   compare: compare ? undefined : "1",
                 })}
-                aria-pressed={compare}
+                aria-current={compare ? "true" : undefined}
                 className={cn(
                   "btn btn-sm",
                   compare && "border-brand bg-brand-soft text-brand-text",
@@ -960,7 +960,7 @@ export default async function SearchConsolePage({
                     <SyncIndexButton />
                   </div>
                 </div>
-                <div className="overflow-x-auto border-t border-rule">
+                <div className="scroll-x border-t border-rule">
                   <table className="w-full min-w-[40rem] border-collapse text-left">
                     <thead>
                       <tr className="border-b border-rule text-[0.9375rem] text-ink-muted">

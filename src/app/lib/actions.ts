@@ -25,8 +25,8 @@ export async function authenticate(
   } catch (error) {
     if (error instanceof AuthError) {
       return error.type === "CredentialsSignin"
-        ? "Invalid credentials."
-        : "Something went wrong.";
+        ? "That email and password do not match. Check both and try again."
+        : "Sign-in is unavailable right now. Try again in a moment.";
     }
     throw error;
   }

@@ -140,6 +140,10 @@ export default async function BlogPostPage({
     cleanArticleContent(post.content),
   );
   const faqs = extractFaq(articleHtml);
+  // Code and tables can scroll sideways, so keyboards need to reach them.
+  const readableHtml = articleHtml
+    .replace(/<pre(?=[\s>])/g, '<pre tabindex="0"')
+    .replace(/<div class="table-wrapper"/g, '<div tabindex="0" class="table-wrapper"');
 
   const jsonLd = {
     "@context": "https://schema.org",
@@ -279,7 +283,7 @@ export default async function BlogPostPage({
           <div className="min-w-0 max-w-[43rem]">
             <div
               className="prose"
-              dangerouslySetInnerHTML={{ __html: articleHtml }}
+              dangerouslySetInnerHTML={{ __html: readableHtml }}
             />
 
             <div className="mt-16 rounded-lg bg-soft p-6">

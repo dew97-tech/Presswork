@@ -1,6 +1,7 @@
 "use client";
 
 import { Check, Copy, ShareNetwork } from "@phosphor-icons/react";
+import { IconSwap } from "@/components/ui/icon-swap";
 import { useState } from "react";
 
 export default function ShareActions({ title }: { title: string }) {
@@ -38,17 +39,12 @@ export default function ShareActions({ title }: { title: string }) {
         aria-live="polite"
         className="btn btn-sm border-transparent bg-transparent text-ink-muted"
       >
-        {copied ? (
-          <>
-            <Check size={17} aria-hidden="true" className="text-ok" />
-            <span className="text-ok">Copied</span>
-          </>
-        ) : (
-          <>
-            <Copy size={17} aria-hidden="true" />
-            <span>Copy link</span>
-          </>
-        )}
+        <IconSwap
+          showSecond={copied}
+          first={<Copy size={17} />}
+          second={<Check size={17} className="text-ok" />}
+        />
+        <span>{copied ? "Copied" : "Copy link"}</span>
       </button>
 
       <button

@@ -64,7 +64,7 @@ Anek Latin for everything, Geist Mono for code and machine identifiers only. Hie
 - Put a heading in the left four columns and its content in the right eight, or stack them.
 - Lists of words are sentences, not chips.
 - Admin: a 240px sidebar from `lg`, a menu below it. White panels on `soft` ground in light mode, `panel` on `ground` in dark mode. Panels have no border or shadow.
-- Wide tables scroll inside their own panel and carry a `min-w`. The page never scrolls sideways, down to 320px.
+- Wide tables scroll inside `.scroll-x`, which shades the side that has more, and carry a `min-w`. The page never scrolls sideways, down to 320px.
 
 ---
 
@@ -95,7 +95,7 @@ Shape: 6px controls, 12px panels, square data bars. Shadow (`shadow-float`) is o
 
 ## Motion
 
-One entrance on the whole site: career bars draw from their start date on load. Menus and toasts fade in under 220ms, buttons press to 97%. Nothing waits for scroll to appear, and no text types itself. All of it is off under `prefers-reduced-motion`.
+One entrance on the whole site: career bars draw from their start date on load. Two icons that share a slot use `IconSwap` (adapted from transitions.dev). Menus and toasts fade in under 220ms, buttons press to 97%. Nothing waits for scroll to appear, and no text types itself. All of it is off under `prefers-reduced-motion`.
 
 ---
 
@@ -111,7 +111,7 @@ No em dash and no en dash (`npm run check:dashes`). Use a spaced hyphen in date 
 
 ## Accessibility
 
-WCAG 2.2 AA. Text holds 4.5:1 and control borders 3:1 in both themes. Focus is a visible `brand` outline. Links are never nested: a clickable row stretches its title link with `::after`.
+WCAG 2.2 AA. Text holds 4.5:1 and control borders 3:1 in both themes. Focus is a visible `brand` outline. Every public page must read without JavaScript, so there is no root `loading.tsx`; skeletons belong to the admin. Data bars carry `data-track` and `data-bar` so they survive high contrast mode. Scrollable code and tables take keyboard focus. Links are never nested: a clickable row stretches its title link with `::after`.
 
 ---
 

@@ -2,11 +2,14 @@
 
 import { authenticate } from "@/app/lib/actions";
 import { CircleNotch } from "@phosphor-icons/react";
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 import { useFormStatus } from "react-dom";
 
 export default function LoginForm() {
   const [errorMessage, formAction] = useActionState(authenticate, undefined);
+  // The form resets after each attempt; keep the email so only the password is retyped.
+  const [email, setEmail] = useState("");
+  const invalid = errorMessage ? true : undefined;
 
   return (
     <form action={formAction} className="space-y-5">
@@ -17,6 +20,10 @@ export default function LoginForm() {
         <input
           id="email"
           name="email"
+          value={email}
+          onChange={(event) => setEmail(event.target.value)}
+          aria-invalid={invalid}
+          aria-describedby={errorMessage ? "login-error" : undefined}
           type="email"
           required
           autoComplete="email"
@@ -33,6 +40,8 @@ export default function LoginForm() {
         <input
           id="password"
           name="password"
+          aria-invalid={invalid}
+          aria-describedby={errorMessage ? "login-error" : undefined}
           type="password"
           required
           minLength={6}
@@ -43,7 +52,7 @@ export default function LoginForm() {
       </div>
 
       {errorMessage && (
-        <p role="alert" className="text-[0.9375rem] text-danger">
+        <p id="login-error" role="alert" className="text-[0.9375rem] text-danger">
           {errorMessage}
         </p>
       )}

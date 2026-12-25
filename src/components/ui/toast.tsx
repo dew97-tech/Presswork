@@ -45,7 +45,7 @@ const AUTO_DISMISS_MS = 6000;
 const DEFAULT_LABELS: Record<ToastVariant, string> = {
   success: "Done",
   info: "Notice",
-  error: "Something went wrong",
+  error: "Failed",
 };
 
 function ToastCard({

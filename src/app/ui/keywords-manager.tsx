@@ -679,7 +679,7 @@ export default function KeywordsManager({
         </form>
       </div>
 
-      <div className="overflow-x-auto rounded-lg bg-panel">
+      <div className="scroll-x rounded-lg">
         <table className="w-full min-w-[52rem] border-collapse text-left">
           <thead>
             <tr className="border-b border-rule text-[0.9375rem] text-ink-muted">

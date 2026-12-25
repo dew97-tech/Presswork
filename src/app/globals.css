@@ -108,6 +108,11 @@
     -webkit-tap-highlight-color: transparent;
   }
 
+  :root {
+    accent-color: var(--brand);
+    caret-color: var(--brand);
+  }
+
   body {
     background-color: var(--ground);
     color: var(--ink);
@@ -409,6 +414,53 @@
     color: var(--ink);
   }
 
+  .field[aria-invalid="true"] {
+    border-color: var(--danger);
+  }
+
+  /* A wide table scrolls in its own box, with a shadow on any side that has more. */
+  .scroll-x {
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    background:
+      linear-gradient(to right, var(--panel) 40%, transparent) left / 2.5rem 100% no-repeat local,
+      linear-gradient(to left, var(--panel) 40%, transparent) right / 2.5rem 100% no-repeat local,
+      linear-gradient(to right, rgb(29 21 25 / 0.2), transparent) left / 0.75rem 100% no-repeat scroll,
+      linear-gradient(to left, rgb(29 21 25 / 0.2), transparent) right / 0.75rem 100% no-repeat scroll,
+      var(--panel);
+  }
+
+  .dark .scroll-x {
+    background:
+      linear-gradient(to right, var(--panel) 40%, transparent) left / 2.5rem 100% no-repeat local,
+      linear-gradient(to left, var(--panel) 40%, transparent) right / 2.5rem 100% no-repeat local,
+      linear-gradient(to right, rgb(0 0 0 / 0.6), transparent) left / 0.75rem 100% no-repeat scroll,
+      linear-gradient(to left, rgb(0 0 0 / 0.6), transparent) right / 0.75rem 100% no-repeat scroll,
+      var(--panel);
+  }
+
+  /* Icon swap adapted from https://transitions.dev (Jakub Antalik). */
+  .icon-swap {
+    display: inline-grid;
+    flex-shrink: 0;
+  }
+
+  .icon-swap > span {
+    display: grid;
+    grid-area: 1 / 1;
+    transition:
+      opacity 200ms ease-in-out,
+      filter 200ms ease-in-out,
+      transform 200ms ease-in-out;
+  }
+
+  .icon-swap[data-second="true"] > :first-child,
+  .icon-swap[data-second="false"] > :last-child {
+    opacity: 0;
+    filter: blur(2px);
+    transform: scale(0.25);
+  }
+
   .image-edge {
     outline: 1px solid var(--image-edge);
     outline-offset: -1px;
@@ -479,6 +531,45 @@
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
+  }
+}
+
+/* High contrast mode drops backgrounds, so data bars are drawn in system colors. */
+@media (forced-colors: active) {
+  .data-track {
+    border: 1px solid CanvasText;
+  }
+
+  .data-bar {
+    forced-color-adjust: none;
+    background-color: CanvasText;
+  }
+
+  .data-bar-current {
+    background-color: Highlight;
+  }
+
+  .segmented > [aria-pressed="true"],
+  .segmented > [aria-selected="true"],
+  .segmented > [aria-current="true"] {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+}
+
+@media (prefers-contrast: more) {
+  :root {
+    --ink-muted: #3f353a;
+    --ink-faint: #4f444a;
+    --rule: #8b7f85;
+    --control: #4f444a;
+  }
+
+  .dark {
+    --ink-muted: #ddd2d8;
+    --ink-faint: #cbbdc5;
+    --rule: #85767e;
+    --control: #cbbdc5;
   }
 }
 

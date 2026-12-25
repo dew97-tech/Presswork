@@ -62,7 +62,7 @@ export function CareerTimeline() {
               </div>
 
               <div className="md:col-span-8">
-                <div className="relative h-9 bg-soft" aria-hidden="true">
+                <div className="data-track relative h-9 bg-soft" aria-hidden="true">
                   {years.map((entry) => (
                     <span
                       key={entry.year}
@@ -77,9 +77,9 @@ export function CareerTimeline() {
                       <span
                         key={segment.role}
                         className={cn(
-                          "timeline-bar absolute inset-y-0",
+                          "timeline-bar data-bar absolute inset-y-0",
                           segment.current
-                            ? "bg-brand"
+                            ? "data-bar-current bg-brand"
                             : isEarlierRole
                               ? "bg-ink-faint"
                               : "bg-ink",
