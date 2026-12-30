@@ -8,6 +8,8 @@ import "./globals.css";
 const siteUrl = getSiteUrl();
 const { personal } = resumeData;
 
+const ICON_VERSION = 5;
+
 const siteTitle = "David Dew Mallick | Intermediate Software Engineer";
 const siteDescription =
   "Portfolio and technical blog of David Dew Mallick, an intermediate software engineer in Dhaka, Bangladesh.";
@@ -49,14 +51,6 @@ const jsonLd = {
       description: siteDescription,
       inLanguage: "en",
       publisher: { "@id": `${siteUrl}/#person` },
-      potentialAction: {
-        "@type": "SearchAction",
-        target: {
-          "@type": "EntryPoint",
-          urlTemplate: `${siteUrl}/blog?query={search_term_string}`,
-        },
-        "query-input": "required name=search_term_string",
-      },
     },
     {
       "@type": "Organization",
@@ -95,8 +89,9 @@ export const metadata: Metadata = {
   authors: [{ name: personal.name }],
   creator: personal.name,
   publisher: personal.name,
+  // No canonical here: every page inherits this object, so 404 and sign-in
+  // pages would name the home page as their canonical.
   alternates: {
-    canonical: "/",
     types: {
       "application/rss+xml": "/feed.xml",
     },
@@ -140,10 +135,10 @@ export const metadata: Metadata = {
   },
   icons: {
     icon: [
-      { url: "/icon.svg?v=4", type: "image/svg+xml" },
-      { url: "/favicon.svg?v=4", type: "image/svg+xml" },
+      { url: `/favicon.ico?v=${ICON_VERSION}`, sizes: "48x48" },
+      { url: `/icon.svg?v=${ICON_VERSION}`, type: "image/svg+xml", sizes: "any" },
     ],
-    apple: [{ url: "/icon.svg?v=4" }],
+    apple: [{ url: `/apple-touch-icon.png?v=${ICON_VERSION}`, sizes: "180x180" }],
   },
 };
 

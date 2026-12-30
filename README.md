@@ -85,6 +85,7 @@ Then, in `/admin/settings`: choose AI models, connect the Google account, pick t
 | `npm run typecheck` | TypeScript check without emitting |
 | `npm run check:dashes` | Fails on em or en dashes in source |
 | `npm run og` | Regenerates the Open Graph image |
+| `npm run icons` | Regenerates the favicon and app icons |
 
 ## Structure
 
