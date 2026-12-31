@@ -19,6 +19,8 @@ import { cache } from "react";
 
 export const revalidate = 86400;
 
+const MORE_POSTS = 4;
+
 const getPostBySlug = cache(async (slug: string) => {
   return prisma.post.findUnique({
     where: { slug },
@@ -101,8 +103,6 @@ export default async function BlogPostPage({
       published: true,
       slug: { not: slug },
     },
-    take: 12,
-    orderBy: [{ publishedAt: { sort: "desc", nulls: "last" } }, { date: "desc" }],
     select: {
       id: true,
       slug: true,
@@ -111,10 +111,15 @@ export default async function BlogPostPage({
       date: true,
       publishedAt: true,
       readTime: true,
-      thumbnail: true,
       tags: true,
     },
   });
+
+  // Every post is a candidate, and ties go to the nearest in time. Preferring
+  // the newest gave them all the links and left older posts with none.
+  const postTime = publishedDate(post).getTime();
+  const timeGap = (candidate: (typeof relatedCandidates)[number]) =>
+    Math.abs(publishedDate(candidate).getTime() - postTime);
 
   const morePosts = relatedCandidates
     .map((candidate) => ({
@@ -123,10 +128,9 @@ export default async function BlogPostPage({
     }))
     .sort(
       (a, b) =>
-        b.shared - a.shared ||
-        publishedDate(b.candidate).getTime() - publishedDate(a.candidate).getTime(),
+        b.shared - a.shared || timeGap(a.candidate) - timeGap(b.candidate),
     )
-    .slice(0, 2)
+    .slice(0, MORE_POSTS)
     .map((entry) => entry.candidate);
 
   const siteUrl = getSiteUrl();
