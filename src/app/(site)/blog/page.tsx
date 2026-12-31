@@ -6,7 +6,12 @@ import BlogSearch from "@/app/ui/blog-search";
 import PostList from "@/app/ui/post-list";
 import { Metadata } from "next";
 import Link from "next/link";
+import { notFound } from "next/navigation";
 import { Suspense } from "react";
+
+function parsePage(value: string | undefined): number {
+  return Math.max(1, Math.floor(Number(value)) || 1);
+}
 
 export async function generateMetadata({
   searchParams,
@@ -18,7 +23,7 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const params = await searchParams;
   const query = params?.query?.trim() ?? "";
-  const page = Math.max(1, Number(params?.page) || 1);
+  const page = parsePage(params?.page);
 
   const title = query
     ? `Search: ${query}`
@@ -55,7 +60,7 @@ export default async function BlogPage({
 }) {
   const params = await searchParams;
   const query = params?.query || "";
-  const currentPage = Math.max(1, Number(params?.page) || 1);
+  const currentPage = parsePage(params?.page);
 
   const tagSummaries = await loadTagSummaries();
   const indexableTagSlugs = new Set(
@@ -84,6 +89,11 @@ export default async function BlogPage({
 
   const totalPosts = await prisma.post.count({ where });
   const totalPages = Math.ceil(totalPosts / POSTS_PER_PAGE);
+
+  // An empty page that answers 200 is a soft 404 to Google.
+  if (currentPage > Math.max(1, totalPages)) {
+    notFound();
+  }
 
   const posts = await prisma.post.findMany({
     where,

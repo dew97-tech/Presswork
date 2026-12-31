@@ -1,9 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
   <title>David Dew Mallick</title>
-  <rect width="512" height="512" rx="96" fill="#a8065a"/>
-  <g fill="#ffffff">
-    <rect x="248" y="112" width="168" height="76"/>
-    <rect x="232" y="218" width="64" height="76"/>
-    <rect x="96" y="324" width="152" height="76"/>
-  </g>
+  <rect width="512" height="512" rx="112" fill="#a8065a"/>
+  <path d="M92 80H248C358 80 428 152 428 256S358 432 248 432H92Z" fill="#ffffff"/>
+  <path d="M184 168L272 256L184 344" fill="none" stroke="#a8065a" stroke-width="60"/>
 </svg>

@@ -118,4 +118,4 @@ WCAG 2.2 AA. Text holds 4.5:1 and control borders 3:1 in both themes. Focus is a
 
 ## Assets
 
-Real images only: project screenshots are captures of the running app, with sample data and a caption that says so. The icon is the career timeline reduced to three bars. `npm run og` rebuilds `public/og.png`; update the months in the script when a role changes.
+Real images only: project screenshots are captures of the running app, with sample data and a caption that says so. The icon is a white D for David with a code prompt cut out of it, on `field`. `npm run icons` rebuilds every size. `npm run og` rebuilds `public/og.png`; update the months in the script when a role changes.
