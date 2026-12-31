@@ -2,6 +2,7 @@ import { extractFaq } from "@/app/lib/faq";
 import { sanitizeArticleHtml } from "@/app/lib/article-content";
 import prisma from "@/app/lib/prisma";
 import { publishedDate } from "@/app/lib/post-dates";
+import { getPostIndex } from "@/app/lib/post-index";
 import { getSiteUrl } from "@/app/lib/site";
 import { withHeadingAnchors } from "@/app/lib/toc";
 import { slugify } from "@/app/lib/slug";
@@ -98,22 +99,9 @@ export default async function BlogPostPage({
     notFound();
   }
 
-  const relatedCandidates = await prisma.post.findMany({
-    where: {
-      published: true,
-      slug: { not: slug },
-    },
-    select: {
-      id: true,
-      slug: true,
-      title: true,
-      description: true,
-      date: true,
-      publishedAt: true,
-      readTime: true,
-      tags: true,
-    },
-  });
+  const relatedCandidates = (await getPostIndex()).filter(
+    (candidate) => candidate.slug !== slug,
+  );
 
   // Every post is a candidate, and ties go to the nearest in time. Preferring
   // the newest gave them all the links and left older posts with none.

@@ -100,6 +100,9 @@ const nextConfig: NextConfig = {
   },
 
   experimental: {
+    // Pages wait for one database connection during a build, and Prisma gives up
+    // after 10 seconds. The default of 8 pages at a time overruns that.
+    staticGenerationMaxConcurrency: 2,
     optimizePackageImports: ["@phosphor-icons/react"],
   },
 
