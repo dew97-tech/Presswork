@@ -1,4 +1,4 @@
-import prisma from "@/app/lib/prisma";
+import { getPostIndex } from "@/app/lib/post-index";
 import { cache } from "react";
 import { slugify } from "./slug";
 
@@ -45,10 +45,7 @@ export async function getIndexableTagSlugs(): Promise<Set<string>> {
 }
 
 export async function loadTagSummaries(): Promise<TagSummary[]> {
-  const posts = await prisma.post.findMany({
-    where: { published: true },
-    select: { tags: true, updatedAt: true },
-  });
+  const posts = await getPostIndex();
 
   const map = new Map<
     string,
